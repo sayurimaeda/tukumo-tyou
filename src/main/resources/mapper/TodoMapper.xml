@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tukumo_tyou.TodoMapper">
+    <select id="findAll" resultType="com.example.tukumo_tyou.Todo">
+        SELECT
+            todo_id,
+            task_name,
+            scheduled_date,
+            due_date,
+            progress_status,
+            deleted_at,
+            created_at,
+            updated_at
+        FROM todos
+        WHERE deleted_at IS NULL
+    </select>
+</mapper>

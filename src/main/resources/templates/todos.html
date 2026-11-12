@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDo一覧</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1 class="page-title">ToDo一覧</h1>
+        <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
+        <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
+            <thead>
+                <tr>
+                    <th>タスク名</th>
+                    <th>日付</th>
+                    <th>期限</th>
+                    <th>状態</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="todo : ${todos}">
+                    <td th:text="${todo.taskName}"></td>
+                    <td th:text="${todo.scheduledDate}"></td>
+                    <td th:text="${todo.dueDate}"></td>
+                    <td>
+                        <span th:switch="${todo.progressStatus}">
+                            <span th:case="'COMPLETED'">完了</span>
+                            <span th:case="'NOT_COMPLETED'">未完了</span>
+                            <span th:case="'NOT_STARTED'">未着手</span>
+                            <span th:case="'IN_PROGRESS'">途中</span>
+                        </span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
