@@ -9,6 +9,7 @@
             task_name,
             scheduled_date,
             due_date,
+            is_daily AS daily,
             progress_status,
             deleted_at,
             created_at,

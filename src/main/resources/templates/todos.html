@@ -9,27 +9,31 @@
 <body>
     <div class="container">
         <h1 class="page-title">ToDo一覧</h1>
+        <p><a class="btn" href="/todos/new">新規登録</a></p>
         <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
         <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
             <thead>
                 <tr>
                     <th>タスク名</th>
-                    <th>日付</th>
-                    <th>期限</th>
+                    <th>期限・頻度</th>
                     <th>状態</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="todo : ${todos}">
                     <td th:text="${todo.taskName}"></td>
-                    <td th:text="${todo.scheduledDate}"></td>
-                    <td th:text="${todo.dueDate}"></td>
+                    <td>
+                        <span th:if="${todo.daily}">毎日</span>
+                        <span th:if="${!todo.daily and todo.dueDate == null}">期限なし</span>
+                        <span th:if="${!todo.daily and todo.dueDate != null}"
+                              th:text="${#temporals.format(todo.dueDate, 'yyyy年MM月dd日')}"></span>
+                    </td>
                     <td>
                         <span th:switch="${todo.progressStatus}">
                             <span th:case="'COMPLETED'">完了</span>
                             <span th:case="'NOT_COMPLETED'">未完了</span>
                             <span th:case="'NOT_STARTED'">未着手</span>
-                            <span th:case="'IN_PROGRESS'">途中</span>
+                            <span th:case="'IN_PROGRESS'">進行中</span>
                         </span>
                     </td>
                 </tr>

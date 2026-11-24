@@ -19,6 +19,7 @@ public class Todo {
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate dueDate;
 
+    private Boolean daily;
     private String progressStatus;
     private LocalDateTime deletedAt;
     private LocalDateTime createdAt;

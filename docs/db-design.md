@@ -58,7 +58,7 @@ app_settings（アプリ全体の設定を1件保持する案）
 
 | テーブル | 役割 |
 |---|---|
-| `todos` | タスク名、予定日、期限、進捗状態、ゴミ箱への移動日時を保存する。 |
+| `todos` | タスク名、予定日、期限、毎日設定、進捗状態、ゴミ箱への移動日時を保存する。 |
 | `todo_templates` | 利用者が登録するテンプレート名を保存する。 |
 | `todo_template_items` | 各テンプレートに含めるタスク名と並び順を保存する。 |
 | `app_settings` | 進捗管理方式と表示設定、選択中の相棒妖怪を保存する。 |
@@ -73,12 +73,15 @@ app_settings（アプリ全体の設定を1件保持する案）
 | `task_name` | VARCHAR(255) | タスク名。必須要件 FR-001〜FR-003。文字数と必須扱いは要確認。 |
 | `scheduled_date` | DATE NULL | 予定日。カレンダー・予定確認 FR-017〜FR-020。 |
 | `due_date` | DATE NULL | 期限。期限管理・遅延判定 FR-009、FR-015〜FR-016。 |
+| `is_daily` | BOOLEAN NOT NULL DEFAULT FALSE | 毎日行うタスクかどうか。自動登録は行わない。 |
 | `progress_status` | VARCHAR(20) | 進捗状態。FR-010〜FR-013。候補値は `COMPLETED`、`NOT_COMPLETED`、`NOT_STARTED`、`IN_PROGRESS`。 |
 | `deleted_at` | DATETIME NULL | ゴミ箱へ移動した日時。通常のToDoとゴミ箱の区別、復元、自動削除の期間起点。 |
 | `created_at` | DATETIME | 作成日時（運用上の記録として追加する提案）。 |
 | `updated_at` | DATETIME | 最終更新日時（運用上の記録として追加する提案）。 |
 
 `deleted_at` をNULLに戻すことを復元、レコードを削除することを完全削除とする案である。自動削除の日数や実行方法はこの設計では決めない。
+
+今回正式決定した「方式切り替えだけでは元の進捗状態を保持し、3段階へ戻したときに復元する」要件は、現行の todos.progress_status だけでは切り替え中に状態操作した場合の元状態保持を表現できない可能性がある。DB設計は確認用案のため、追加保存項目の設計と既存DBへの移行方法は別途決定が必要であり、この資料ではDDLを正式変更しない。
 
 進捗率と遅延状態は、`progress_status`、`scheduled_date`、`due_date` などから計算する案であり、別カラムには保存しない。2段階・3段階それぞれで許可する状態はアプリ側で制御する案である。
 
@@ -98,9 +101,10 @@ app_settings（アプリ全体の設定を1件保持する案）
 | `template_item_id` | BIGINT UNSIGNED | テンプレート内の項目を区別する番号（主キー）。 |
 | `template_id` | BIGINT UNSIGNED | 所属するテンプレート番号（外部キー）。 |
 | `task_name` | VARCHAR(255) | 一括追加するタスク名。FR-021、FR-024。 |
+| `is_daily` | BOOLEAN NOT NULL DEFAULT FALSE | 一括追加するタスクが毎日設定かどうか。 |
 | `sort_order` | INT UNSIGNED | テンプレート内の表示順（提案）。 |
 
-テンプレートの日付は、保存するか、一括追加時に指定するかが未決定のため、この案ではテンプレート項目に日付カラムを設けない。
+テンプレートの期限日は一括追加時に指定する扱いとし、この案ではテンプレート項目に日付カラムを設けない。毎日設定はテンプレート項目に保存する。
 
 ### 6-4. `app_settings`（アプリ設定）
 
@@ -142,6 +146,7 @@ CREATE TABLE todos (
     task_name VARCHAR(255) NOT NULL,
     scheduled_date DATE NULL,
     due_date DATE NULL,
+    is_daily BOOLEAN NOT NULL DEFAULT FALSE,
     progress_status VARCHAR(20) NOT NULL,
     deleted_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -167,6 +172,7 @@ CREATE TABLE todo_template_items (
     template_item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     template_id BIGINT UNSIGNED NOT NULL,
     task_name VARCHAR(255) NOT NULL,
+    is_daily BOOLEAN NOT NULL DEFAULT FALSE,
     sort_order INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (template_item_id),
     CONSTRAINT fk_template_items_template
