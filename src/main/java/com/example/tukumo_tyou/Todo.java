@@ -4,6 +4,8 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -11,6 +13,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class Todo {
 
     private BigInteger todoId;
+
+    @NotBlank(message = "タスク名を入力してください")
+    @Size(max = 255, message = "タスク名は255文字以内で入力してください")
     private String taskName;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")

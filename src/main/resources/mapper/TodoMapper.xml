@@ -17,4 +17,78 @@
         FROM todos
         WHERE deleted_at IS NULL
     </select>
+
+    <select id="search" resultType="com.example.tukumo_tyou.Todo">
+        SELECT
+            todo_id,
+            task_name,
+            scheduled_date,
+            due_date,
+            is_daily AS daily,
+            progress_status,
+            deleted_at,
+            created_at,
+            updated_at
+        FROM todos
+        WHERE deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">
+            AND task_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <choose>
+            <when test="order == 'desc'">
+                ORDER BY due_date DESC
+            </when>
+            <otherwise>
+                ORDER BY due_date ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="findById" parameterType="java.math.BigInteger" resultType="com.example.tukumo_tyou.Todo">
+        SELECT
+            todo_id,
+            task_name,
+            scheduled_date,
+            due_date,
+            is_daily AS daily,
+            progress_status,
+            deleted_at,
+            created_at,
+            updated_at
+        FROM todos
+        WHERE todo_id = #{id}
+          AND deleted_at IS NULL
+    </select>
+
+    <insert id="insert" parameterType="com.example.tukumo_tyou.Todo">
+        INSERT INTO todos (
+            task_name,
+            due_date,
+            is_daily,
+            progress_status
+        ) VALUES (
+            #{taskName},
+            #{dueDate},
+            COALESCE(#{daily}, FALSE),
+            #{progressStatus}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.example.tukumo_tyou.Todo">
+        UPDATE todos
+        SET task_name = #{taskName},
+            scheduled_date = #{scheduledDate},
+            due_date = #{dueDate},
+            is_daily = #{daily},
+            progress_status = #{progressStatus}
+        WHERE todo_id = #{todoId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="moveToTrash" parameterType="java.math.BigInteger">
+        UPDATE todos
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE todo_id = #{id}
+          AND deleted_at IS NULL
+    </update>
 </mapper>

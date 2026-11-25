@@ -1,18 +1,25 @@
 package com.example.tukumo_tyou;
 
+import java.math.BigInteger;
+
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
 
-    private final TodoMapper todoMapper;
+    private final TodoService todoService;
 
-    public HomeController(TodoMapper todoMapper) {
-        this.todoMapper = todoMapper;
+    public HomeController(TodoService todoService) {
+        this.todoService = todoService;
     }
 
     @GetMapping("/")
@@ -22,9 +29,116 @@ public class HomeController {
     }
 
     @GetMapping("/todos")
-    public String todos(Model model) {
-        model.addAttribute("todos", todoMapper.findAll());
+    public String todos(@RequestParam(value = "keyword", required = false) String keyword,
+                        @RequestParam(value = "order", required = false) String order,
+                        Model model) {
+        keyword = keyword == null ? "" : keyword;
+        order = normalizeOrder(order);
+        model.addAttribute("todos", todoService.search(keyword, order));
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("order", order);
         return "todos";
+    }
+
+    @GetMapping("/todos/{id}/delete")
+    public String confirmDelete(@PathVariable BigInteger id,
+                                @RequestParam(value = "keyword", required = false) String keyword,
+                                @RequestParam(value = "order", required = false) String order,
+                                Model model, RedirectAttributes redirectAttributes) {
+        keyword = keyword == null ? "" : keyword;
+        order = normalizeOrder(order);
+        Todo todo = todoService.findById(id);
+        if (todo == null) {
+            redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
+            redirectAttributes.addAttribute("keyword", keyword);
+            redirectAttributes.addAttribute("order", order);
+            return "redirect:/todos";
+        }
+        model.addAttribute("todos", todoService.search(keyword, order));
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("order", order);
+        model.addAttribute("deleteTarget", todo);
+        return "todos";
+    }
+
+    @PostMapping("/todos/{id}/delete")
+    public String moveTodoToTrash(@PathVariable BigInteger id,
+                                  @RequestParam(value = "keyword", required = false) String keyword,
+                                  @RequestParam(value = "order", required = false) String order,
+                                  RedirectAttributes redirectAttributes) {
+        keyword = keyword == null ? "" : keyword;
+        order = normalizeOrder(order);
+        int updatedRows = todoService.delete(id);
+        if (updatedRows == 0) {
+            redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "削除しました");
+        }
+        redirectAttributes.addAttribute("keyword", keyword);
+        redirectAttributes.addAttribute("order", order);
+        return "redirect:/todos";
+    }
+
+    private String normalizeOrder(String order) {
+        return "desc".equalsIgnoreCase(order) ? "desc" : "asc";
+    }
+
+    @GetMapping("/todos/{id}/edit")
+    public String editTodo(@PathVariable BigInteger id, Model model, RedirectAttributes redirectAttributes) {
+        Todo todo = todoService.findById(id);
+        if (todo == null) {
+            redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
+            return "redirect:/todos";
+        }
+        model.addAttribute("todo", todo);
+        model.addAttribute("confirming", false);
+        return "edit";
+    }
+
+    @PostMapping("/todos/{id}/confirm")
+    public String confirmEdit(@PathVariable BigInteger id, @Valid @ModelAttribute Todo todo,
+                              BindingResult bindingResult, Model model) {
+        todo.setTodoId(id);
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("todo", todo);
+            model.addAttribute("confirming", false);
+            return "edit";
+        }
+        model.addAttribute("todo", todo);
+        model.addAttribute("confirming", true);
+        return "edit";
+    }
+
+    @PostMapping("/todos/{id}/edit")
+    public String rewriteEdit(@PathVariable BigInteger id, @ModelAttribute Todo todo, Model model) {
+        todo.setTodoId(id);
+        model.addAttribute("todo", todo);
+        model.addAttribute("confirming", false);
+        return "edit";
+    }
+
+    @PostMapping("/todos/{id}")
+    public String updateTodo(@PathVariable BigInteger id, @ModelAttribute Todo todo,
+                             RedirectAttributes redirectAttributes) {
+        todo.setTodoId(id);
+        int updatedRows = todoService.update(todo);
+        if (updatedRows == 0) {
+            redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
+            return "redirect:/todos";
+        }
+        redirectAttributes.addFlashAttribute("message", "保存しました");
+        return "redirect:/todos";
+    }
+
+    @PostMapping("/todos")
+    public String saveTodo(@ModelAttribute Todo todo, RedirectAttributes redirectAttributes) {
+        if (todo.getDaily() == null) {
+            todo.setDaily(false);
+        }
+        todo.setProgressStatus("NOT_STARTED");
+        todoService.create(todo);
+        redirectAttributes.addFlashAttribute("message", "登録しました");
+        return "redirect:/todos";
     }
 
     @GetMapping("/todos/new")
@@ -38,9 +152,14 @@ public class HomeController {
     }
 
     @PostMapping("/todos/confirm")
-    public String confirmCreate(@ModelAttribute Todo todo, Model model) {
+    public String confirmCreate(@Valid @ModelAttribute Todo todo, BindingResult bindingResult, Model model) {
         if (todo.getDaily() == null) {
             todo.setDaily(false);
+        }
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("todo", todo);
+            model.addAttribute("confirming", false);
+            return "create";
         }
         todo.setProgressStatus("NOT_STARTED");
         model.addAttribute("todo", todo);

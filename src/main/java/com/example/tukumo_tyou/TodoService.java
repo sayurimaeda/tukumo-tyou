@@ -1,0 +1,50 @@
+package com.example.tukumo_tyou;
+
+import java.math.BigInteger;
+import java.util.List;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@Slf4j
+public class TodoService {
+
+    private final TodoMapper todoMapper;
+
+    public TodoService(TodoMapper todoMapper) {
+        this.todoMapper = todoMapper;
+    }
+
+    public List<Todo> search(String keyword, String order) {
+        return todoMapper.search(keyword, order);
+    }
+
+    public Todo findById(BigInteger id) {
+        return todoMapper.findById(id);
+    }
+
+    public int create(Todo todo) {
+        int affectedRows = todoMapper.insert(todo);
+        if (affectedRows > 0) {
+            log.info("ToDo登録完了：{}件", affectedRows);
+        }
+        return affectedRows;
+    }
+
+    public int update(Todo todo) {
+        int affectedRows = todoMapper.update(todo);
+        if (affectedRows > 0) {
+            log.info("ToDo編集完了：ID={}", todo.getTodoId());
+        }
+        return affectedRows;
+    }
+
+    public int delete(BigInteger id) {
+        int affectedRows = todoMapper.moveToTrash(id);
+        if (affectedRows > 0) {
+            log.info("ToDoゴミ箱移動完了：ID={}", id);
+        }
+        return affectedRows;
+    }
+}
