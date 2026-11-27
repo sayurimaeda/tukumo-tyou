@@ -1,0 +1,31 @@
+﻿@baseUrl = http://localhost:8080
+
+### 1. ToDoをテスト登録
+# GET・PUT・DELETEでは、この登録リクエストの応答に含まれる todoId を参照します。
+# @name createTodo
+POST {{baseUrl}}/api/todos
+Content-Type: application/json
+
+{
+  "taskName": "API動作確認用タスク",
+  "dueDate": "2026-12-31",
+  "daily": false
+}
+
+### 2. 登録したToDoを取得
+GET {{baseUrl}}/api/todos/{{createTodo.response.body.$.todoId}}
+
+### 3. 登録したToDoを更新
+PUT {{baseUrl}}/api/todos/{{createTodo.response.body.$.todoId}}
+Content-Type: application/json
+
+{
+  "taskName": "API動作確認用タスク（更新）",
+  "scheduledDate": "2026-12-01",
+  "dueDate": "2026-12-31",
+  "daily": false,
+  "progressStatus": "IN_PROGRESS"
+}
+
+### 4. 登録したToDoをゴミ箱へ移動
+DELETE {{baseUrl}}/api/todos/{{createTodo.response.body.$.todoId}}

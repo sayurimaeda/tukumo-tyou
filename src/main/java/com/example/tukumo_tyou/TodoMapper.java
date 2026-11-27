@@ -1,6 +1,7 @@
 package com.example.tukumo_tyou;
 
 import java.math.BigInteger;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -11,7 +12,10 @@ public interface TodoMapper {
 
     List<Todo> findAll();
 
-    List<Todo> search(@Param("keyword") String keyword, @Param("order") String order);
+    List<Todo> search(@Param("keyword") String keyword,
+                      @Param("order") String order,
+                      @Param("from") LocalDate from,
+                      @Param("to") LocalDate to);
 
     Todo findById(BigInteger id);
 

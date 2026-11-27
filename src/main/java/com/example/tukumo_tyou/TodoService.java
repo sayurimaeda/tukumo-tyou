@@ -1,6 +1,7 @@
 package com.example.tukumo_tyou;
 
 import java.math.BigInteger;
+import java.time.LocalDate;
 import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +18,11 @@ public class TodoService {
     }
 
     public List<Todo> search(String keyword, String order) {
-        return todoMapper.search(keyword, order);
+        return search(keyword, order, null, null);
+    }
+
+    public List<Todo> search(String keyword, String order, LocalDate from, LocalDate to) {
+        return todoMapper.search(keyword, order, from, to);
     }
 
     public Todo findById(BigInteger id) {
@@ -27,7 +32,7 @@ public class TodoService {
     public int create(Todo todo) {
         int affectedRows = todoMapper.insert(todo);
         if (affectedRows > 0) {
-            log.info("ToDo登録完了：{}件", affectedRows);
+            log.info("ToDo登録完了：ID={}", todo.getTodoId());
         }
         return affectedRows;
     }

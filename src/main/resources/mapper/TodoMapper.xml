@@ -34,6 +34,12 @@
         <if test="keyword != null and keyword != ''">
             AND task_name LIKE CONCAT('%', #{keyword}, '%')
         </if>
+        <if test="from != null">
+            AND due_date &gt;= #{from}
+        </if>
+        <if test="to != null">
+            AND due_date &lt;= #{to}
+        </if>
         <choose>
             <when test="order == 'desc'">
                 ORDER BY due_date DESC
@@ -60,7 +66,8 @@
           AND deleted_at IS NULL
     </select>
 
-    <insert id="insert" parameterType="com.example.tukumo_tyou.Todo">
+    <insert id="insert" parameterType="com.example.tukumo_tyou.Todo"
+            useGeneratedKeys="true" keyProperty="todoId" keyColumn="todo_id">
         INSERT INTO todos (
             task_name,
             due_date,
