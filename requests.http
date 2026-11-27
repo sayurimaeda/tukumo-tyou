@@ -29,3 +29,33 @@ Content-Type: application/json
 
 ### 4. 登録したToDoをゴミ箱へ移動
 DELETE {{baseUrl}}/api/todos/{{createTodo.response.body.$.todoId}}
+
+### カレンダー確認用1：履歴書の作成
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "taskName": "履歴書を作成する",
+  "dueDate": "2026-04-04",
+  "daily": false
+}
+
+### カレンダー確認用2：企業研究
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "taskName": "応募企業について調べる",
+  "dueDate": "2026-04-04",
+  "daily": false
+}
+
+### カレンダー確認用3：面接準備
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "taskName": "面接の質問への回答を準備する",
+  "dueDate": "2026-04-04",
+  "daily": false
+}

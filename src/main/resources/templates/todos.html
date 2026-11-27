@@ -10,7 +10,10 @@
     <div class="container">
         <h1 class="page-title">ToDo一覧</h1>
         <p th:if="${message != null}" th:text="${message}"></p>
-        <p><a class="btn" href="/todos/new">新規登録</a></p>
+        <p>
+            <a class="btn" href="/todos/new">新規登録</a>
+            <a class="btn sub" href="/calendar">カレンダーで見る</a>
+        </p>
         <div th:if="${deleteTarget != null}">
             <p>タスクをゴミ箱へ移動しますか？</p>
             <p class="confirm-value" th:text="${deleteTarget.taskName}"></p>

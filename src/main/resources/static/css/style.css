@@ -123,19 +123,24 @@ body {
 }
 
 .calendar-navigation {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
 }
 
-.calendar-navigation .btn:first-child {
-    justify-self: start;
+.calendar-navigation-month,
+.calendar-navigation-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
-.calendar-navigation .btn:last-child {
-    justify-self: end;
+.calendar-todo {
+    display: block;
 }
 
 .calendar-month {
@@ -175,8 +180,44 @@ body {
     background: #ffffff;
 }
 
+.calendar-cell.is-saturday {
+    background: #eaf3ff;
+}
+
+.calendar-cell.is-sunday {
+    background: #fff0f0;
+}
+
+.calendar-cell.is-holiday {
+    background: #fff4cc;
+}
+
+.calendar-todo.is-overdue {
+    color: #b91c1c;
+}
+
+.calendar-more-button {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 @media (max-width: 600px) {
     .calendar-navigation {
+        gap: 6px;
+    }
+
+    .calendar-navigation-month,
+    .calendar-navigation-actions {
         gap: 6px;
     }
 

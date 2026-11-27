@@ -13,9 +13,15 @@
         <section class="calendar" aria-label="月間カレンダー"
                  th:attr="data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
             <nav class="calendar-navigation" aria-label="月の移動">
-                <a class="btn sub" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
-                <h2 class="calendar-month" th:text="${displayYear + '年' + displayMonth + '月'}">2026年11月</h2>
-                <a class="btn sub" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
+                <div class="calendar-navigation-month">
+                    <a class="btn sub" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
+                    <h2 class="calendar-month" th:text="${displayYear + '年' + displayMonth + '月'}">2026年11月</h2>
+                    <a class="btn sub" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
+                </div>
+                <div class="calendar-navigation-actions">
+                    <a class="btn sub" href="/todos">表で見る</a>
+                    <a class="btn" href="/todos/new">新規登録</a>
+                </div>
             </nav>
 
             <div class="calendar-grid" role="grid">
@@ -39,18 +45,123 @@
             const res = await fetch(`/api/todos?${query}`);
             const todos = await res.json();
             const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
+            const todosByDate = new Map();
 
             for (const todo of todos) {
-                const dateCell = Array.from(dateCells).find(cell => cell.dataset.date === todo.dueDate);
-                if (dateCell) {
-                    const taskName = document.createElement("div");
+                if (!todosByDate.has(todo.dueDate)) {
+                    todosByDate.set(todo.dueDate, []);
+                }
+                todosByDate.get(todo.dueDate).push(todo);
+            }
+
+            const todayParts = new Intl.DateTimeFormat("en-US", {
+                timeZone: "Asia/Tokyo",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).formatToParts(new Date());
+            const todayValues = Object.fromEntries(
+                todayParts.filter(part => part.type !== "literal").map(part => [part.type, part.value])
+            );
+            const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`;
+
+            for (const dateCell of dateCells) {
+                const dayTodos = todosByDate.get(dateCell.dataset.date) || [];
+                const taskElements = [];
+                for (const [index, todo] of dayTodos.entries()) {
+                    const taskName = document.createElement("a");
+                    taskName.classList.add("calendar-todo");
+                    taskName.href = `/todos/${todo.todoId}/edit`;
+                    if (todo.dueDate < today && todo.progressStatus !== "COMPLETED") {
+                        taskName.classList.add("is-overdue");
+                    }
+                    if (index >= 3) {
+                        taskName.hidden = true;
+                    }
                     taskName.textContent = todo.taskName;
                     dateCell.appendChild(taskName);
+                    taskElements.push(taskName);
+                }
+
+                const remainingCount = dayTodos.length - 3;
+                if (remainingCount > 0) {
+                    const toggleButton = document.createElement("button");
+                    toggleButton.type = "button";
+                    toggleButton.classList.add("calendar-more-button");
+                    toggleButton.setAttribute("aria-expanded", "false");
+                    toggleButton.textContent = `ほか ${remainingCount}件`;
+                    toggleButton.addEventListener("click", () => {
+                        const isExpanded = toggleButton.getAttribute("aria-expanded") === "true";
+                        for (const taskName of taskElements.slice(3)) {
+                            taskName.hidden = isExpanded;
+                        }
+                        toggleButton.setAttribute("aria-expanded", String(!isExpanded));
+                        toggleButton.textContent = isExpanded ? `ほか ${remainingCount}件` : "閉じる";
+                    });
+                    dateCell.appendChild(toggleButton);
                 }
             }
         }
 
         loadTodos();
+
+        function markWeekendDays() {
+            const weekdayFormatter = new Intl.DateTimeFormat("en-US", {
+                weekday: "short",
+                timeZone: "Asia/Tokyo"
+            });
+            const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
+
+            for (const cell of dateCells) {
+                const date = new Date(`${cell.dataset.date}T00:00:00+09:00`);
+                const weekday = weekdayFormatter.format(date);
+                if (weekday === "Sat") {
+                    cell.classList.add("is-saturday");
+                } else if (weekday === "Sun") {
+                    cell.classList.add("is-sunday");
+                }
+            }
+        }
+
+        function showHolidayUnavailable() {
+            const message = document.createElement("p");
+            message.textContent = "祝日を取れませんでした";
+            document.querySelector(".calendar").before(message);
+        }
+
+        async function loadHolidays() {
+            const calendar = document.querySelector(".calendar");
+            const from = calendar.dataset.from;
+            const to = calendar.dataset.to;
+            const query = new URLSearchParams({ from: from, to: to });
+
+            try {
+                const res = await fetch(`/api/holidays?${query}`);
+                const unavailable = res.headers.get("X-Holidays-Unavailable") === "true";
+                if (!res.ok && !unavailable) {
+                    throw new Error("Holiday request failed");
+                }
+                const holidays = await res.json();
+                if (unavailable) {
+                    showHolidayUnavailable();
+                    return;
+                }
+
+                const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
+                for (const [date, holidayName] of Object.entries(holidays)) {
+                    const dateCell = Array.from(dateCells).find(cell => cell.dataset.date === date);
+                    if (dateCell) {
+                        dateCell.classList.add("is-holiday");
+                        dateCell.title = holidayName;
+                    }
+                }
+            } catch (error) {
+                showHolidayUnavailable();
+            }
+        }
+
+        markWeekendDays();
+        loadHolidays();
     </script>
 </body>
 </html>
