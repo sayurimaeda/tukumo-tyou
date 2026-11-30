@@ -1,0 +1,90 @@
+﻿素材名,ファイル名,素材の種類,使用目的,使用画面,対応モード,ファイル形式,画像サイズ,ファイル容量,透過の有無,採用状況,制作状況,備考
+百鬼夜行,assets/backgrounds/background-hyakki-orange.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,1448 × 1086 px,242108,なし,比較候補,確認済み,元PNGと同じ1448 × 1086。構図・色の補正なし。
+百鬼夜行（スマートフォン用）,assets/backgrounds/background-hyakki-orange-mobile.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,720 × 540 px,53788,なし,比較候補,確認済み,スマートフォン向け軽量版。元と同じ4:3。トリミングなし。
+霧と灯り,assets/backgrounds/background-mist-purple.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,1448 × 1086 px,101190,なし,比較候補,確認済み,元PNGと同じ1448 × 1086。構図・色の補正なし。
+霧と灯り（スマートフォン用）,assets/backgrounds/background-mist-purple-mobile.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,720 × 540 px,21932,なし,比較候補,確認済み,スマートフォン向け軽量版。元と同じ4:3。トリミングなし。
+月夜,assets/backgrounds/background-moon-blue.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,1448 × 1086 px,86754,なし,比較候補,確認済み,元PNGと同じ1448 × 1086。構図・色の補正なし。
+月夜（スマートフォン用）,assets/backgrounds/background-moon-blue-mobile.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,720 × 540 px,21116,なし,比較候補,確認済み,スマートフォン向け軽量版。元と同じ4:3。トリミングなし。
+付喪神,assets/backgrounds/background-tsukumogami-green.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,1448 × 1086 px,177638,なし,比較候補,確認済み,元PNGと同じ1448 × 1086。構図・色の補正なし。
+付喪神（スマートフォン用）,assets/backgrounds/background-tsukumogami-green-mobile.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,720 × 540 px,36548,なし,比較候補,確認済み,スマートフォン向け軽量版。元と同じ4:3。トリミングなし。
+妖怪の里,assets/backgrounds/background-yokai-village-pink.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,1448 × 1086 px,191288,なし,比較候補,確認済み,元PNGと同じ1448 × 1086。構図・色の補正なし。
+妖怪の里（スマートフォン用）,assets/backgrounds/background-yokai-village-pink-mobile.webp,背景,画面背景の配置比較,SCR-01〜09,モードへの割り当て未決定,WEBP,720 × 540 px,38016,なし,比較候補,確認済み,スマートフォン向け軽量版。元と同じ4:3。トリミングなし。
+和紙の繊維（原本）,assets/textures/washi-fibers.jpg,テクスチャ,紙素材の原本・質感比較,SCR-01〜09,主にシンプル,JPG,1588 × 2048 px,1457807,なし,比較候補,確認済み,原本をそのまま複製。出典はATTRIBUTION.md。
+和紙の背景,assets/textures/washi-surface.webp,テクスチャ,画面の紙面,SCR-01〜09,シンプル,WEBP,800 × 800 px,115496,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+古本の紙,assets/textures/old-book-paper.webp,テクスチャ,古本風の画面・紙面,SCR-01〜09,シンプル／妖怪,WEBP,800 × 800 px,169002,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+和紙カードの紙面,assets/cards/washi/washi-card-paper.webp,カード,高さ・幅可変のカード背景,SCR-01〜09,シンプル,WEBP,800 × 800 px,91286,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+巻物の紙面,assets/cards/scroll/scroll-paper.webp,カード／テクスチャ,高さ・幅可変の巻物カード背景,SCR-01〜09,妖怪,WEBP,800 × 800 px,156986,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+和紙カードの紙面（ダーク）,assets/cards/washi/washi-card-paper-dark.webp,カード,ダーク表示のカード背景,SCR-01〜09,シンプル,WEBP,800 × 800 px,67854,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+巻物の紙面（ダーク）,assets/cards/scroll/scroll-paper-dark.webp,カード／テクスチャ,ダーク表示の巻物カード背景,SCR-01〜09,妖怪,WEBP,800 × 800 px,82574,なし,比較候補,確認済み,既存の和紙をベースに色調を調整した試作。文字なし。タイル化せず面全体に配置する想定。
+鴉墨（かすみ）,assets/characters/kasumi-guide.png,キャラクター,初回案内,SCR-01,シンプル／妖怪,PNG,803 × 1235 px,912156,あり,正式採用,確認済み,確定済み全身立ち絵の既存色背景を透過。衣装とお札の意匠を維持。
+相棒妖怪A,assets/characters/partner-a.png,キャラクター,初回選択・表示、設定で変更,SCR-01／08,シンプル／妖怪,PNG,—,—,予定あり,未決定,新規制作が必要,候補の名称・外見・A/B/C対応の根拠画像を確認待ち。ファイル未収録。
+相棒妖怪B,assets/characters/partner-b.png,キャラクター,初回選択・表示、設定で変更,SCR-01／08,シンプル／妖怪,PNG,—,—,予定あり,未決定,新規制作が必要,候補の名称・外見・A/B/C対応の根拠画像を確認待ち。ファイル未収録。
+相棒妖怪C,assets/characters/partner-c.png,キャラクター,初回選択・表示、設定で変更,SCR-01／08,シンプル／妖怪,PNG,—,—,予定あり,未決定,新規制作が必要,候補の名称・外見・A/B/C対応の根拠画像を確認待ち。ファイル未収録。
+和紙カードの端,assets/cards/washi/washi-card-corner.svg,カード,カードの端・角の参考装飾,SCR-01〜09,シンプル,SVG,64 × 64（viewBox）,321,あり,比較候補,確認済み,角向けの飾り。紙面WebPと分離。
+巻物の軸,assets/cards/scroll/scroll-roller.svg,カード／装飾,巻物の左右端に配置,SCR-01〜09,妖怪,SVG,32 × 160（viewBox）,1040,あり,比較候補,確認済み,左右共通。紙面と分離した装飾。
+巻物の縁,assets/cards/scroll/scroll-border.svg,カード／装飾,巻物の上下だけに配置,SCR-01〜09,妖怪,SVG,90 × 12（viewBox）,392,あり,比較候補,確認済み,横方向に同じ模様を反復できるSVG。
+巻物の結び紐,assets/cards/scroll/scroll-tie.svg,カード／装飾,巻物の右端の飾り,SCR-01〜09,妖怪,SVG,64 × 66（viewBox）,460,あり,比較候補,確認済み,独立パーツ。文字なし。
+お札ボタン A,assets/buttons/ofuda/button-ofuda.svg,ボタン,共通のボタン背景,SCR-01〜09,シンプル／妖怪,SVG,98 × 98（viewBox）,825,あり,比較候補,確認済み,お札の比較画像をもとにSVG化。ラベル・機能アイコンは別。
+お墓ボタン C,assets/buttons/stone/button-stone-grave.svg,ボタン,共通のボタン背景,SCR-01〜09,シンプル／妖怪,SVG,98 × 98（viewBox）,733,あり,比較候補,確認済み,比較画像にあるお墓モチーフ。
+石灯籠ボタン C（消灯）,assets/buttons/stone/button-stone-lantern-normal.svg,ボタン,石灯籠のボタン背景,SCR-01〜09,シンプル／妖怪,SVG,98 × 98（viewBox）,910,あり,比較候補,確認済み,点灯・消灯は同一形状、同じ座標。お墓と同じC案の比較候補。
+石灯籠ボタン C（点灯）,assets/buttons/stone/button-stone-lantern-active.svg,ボタン,石灯籠のボタン背景,SCR-01〜09,シンプル／妖怪,SVG,98 × 98（viewBox）,910,あり,比較候補,確認済み,点灯・消灯は同一形状、同じ座標。お墓と同じC案の比較候補。
+メニュー用人魂（未選択）,assets/effects/hitodama-normal.svg,発光／メニュー台座,機能SVGの背景に重ねる,SCR-01〜09,シンプル／妖怪,SVG,160 × 160（viewBox）,1906,あり,暫定採用,確認済み,B案の比較画像を参照して人魂だけをSVGで再制作。実装用PNGは同じ形状・中心・寸法。配色は確認用。
+メニュー用人魂（未選択）,assets/effects/hitodama-normal.png,発光／メニュー台座,機能SVGの背景に重ねる,SCR-01〜09,シンプル／妖怪,PNG,320 × 320 px,56357,あり,暫定採用,確認済み,B案の比較画像を参照して人魂だけをSVGで再制作。実装用PNGは同じ形状・中心・寸法。配色は確認用。
+メニュー用人魂（選択）,assets/effects/hitodama-active.svg,発光／メニュー台座,機能SVGの背景に重ねる,SCR-01〜09,シンプル／妖怪,SVG,160 × 160（viewBox）,1906,あり,暫定採用,確認済み,B案の比較画像を参照して人魂だけをSVGで再制作。実装用PNGは同じ形状・中心・寸法。配色は確認用。
+メニュー用人魂（選択）,assets/effects/hitodama-active.png,発光／メニュー台座,機能SVGの背景に重ねる,SCR-01〜09,シンプル／妖怪,PNG,320 × 320 px,63309,あり,暫定採用,確認済み,B案の比較画像を参照して人魂だけをSVGで再制作。実装用PNGは同じ形状・中心・寸法。配色は確認用。
+人魂ボタン B,assets/buttons/hitodama/button-hitodama.svg,ボタン,丸型の共通ボタン背景,SCR-01〜09,シンプル／妖怪,SVG,160 × 160（viewBox）,1906,あり,比較候補,確認済み,ボタンB案に合わせた青い人魂。必要に応じてメニュー用の未選択版も参照。
+人魂ボタン B（横長）,assets/buttons/hitodama/button-hitodama-wide.svg,ボタン,テキストを重ねる横長ボタンの背景,SCR-01〜09,シンプル／妖怪,SVG,220 × 66（viewBox）,793,あり,比較候補,確認済み,比較画像の横長案に基づく試作。文字は別。
+ホーム,assets/icons/navigation/icon-home.svg,メニューアイコン,共通メニュー → SCR-01,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,316,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+ToDo一覧,assets/icons/navigation/icon-todo.svg,メニューアイコン,共通メニュー → SCR-02,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,296,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+カレンダー,assets/icons/navigation/icon-calendar.svg,メニューアイコン,共通メニュー → SCR-05,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,329,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+進捗確認,assets/icons/navigation/icon-progress.svg,メニューアイコン,共通メニュー → SCR-06,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,262,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+テンプレート,assets/icons/navigation/icon-template.svg,メニューアイコン,共通メニュー → SCR-07,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,398,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+設定,assets/icons/navigation/icon-settings.svg,メニューアイコン,共通メニュー → SCR-08,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,448,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+ゴミ箱,assets/icons/navigation/icon-trash.svg,メニューアイコン,共通メニュー → SCR-09,SCR-01〜09,シンプル／妖怪,SVG,24 × 24（viewBox）,276,あり,暫定採用,確認済み,B方式は暫定採用。この機能マークの造形・表示色は確認用。
+音声入力,assets/icons/actions/icon-voice.svg,操作用アイコン,FR-025〜027,SCR-01／03 ※1,シンプル／妖怪,SVG,24 × 24（viewBox）,308,あり,比較候補,確認済み,墨線の試作。使用画面は正式資料の該当機能を参照。※1 音声操作の最終配置は確認待ち。
+読み上げ,assets/icons/actions/icon-read-aloud.svg,操作用アイコン,FR-028・034〜035,SCR-01・通知 ※1,シンプル／妖怪,SVG,24 × 24（viewBox）,286,あり,比較候補,確認済み,墨線の試作。使用画面は正式資料の該当機能を参照。※1 音声操作の最終配置は確認待ち。
+追加,assets/icons/actions/icon-add.svg,操作用アイコン,FR-001・020〜021,SCR-02／03／05／07,シンプル／妖怪,SVG,24 × 24（viewBox）,228,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+詳細,assets/icons/actions/icon-detail.svg,操作用アイコン,FR-023・045,SCR-07／09,シンプル／妖怪,SVG,24 × 24（viewBox）,319,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+編集,assets/icons/actions/icon-edit.svg,操作用アイコン,FR-003・022・046,SCR-02／04／07／09,シンプル／妖怪,SVG,24 × 24（viewBox）,309,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+保存,assets/icons/actions/icon-save.svg,操作用アイコン,FR-001・003・021〜022・036〜041・048,SCR-03／04／07／08／09,シンプル／妖怪,SVG,24 × 24（viewBox）,253,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+ゴミ箱へ移動,assets/icons/actions/icon-delete.svg,操作用アイコン,FR-004・043,SCR-02,シンプル／妖怪,SVG,24 × 24（viewBox）,262,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+復元,assets/icons/actions/icon-restore.svg,操作用アイコン,FR-005・049,SCR-09,シンプル／妖怪,SVG,24 × 24（viewBox）,270,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+完全削除,assets/icons/actions/icon-delete-permanent.svg,操作用アイコン,FR-050〜051,SCR-09,シンプル／妖怪,SVG,24 × 24（viewBox）,272,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+戻る,assets/icons/actions/icon-back.svg,操作用アイコン,登録・編集確認や詳細から戻る,SCR-03／04／09,シンプル／妖怪,SVG,24 × 24（viewBox）,233,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+閉じる,assets/icons/actions/icon-close.svg,操作用アイコン,画面内表示を閉じる,共通・画面内パネル,シンプル／妖怪,SVG,24 × 24（viewBox）,232,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+メニュー開閉,assets/icons/actions/icon-menu.svg,操作用アイコン,第5章 共通ナビゲーション,共通・スマートフォン,シンプル／妖怪,SVG,24 × 24（viewBox）,239,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+検索,assets/icons/actions/icon-search.svg,操作用アイコン,FR-006,SCR-02,シンプル／妖怪,SVG,24 × 24（viewBox）,263,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+絞り込み,assets/icons/actions/icon-filter.svg,操作用アイコン,FR-007,SCR-02,シンプル／妖怪,SVG,24 × 24（viewBox）,259,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+並べ替え,assets/icons/actions/icon-sort.svg,操作用アイコン,FR-008,SCR-02,シンプル／妖怪,SVG,24 × 24（viewBox）,253,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+前の期間,assets/icons/actions/icon-previous.svg,操作用アイコン,FR-017〜019,SCR-05,シンプル／妖怪,SVG,24 × 24（viewBox）,237,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+次の期間,assets/icons/actions/icon-next.svg,操作用アイコン,FR-017〜019,SCR-05,シンプル／妖怪,SVG,24 × 24（viewBox）,236,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+一括追加,assets/icons/actions/icon-batch-add.svg,操作用アイコン,FR-024,SCR-07,シンプル／妖怪,SVG,24 × 24（viewBox）,273,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+通知,assets/icons/actions/icon-notice.svg,操作用アイコン,FR-030〜034,SCR-01・画面内通知,シンプル／妖怪,SVG,24 × 24（viewBox）,290,あり,比較候補,確認済み,墨線の試作。使用画面は要件定義書／ワイヤーフレームに基づく。
+完了,assets/icons/status/status-complete.svg,状態表示用アイコン,2段階・3段階共通／緑,SCR-01／02／05／06／09・該当表示,シンプル／妖怪,SVG,24 × 24（viewBox）,266,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+未完了,assets/icons/status/status-incomplete.svg,状態表示用アイコン,2段階,SCR-01／02／05／06／09・該当表示,シンプル／妖怪,SVG,24 × 24（viewBox）,251,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+未着手,assets/icons/status/status-not-started.svg,状態表示用アイコン,3段階,SCR-01／02／05／06／09・該当表示,シンプル／妖怪,SVG,24 × 24（viewBox）,283,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+途中,assets/icons/status/status-in-progress.svg,状態表示用アイコン,3段階／青,SCR-01／02／05／06／09・該当表示,シンプル／妖怪,SVG,24 × 24（viewBox）,347,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+警告,assets/icons/status/status-warning.svg,状態表示用アイコン,警告・確認／黄,SCR-03／04／07／08／09・該当操作,シンプル／妖怪,SVG,24 × 24（viewBox）,328,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+遅延,assets/icons/status/status-delayed.svg,状態表示用アイコン,期限超過の未完了タスク／赤,SCR-01／02／05／06／09・該当表示,シンプル／妖怪,SVG,24 × 24（viewBox）,277,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+エラー,assets/icons/status/status-error.svg,状態表示用アイコン,操作の失敗表示,SCR-03／04／07／08／09・該当操作,シンプル／妖怪,SVG,24 × 24（viewBox）,283,あり,比較候補,確認済み,墨線の試作。外部SVGは既定色、表示色は組み込み側で指定。状態名と併記。
+桜,assets/decorations/decor-sakura.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,565,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+雲,assets/decorations/decor-cloud.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,308,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+三日月,assets/decorations/decor-crescent.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,297,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+鳥居,assets/decorations/decor-torii.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,291,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+お面,assets/decorations/decor-mask.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,513,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+和風の枠線,assets/decorations/decor-frame.svg,装飾,画面またはカードに個別配置,SCR-01〜09,主に妖怪,SVG,96 × 96（viewBox）,287,あり,比較候補,確認済み,比較画像にあるモチーフを個別SVG化。色や配置は確認用。
+霧の既存装飾,assets/decorations/ornament-mist.svg,装飾,背景テーマに合わせた独立装飾,SCR-01〜09,背景の割り当て未決定,SVG,32 × 32（viewBox）,322,あり,比較候補,確認済み,元SVGをそのまま複製。
+夜の既存装飾,assets/decorations/ornament-night.svg,装飾,背景テーマに合わせた独立装飾,SCR-01〜09,背景の割り当て未決定,SVG,32 × 32（viewBox）,343,あり,比較候補,確認済み,元SVGをそのまま複製。
+百鬼夜行の既存装飾,assets/decorations/ornament-parade.svg,装飾,背景テーマに合わせた独立装飾,SCR-01〜09,背景の割り当て未決定,SVG,32 × 32（viewBox）,321,あり,比較候補,確認済み,元SVGをそのまま複製。
+付喪神の既存装飾,assets/decorations/ornament-tools.svg,装飾,背景テーマに合わせた独立装飾,SCR-01〜09,背景の割り当て未決定,SVG,32 × 32（viewBox）,282,あり,比較候補,確認済み,元SVGをそのまま複製。
+妖怪の里の既存装飾,assets/decorations/ornament-village.svg,装飾,背景テーマに合わせた独立装飾,SCR-01〜09,背景の割り当て未決定,SVG,32 × 32（viewBox）,384,あり,比較候補,確認済み,元SVGをそのまま複製。
+月夜（中央透過の背景装飾）,assets/decorations/frame-overlays/blue-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1664 × 1024 px,2467263,あり,比較候補,確認済み,既存の背景装飾ZIPからの原本複製。素材指示時点の使用先はSCR-02。
+月夜（周囲の透過装飾）,assets/decorations/edge-overlays/blue-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1920 × 1080 px,2748372,あり,比較候補,確認済み,既存の周囲装飾ZIPからの原本複製。辺ごとに途切れる旧素材のマスク形状を維持。
+付喪神（中央透過の背景装飾）,assets/decorations/frame-overlays/green-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1664 × 1024 px,2071491,あり,比較候補,確認済み,既存の背景装飾ZIPからの原本複製。素材指示時点の使用先はSCR-02。
+付喪神（周囲の透過装飾）,assets/decorations/edge-overlays/green-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1920 × 1080 px,3159658,あり,比較候補,確認済み,既存の周囲装飾ZIPからの原本複製。辺ごとに途切れる旧素材のマスク形状を維持。
+百鬼夜行（中央透過の背景装飾）,assets/decorations/frame-overlays/orange-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1664 × 1024 px,2784049,あり,比較候補,確認済み,既存の背景装飾ZIPからの原本複製。素材指示時点の使用先はSCR-02。
+百鬼夜行（周囲の透過装飾）,assets/decorations/edge-overlays/orange-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1920 × 1080 px,3416647,あり,比較候補,確認済み,既存の周囲装飾ZIPからの原本複製。辺ごとに途切れる旧素材のマスク形状を維持。
+妖怪の里（中央透過の背景装飾）,assets/decorations/frame-overlays/pink-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1664 × 1024 px,2163115,あり,比較候補,確認済み,既存の背景装飾ZIPからの原本複製。素材指示時点の使用先はSCR-02。
+妖怪の里（周囲の透過装飾）,assets/decorations/edge-overlays/pink-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1920 × 1080 px,3278691,あり,比較候補,確認済み,既存の周囲装飾ZIPからの原本複製。辺ごとに途切れる旧素材のマスク形状を維持。
+霧と灯り（中央透過の背景装飾）,assets/decorations/frame-overlays/purple-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1664 × 1024 px,2391852,あり,比較候補,確認済み,既存の背景装飾ZIPからの原本複製。素材指示時点の使用先はSCR-02。
+霧と灯り（周囲の透過装飾）,assets/decorations/edge-overlays/purple-overlay.png,背景装飾,和紙背景に重ねるレイヤー,SCR-02,着せ替え候補。割り当て未決定,PNG,1920 × 1080 px,2771125,あり,比較候補,確認済み,既存の周囲装飾ZIPからの原本複製。辺ごとに途切れる旧素材のマスク形状を維持。

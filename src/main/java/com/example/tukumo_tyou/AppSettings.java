@@ -1,0 +1,44 @@
+package com.example.tukumo_tyou;
+
+public record AppSettings(String progressMode, String displayMode, String brightnessMode,
+                          String backgroundKey, String companionCode, String themeColor) {
+
+    static final AppSettings DEFAULTS = new AppSettings("THREE_STEP", "SIMPLE", "LIGHT", null, null, null);
+
+    public String themeAccentStyle() {
+        return themeColor != null && themeColor.matches("#[0-9a-fA-F]{6}")
+                ? "--saved-theme-accent: " + themeColor : null;
+    }
+
+    public boolean isTwoStep() {
+        return "TWO_STEP".equals(progressMode);
+    }
+
+    public String initialProgress() {
+        return isTwoStep() ? "NOT_COMPLETED" : "NOT_STARTED";
+    }
+
+    public String visibleProgress(String stored) {
+        if ("COMPLETED".equals(stored)) {
+            return stored;
+        }
+        if (isTwoStep()) {
+            return "NOT_COMPLETED";
+        }
+        return "IN_PROGRESS".equals(stored) ? stored : "NOT_STARTED";
+    }
+
+    public String progressLabel(String stored) {
+        return switch (visibleProgress(stored)) {
+            case "COMPLETED" -> "完了";
+            case "IN_PROGRESS" -> "進行中";
+            case "NOT_COMPLETED" -> "未完了";
+            default -> "未着手";
+        };
+    }
+
+    public boolean acceptsProgress(String selected) {
+        return selected != null && selected.equals(visibleProgress(selected))
+                && (isTwoStep() || !"NOT_COMPLETED".equals(selected));
+    }
+}

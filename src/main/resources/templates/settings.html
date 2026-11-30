@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設定 | つくも帖</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/settings.js}" defer></script>
+</head>
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+    <nav th:replace="~{settings-menu :: menu}"></nav>
+    <main class="container settings-page">
+        <h1 class="page-title">設定</h1>
+        <p role="status" th:if="${settingsMessage}" th:text="${settingsMessage}"></p>
+        <p class="error" role="alert" th:if="${settingsError}" th:text="${settingsError}"></p>
+        <p th:if="${!loadedSettings.available}">
+            保存済みの設定を読み込めません。表示中の値は既定値です。設定を保存するにはMySQLの設定テーブルが必要です。
+        </p>
+        <form class="settings-form" th:action="@{/settings}" method="post">
+            <fieldset>
+                <legend>進捗管理方式</legend>
+                <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
+                <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
+            </fieldset>
+            <fieldset>
+                <legend>表示モード</legend>
+                <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
+                <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
+            </fieldset>
+            <fieldset>
+                <legend>テーマカラー</legend>
+                <p th:if="${appSettings.themeColor == null}">現在の配色を使用します。</p>
+                <p th:if="${appSettings.themeColor != null}">保存済みのテーマカラー：<span th:text="${appSettings.themeColor}"></span></p>
+            </fieldset>
+            <fieldset>
+                <legend>表示の明るさ</legend>
+                <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
+                <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
+            </fieldset>
+            <fieldset class="settings-background">
+                <legend>背景画像</legend>
+                <div class="background-choices">
+                    <button class="background-choice" type="button" th:each="background : ${backgrounds}"
+                            th:attr="data-background-choice=${background.key},aria-pressed=${background.key == draft.backgroundKey}">
+                        <span class="background-preview" th:attr="data-background=${background.key}"></span>
+                        <span th:text="${background.label}"></span>
+                    </button>
+                </div>
+                <div class="background-controls">
+                    <div>
+                        <label for="backgroundKey">比較候補を選択</label>
+                        <select id="backgroundKey" name="backgroundKey" class="form-input">
+                            <option value="">背景画像なし</option>
+                            <option th:each="background : ${backgrounds}" th:value="${background.key}"
+                                    th:text="${background.label}" th:selected="${background.key == draft.backgroundKey}"></option>
+                        </select>
+                    </div>
+                    <div class="background-previews">
+                        <figure>
+                            <div id="saved-background" class="background-preview" th:attr="data-background=${appSettings.backgroundKey}"></div>
+                            <figcaption>保存済みの背景：<span th:if="${appSettings.backgroundKey == null}">背景画像なし</span><th:block th:each="background : ${backgrounds}"><span th:if="${background.key == appSettings.backgroundKey}" th:text="${background.label}"></span></th:block></figcaption>
+                        </figure>
+                        <figure>
+                            <div id="preview-background" class="background-preview" th:attr="data-background=${draft.backgroundKey}"></div>
+                            <figcaption id="preview-caption" aria-live="polite">選択中の背景</figcaption>
+                        </figure>
+                    </div>
+                </div>
+            </fieldset>
+            <fieldset class="settings-companion">
+                <legend>相棒妖怪</legend>
+                <label for="companionCode">相棒を選択</label>
+                <select name="companionCode" id="companionCode" class="form-input">
+                    <option value="">未選択</option>
+                    <option th:each="code : ${ {'A', 'B', 'C'} }" th:value="${code}" th:text="${'妖怪' + code}"
+                            th:selected="${code == draft.companionCode}"></option>
+                    <option th:if="${loadedSettings.settings.companionCode != null and !#lists.contains({'A', 'B', 'C'}, loadedSettings.settings.companionCode)}"
+                            th:value="${loadedSettings.settings.companionCode}" th:selected="${draft.companionCode == loadedSettings.settings.companionCode}">現在の相棒設定を維持</option>
+                </select>
+                <p>妖怪A・B・Cは確認用の表示名です。</p>
+            </fieldset>
+            <fieldset id="button-design">
+                <legend>ボタンデザイン</legend>
+                <p>保存済み：<strong th:text="${loadedSettings.buttonStyle.label}">人魂</strong></p>
+                <p th:unless="${loadedSettings.canSaveButtonStyle}">
+                    3案を試せます。デザインの保存にはデータベースの更新が必要です。
+                </p>
+                <div class="button-choices">
+                    <label class="button-choice" th:each="style : ${buttonStyles}"
+                           th:attr="data-button-style=${style}">
+                        <input type="radio" name="buttonStyle" th:value="${style}"
+                               th:checked="${style == draftButtonStyle}" required>
+                        <span class="button-choice-icons" aria-hidden="true">
+                            <span th:replace="~{settings-menu :: menuIcon('settings', false)}"></span>
+                            <span th:if="${style.name() == 'STONE'}">
+                                <span th:replace="~{settings-menu :: menuIcon('todo', true)}"></span>
+                            </span>
+                        </span>
+                        <span class="choice-label" th:text="${style.label}"></span>
+                    </label>
+                </div>
+                <div id="button-preview" class="button-preview" th:attr="data-button-style=${draftButtonStyle}">
+                    <p id="button-preview-title" aria-live="polite"
+                       th:text="${'プレビュー：' + draftButtonStyle.label}"></p>
+                    <div class="button-preview-row" aria-hidden="true">
+                        <span class="menu-link" aria-current="page">
+                            <span th:replace="~{settings-menu :: menuIcon('todo', true)}"></span>
+                            <span class="menu-label">ToDo一覧</span>
+                        </span>
+                        <span class="menu-link">
+                            <span th:replace="~{settings-menu :: menuIcon('settings', false)}"></span>
+                            <span class="menu-label">設定</span>
+                        </span>
+                        <span class="btn">新規登録</span>
+                        <span class="btn sub">編集</span>
+                        <span class="btn danger">削除</span>
+                    </div>
+                </div>
+            </fieldset>
+            <div class="settings-actions">
+                <button type="submit" class="btn" th:disabled="${!loadedSettings.available}">設定を保存</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

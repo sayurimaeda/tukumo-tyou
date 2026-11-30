@@ -4,12 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ToDo</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
-    <div class="container">
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+    <nav th:replace="~{settings-menu :: menu}"></nav>
+    <main class="container paper-panel">
         <h1 class="page-title" th:text="${title}">ToDo</h1>
-        <p>ToDoアプリの動作確認用ページです。</p>
-    </div>
+        <div class="home-layout">
+            <section class="home-intro" aria-label="つくも帖">
+                <p>ToDoアプリの動作確認用ページです。</p>
+            </section>
+            <section class="companion-summary" aria-label="相棒妖怪">
+                <h2>相棒妖怪</h2>
+                <p th:switch="${appSettings.companionCode}">
+                    <span th:case="'A'">妖怪A</span>
+                    <span th:case="'B'">妖怪B</span>
+                    <span th:case="'C'">妖怪C</span>
+                    <span th:case="null">未選択</span>
+                    <span th:case="*">選択済み</span>
+                </p>
+                <a class="link" th:href="@{/settings}">相棒の設定へ</a>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

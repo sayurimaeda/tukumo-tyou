@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<defs>
+<linearGradient id="rim" x2="0" y2="1"><stop stop-color="#1f72f4"/><stop offset=".65" stop-color="#70e1ff"/><stop offset="1" stop-color="#1f72f4"/></linearGradient>
+<radialGradient id="core" cx=".5" cy=".68" r=".56"><stop offset=".18" stop-color="#f6fcff"/><stop offset=".55" stop-color="#f6fcff" stop-opacity=".93"/><stop offset=".83" stop-color="#70e1ff" stop-opacity=".62"/><stop offset="1" stop-color="#1f72f4" stop-opacity=".08"/></radialGradient>
+<filter id="blur" x="-.35" y="-.35" width="1.7" height="1.7" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.4"/></filter>
+</defs>
+<g transform="translate(9.6 9.6) scale(.88)">
+<path d="M80 16C67 22 86 27 94 37c8 9 9 17 3 26 8-2 9-9 15-14 1 14 8 17 7 32 5-2 7-7 8-11 7 10 13 20 13 34 0 30-25 45-60 45-35 0-60-16-60-45 0-16 6-27 13-36 0 7 3 11 7 13-3-14 5-28 12-33-1 10 2 16 7 18-2-11 1-21 8-28 7-7-2-14 13-22Z" fill="none" stroke="#39b5ff" stroke-width="14" opacity="0.67" filter="url(#blur)"/>
+<path d="M80 16C67 22 86 27 94 37c8 9 9 17 3 26 8-2 9-9 15-14 1 14 8 17 7 32 5-2 7-7 8-11 7 10 13 20 13 34 0 30-25 45-60 45-35 0-60-16-60-45 0-16 6-27 13-36 0 7 3 11 7 13-3-14 5-28 12-33-1 10 2 16 7 18-2-11 1-21 8-28 7-7-2-14 13-22Z" fill="url(#rim)" stroke="#9dffff" stroke-width="1.05"/>
+<path d="M80 16C67 22 86 27 94 37c8 9 9 17 3 26 8-2 9-9 15-14 1 14 8 17 7 32 5-2 7-7 8-11 7 10 13 20 13 34 0 30-25 45-60 45-35 0-60-16-60-45 0-16 6-27 13-36 0 7 3 11 7 13-3-14 5-28 12-33-1 10 2 16 7 18-2-11 1-21 8-28 7-7-2-14 13-22Z" fill="url(#core)"/>
+<path d="M20 70c-4 6-7 12-7 15 0 7 10 7 11 1 1-4-3-9-4-16Zm119 3c-2 6-7 11-7 15 1 7 11 7 12 1 1-5-4-10-5-16Z" fill="url(#rim)" opacity="0.86"/>
+<path d="M34 109c2 17 17 28 34 32m34-2c10-3 21-10 26-20" fill="none" stroke="#f6fcff" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+</g>
+</svg>

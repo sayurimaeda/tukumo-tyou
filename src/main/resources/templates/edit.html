@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ToDo編集</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
-    <div class="container">
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+    <nav th:replace="~{settings-menu :: menu}"></nav>
+    <main class="container paper-panel task-form-page">
         <h1 class="page-title">ToDo編集</h1>
 
         <form th:if="${!confirming}" th:action="@{/todos/{id}/confirm(id=${todo.todoId})}" th:object="${todo}" method="post">
@@ -33,15 +34,17 @@
             </div>
             <div class="form-row">
                 <label class="form-label" for="progressStatus">進捗状態</label>
-                <select class="form-input" id="progressStatus" th:field="*{progressStatus}">
-                    <option value="NOT_STARTED">未着手</option>
-                    <option value="IN_PROGRESS">進行中</option>
-                    <option value="COMPLETED">完了</option>
-                    <option th:if="${todo.progressStatus == 'NOT_COMPLETED'}" value="NOT_COMPLETED">未完了</option>
+                <select class="form-input" id="progressStatus" name="progressStatus"
+                        th:with="visible=${appSettings.visibleProgress(todo.progressStatus)}">
+                    <option th:if="${!appSettings.twoStep}" value="NOT_STARTED" th:selected="${visible == 'NOT_STARTED'}">未着手</option>
+                    <option th:if="${!appSettings.twoStep}" value="IN_PROGRESS" th:selected="${visible == 'IN_PROGRESS'}">進行中</option>
+                    <option th:if="${appSettings.twoStep}" value="NOT_COMPLETED" th:selected="${visible == 'NOT_COMPLETED'}">未完了</option>
+                    <option value="COMPLETED" th:selected="${visible == 'COMPLETED'}">完了</option>
                 </select>
+                <p class="error" th:if="${#fields.hasErrors('progressStatus')}" th:errors="*{progressStatus}"></p>
             </div>
             <p><button class="btn" type="submit">確認する</button></p>
-            <p><a class="link" href="/todos">一覧へ</a></p>
+            <p><a class="btn sub" href="/todos">一覧へ</a></p>
         </form>
 
         <div th:if="${confirming}">
@@ -51,12 +54,7 @@
             <p class="confirm-value">期限：<span th:text="${todo.dueDate == null ? '（入力なし）' : #temporals.format(todo.dueDate, 'yyyy年MM月dd日')}"></span></p>
             <p class="confirm-value">頻度：<span th:text="${todo.daily == true ? '毎日' : '毎日ではない'}"></span></p>
             <p class="confirm-value">進捗状態：
-                <span th:switch="${todo.progressStatus}">
-                    <span th:case="'NOT_STARTED'">未着手</span>
-                    <span th:case="'IN_PROGRESS'">進行中</span>
-                    <span th:case="'COMPLETED'">完了</span>
-                    <span th:case="'NOT_COMPLETED'">未完了</span>
-                </span>
+                <span th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
             </p>
 
             <form th:action="@{/todos/{id}(id=${todo.todoId})}" th:object="${todo}" method="post">
@@ -76,6 +74,6 @@
                 <button class="btn sub" type="submit">書き直す</button>
             </form>
         </div>
-    </div>
+    </main>
 </body>
 </html>

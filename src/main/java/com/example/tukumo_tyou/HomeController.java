@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class HomeController {
 
     private final TodoService todoService;
-
     public HomeController(TodoService todoService) {
         this.todoService = todoService;
     }
@@ -97,8 +96,12 @@ public class HomeController {
 
     @PostMapping("/todos/{id}/confirm")
     public String confirmEdit(@PathVariable BigInteger id, @Valid @ModelAttribute Todo todo,
-                              BindingResult bindingResult, Model model) {
+                              BindingResult bindingResult, Model model,
+                              @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         todo.setTodoId(id);
+        if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
+            bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
+        }
         if (bindingResult.hasErrors()) {
             model.addAttribute("todo", todo);
             model.addAttribute("confirming", false);
@@ -118,9 +121,22 @@ public class HomeController {
     }
 
     @PostMapping("/todos/{id}")
-    public String updateTodo(@PathVariable BigInteger id, @ModelAttribute Todo todo,
-                             RedirectAttributes redirectAttributes) {
+    public String updateTodo(@PathVariable BigInteger id, @Valid @ModelAttribute Todo todo,
+                             BindingResult bindingResult,
+                             @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings,
+                             Model model, RedirectAttributes redirectAttributes) {
         todo.setTodoId(id);
+        if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
+            bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
+        }
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("confirming", false);
+            return "edit";
+        }
+        Todo stored = todoService.findById(id);
+        if (stored != null && todo.getProgressStatus().equals(appSettings.visibleProgress(stored.getProgressStatus()))) {
+            todo.setProgressStatus(stored.getProgressStatus());
+        }
         int updatedRows = todoService.update(todo);
         if (updatedRows == 0) {
             redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
@@ -131,28 +147,31 @@ public class HomeController {
     }
 
     @PostMapping("/todos")
-    public String saveTodo(@ModelAttribute Todo todo, RedirectAttributes redirectAttributes) {
+    public String saveTodo(@ModelAttribute Todo todo, RedirectAttributes redirectAttributes,
+                           @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         if (todo.getDaily() == null) {
             todo.setDaily(false);
         }
-        todo.setProgressStatus("NOT_STARTED");
+        todo.setProgressStatus(appSettings.initialProgress());
         todoService.create(todo);
         redirectAttributes.addFlashAttribute("message", "登録しました");
         return "redirect:/todos";
     }
 
     @GetMapping("/todos/new")
-    public String createForm(Model model) {
+    public String createForm(Model model,
+                             @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         Todo todo = new Todo();
         todo.setDaily(false);
-        todo.setProgressStatus("NOT_STARTED");
+        todo.setProgressStatus(appSettings.initialProgress());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", false);
         return "create";
     }
 
     @PostMapping("/todos/confirm")
-    public String confirmCreate(@Valid @ModelAttribute Todo todo, BindingResult bindingResult, Model model) {
+    public String confirmCreate(@Valid @ModelAttribute Todo todo, BindingResult bindingResult, Model model,
+                                @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         if (todo.getDaily() == null) {
             todo.setDaily(false);
         }
@@ -161,7 +180,7 @@ public class HomeController {
             model.addAttribute("confirming", false);
             return "create";
         }
-        todo.setProgressStatus("NOT_STARTED");
+        todo.setProgressStatus(appSettings.initialProgress());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", true);
         return "create";
