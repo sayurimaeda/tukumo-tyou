@@ -8,22 +8,25 @@
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
-    <main class="container paper-panel">
-        <h1 class="page-title">ToDo一覧</h1>
-        <p th:if="${message != null}" th:text="${message}"></p>
-        <p>
-            <a class="btn" href="/todos/new">新規登録</a>
-            <a class="btn sub" href="/calendar">カレンダーで見る</a>
-        </p>
-        <div th:if="${deleteTarget != null}">
-            <p>タスクをゴミ箱へ移動しますか？</p>
-            <p class="confirm-value" th:text="${deleteTarget.taskName}"></p>
-            <p>ゴミ箱から復元できます。</p>
-            <form th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},order=${order})}" method="post">
+    <main class="container todos-page">
+        <header class="page-header"><h1 class="page-title">ToDo一覧</h1></header>
+        <dialog id="delete-confirmation" class="paper-card delete-confirmation" open
+                th:if="${deleteTarget != null}"
+                aria-labelledby="delete-confirmation-title"
+                aria-describedby="delete-confirmation-description">
+            <h2 id="delete-confirmation-title">タスクをゴミ箱へ移動しますか？</h2>
+            <p class="delete-confirmation-target"><span>対象：</span><strong th:text="${deleteTarget.taskName}"></strong></p>
+            <p id="delete-confirmation-description">ゴミ箱から復元できます。</p>
+            <form class="delete-confirmation-actions"
+                  th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},order=${order})}"
+                  method="post">
+                <a class="btn sub" autofocus th:href="@{/todos(keyword=${keyword},order=${order})}">取り消し</a>
                 <button class="btn danger strong" type="submit">ゴミ箱へ移動</button>
-                <a class="btn sub" th:href="@{/todos(keyword=${keyword},order=${order})}">取り消し</a>
             </form>
-        </div>
+        </dialog>
+        <section class="paper-card todo-controls">
+        <p class="todo-message" role="status" th:if="${message != null}" th:text="${message}"></p>
+        <p class="todo-create-action"><a class="btn" href="/todos/new">新規登録</a></p>
         <form class="search-bar" th:action="@{/todos}" method="get">
             <div>
                 <label class="form-label" for="keyword">タスク名</label>
@@ -32,14 +35,23 @@
             <input type="hidden" name="order" th:value="${order}">
             <button class="btn" type="submit">検索する</button>
         </form>
-        <p class="todo-order">
+        <nav class="todo-order" aria-label="ToDoの並び替え">
+            <span class="todo-order-label">並び替え：</span>
             <a class="link" th:href="@{/todos(keyword=${keyword},order='asc')}">期限が近い順</a>
             <a class="link" th:href="@{/todos(keyword=${keyword},order='desc')}">期限が遠い順</a>
-        </p>
-        <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
+        </nav>
+        </section>
+        <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
+        <section class="paper-card todo-list-card" aria-label="登録済みToDo" th:if="${!#lists.isEmpty(todos)}">
         <div class="table-wrap" role="region" aria-label="ToDo一覧表" tabindex="0"
              th:unless="${#lists.isEmpty(todos)}">
         <table class="todo-table" role="table" aria-label="ToDo">
+            <colgroup>
+                <col class="todo-column-name">
+                <col class="todo-column-due">
+                <col class="todo-column-status">
+                <col class="todo-column-actions">
+            </colgroup>
             <thead role="rowgroup">
                 <tr role="row">
                     <th>タスク名</th>
@@ -73,6 +85,14 @@
             </tbody>
         </table>
         </div>
+        </section>
     </main>
+    <script>
+        const deleteConfirmation = document.getElementById("delete-confirmation");
+        if (deleteConfirmation && deleteConfirmation.open && typeof deleteConfirmation.showModal === "function") {
+            deleteConfirmation.close();
+            deleteConfirmation.showModal();
+        }
+    </script>
 </body>
 </html>

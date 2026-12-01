@@ -1,6 +1,9 @@
 package com.example.tukumo_tyou;
 
 import java.math.BigInteger;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -22,8 +25,35 @@ public class HomeController {
     }
 
     @GetMapping("/")
-    public String home(Model model) {
-        model.addAttribute("title", "ToDo");
+    public String home(Model model, @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        List<Todo> allTodos = todoService.search("", "asc");
+        List<Todo> todayTodos = allTodos.stream()
+                .filter(todo -> Boolean.TRUE.equals(todo.getDaily())
+                        || today.equals(todo.getScheduledDate())
+                        || today.equals(todo.getDueDate()))
+                .toList();
+        long completedCount = todayTodos.stream()
+                .filter(todo -> "COMPLETED".equals(todo.getProgressStatus()))
+                .count();
+        long inProgressCount = todayTodos.stream()
+                .filter(todo -> "IN_PROGRESS".equals(appSettings.visibleProgress(todo.getProgressStatus())))
+                .count();
+        long overdueCount = allTodos.stream()
+                .filter(todo -> todo.getDueDate() != null
+                        && todo.getDueDate().isBefore(today)
+                        && !"COMPLETED".equals(todo.getProgressStatus()))
+                .count();
+
+        model.addAttribute("today", today);
+        model.addAttribute("todayTodos", todayTodos);
+        model.addAttribute("todayTotal", todayTodos.size());
+        model.addAttribute("completedCount", completedCount);
+        model.addAttribute("overdueCount", overdueCount);
+        model.addAttribute("inProgressCount", inProgressCount);
+        model.addAttribute("incompleteCount", todayTodos.size() - completedCount);
+        model.addAttribute("progressPercent", todayTodos.isEmpty()
+                ? 0 : Math.round(completedCount * 100.0 / todayTodos.size()));
         return "index";
     }
 

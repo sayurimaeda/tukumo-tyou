@@ -8,8 +8,9 @@
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
-    <main class="container paper-panel task-form-page">
+    <main class="container task-form-page">
         <h1 class="page-title">ToDo編集</h1>
+        <section class="paper-card task-form-card">
 
         <form th:if="${!confirming}" th:action="@{/todos/{id}/confirm(id=${todo.todoId})}" th:object="${todo}" method="post">
             <div class="form-row">
@@ -74,6 +75,7 @@
                 <button class="btn sub" type="submit">書き直す</button>
             </form>
         </div>
+        </section>
     </main>
 </body>
 </html>

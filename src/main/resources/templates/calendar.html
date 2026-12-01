@@ -8,10 +8,11 @@
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
-    <main class="container calendar-page paper-panel">
+    <main class="container calendar-page">
         <h1 class="page-title">カレンダー</h1>
 
-        <section class="calendar" aria-label="月間カレンダー"
+        <section class="paper-card calendar-card">
+        <div class="calendar" aria-label="月間カレンダー"
                  th:attr="data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
             <nav class="calendar-navigation" aria-label="月の移動">
                 <div class="calendar-navigation-month">
@@ -35,6 +36,7 @@
                     <span th:if="${day != null}" th:text="${day.dayOfMonth}">1</span>
                 </div>
             </div>
+        </div>
         </section>
     </main>
     <script>

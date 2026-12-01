@@ -1,29 +1,81 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ToDo</title>
+    <title>ホーム | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
-    <main class="container paper-panel">
-        <h1 class="page-title" th:text="${title}">ToDo</h1>
+    <main class="container home-page">
+        <header class="page-header">
+            <p class="page-kicker">つくも帖</p>
+            <h1 class="page-title">ホーム</h1>
+            <p class="page-description" th:text="${#temporals.format(today, 'yyyy年M月d日')} + ' の予定と進み具合'"></p>
+        </header>
+
         <div class="home-layout">
-            <section class="home-intro" aria-label="つくも帖">
-                <p>ToDoアプリの動作確認用ページです。</p>
+            <section class="paper-card home-todos" aria-labelledby="today-todos-title">
+                <div class="card-heading">
+                    <div>
+                        <p class="section-kicker">TODAY</p>
+                        <h2 id="today-todos-title">今日のToDo</h2>
+                    </div>
+                    <span class="count-pill" th:text="${todayTotal} + '件'"></span>
+                </div>
+                <p class="empty-state" th:if="${#lists.isEmpty(todayTodos)}">今日のToDoはありません。</p>
+                <ul class="today-list" th:unless="${#lists.isEmpty(todayTodos)}">
+                    <li th:each="todo : ${todayTodos}" th:classappend="${todo.progressStatus == 'COMPLETED' ? ' is-complete' : ''}">
+                        <span class="task-state-mark" aria-hidden="true" th:text="${todo.progressStatus == 'COMPLETED' ? '✓' : '・'}"></span>
+                        <span class="today-task-name" th:text="${todo.taskName}"></span>
+                        <span class="status-pill" th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
+                    </li>
+                </ul>
+                <a class="card-link" th:href="@{/todos}">ToDo一覧を見る <span aria-hidden="true">→</span></a>
             </section>
-            <section class="companion-summary" aria-label="相棒妖怪">
-                <h2>相棒妖怪</h2>
-                <p th:switch="${appSettings.companionCode}">
-                    <span th:case="'A'">妖怪A</span>
-                    <span th:case="'B'">妖怪B</span>
-                    <span th:case="'C'">妖怪C</span>
-                    <span th:case="null">未選択</span>
-                    <span th:case="*">選択済み</span>
-                </p>
-                <a class="link" th:href="@{/settings}">相棒の設定へ</a>
+
+            <section class="paper-card home-companion" aria-labelledby="companion-title">
+                <p class="section-kicker">COMPANION</p>
+                <h2 id="companion-title">相棒妖怪</h2>
+                <div class="companion-display" th:if="${appSettings.companionCode != null}">
+                    <span class="companion-name" th:text="${'妖怪' + appSettings.companionCode}"></span>
+                    <span class="companion-note">相棒に設定されています</span>
+                </div>
+                <p class="empty-state" th:if="${appSettings.companionCode == null}">相棒妖怪は未設定です。</p>
+                <p class="asset-note">キャラクター画像は未収録です。</p>
+                <a class="card-link" th:href="@{/settings}">相棒を設定する <span aria-hidden="true">→</span></a>
+            </section>
+
+            <section class="paper-card home-progress" aria-labelledby="today-progress-title">
+                <div class="card-heading">
+                    <div>
+                        <p class="section-kicker">PROGRESS</p>
+                        <h2 id="today-progress-title">今日の進捗</h2>
+                    </div>
+                    <strong class="progress-value" th:if="${todayTotal > 0}" th:text="${progressPercent} + '%'">0%</strong>
+                </div>
+                <p class="empty-state" th:if="${todayTotal == 0}">集計できる今日のToDoはありません。</p>
+                <div class="progress-detail" th:if="${todayTotal > 0}">
+                    <p><strong th:text="${completedCount}">0</strong> / <span th:text="${todayTotal}">0</span> 件完了</p>
+                    <div class="progress-track" role="img" th:attr="aria-label=${'完了 ' + progressPercent + 'パーセント'}">
+                        <span th:style="'width:' + ${progressPercent} + '%'"></span>
+                    </div>
+                    <p th:if="${appSettings.twoStep}" th:text="'未完了 ' + ${incompleteCount} + '件'"></p>
+                    <p th:unless="${appSettings.twoStep}" th:text="'進行中 ' + ${inProgressCount} + '件 ・ 未完了 ' + ${incompleteCount - inProgressCount} + '件'"></p>
+                </div>
+                <p class="overdue-note" th:if="${overdueCount > 0}" th:text="'期限切れ ' + ${overdueCount} + '件'"></p>
+            </section>
+
+            <section class="paper-card home-voice" aria-labelledby="voice-title">
+                <p class="section-kicker">VOICE</p>
+                <h2 id="voice-title">音声操作</h2>
+                <p>音声による登録・予定確認・進捗確認の処理は未実装です。</p>
+            </section>
+
+            <section class="paper-card home-notice" aria-labelledby="notice-title">
+                <h2 id="notice-title">お知らせ</h2>
+                <p>朝・夕の通知機能は未実装です。</p>
             </section>
         </div>
     </main>
