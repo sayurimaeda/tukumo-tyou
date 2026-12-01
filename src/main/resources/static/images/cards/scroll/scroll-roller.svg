@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="160" viewBox="0 0 32 160">
+<defs>
+<linearGradient id="wood"><stop stop-color="#3d2925"/><stop offset=".23" stop-color="#ad7946"/><stop offset=".55" stop-color="#745033"/><stop offset="1" stop-color="#382722"/></linearGradient>
+<linearGradient id="cloth"><stop stop-color="#392a41"/><stop offset=".3" stop-color="#786087"/><stop offset=".68" stop-color="#695475"/><stop offset="1" stop-color="#312739"/></linearGradient>
+<pattern id="diamonds" width="14" height="18" patternUnits="userSpaceOnUse"><path d="M7 2l5 7-5 7-5-7zM7 6l2 3-2 3-2-3z" fill="none" stroke="#caa474" stroke-width=".65" opacity=".7"/></pattern>
+</defs>
+<rect x="9" y="3" width="14" height="154" rx="5" fill="url(#wood)" stroke="#392821"/>
+<rect x="4" y="12" width="24" height="136" rx="5" fill="url(#cloth)" stroke="#38263d"/>
+<path d="M5 22h22v116H5z" fill="url(#diamonds)"/>
+<path d="M5 17h22M5 143h22" stroke="#c39760" stroke-width="6"/>
+<path d="M5 15h22M5 145h22" stroke="#deb481" stroke-width="1"/>
+</svg>
