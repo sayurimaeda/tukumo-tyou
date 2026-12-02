@@ -11,21 +11,34 @@ body {
     --danger: #8a2937;
     --overdue-text: #b91c1c;
     --paper-image: url("../images/cards/washi/washi-card-paper.webp");
+    --card-overlay: rgb(247 238 219 / 88%);
+    --sidebar-surface: color-mix(in srgb, var(--paper) 62%, transparent);
+    --menu-current-surface: color-mix(in srgb, var(--paper) 76%, transparent);
     --accent: var(--saved-theme-accent, #98764e);
     --scene-image: none;
+    --scene-position: center center;
+    --scene-overlay: none;
     margin: 0;
     min-height: 100vh;
     isolation: isolate;
     position: relative;
     display: flow-root;
     background: var(--paper);
-    background-image: var(--scene-image);
-    background-position: center center;
-    background-size: cover;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
     color: var(--ink);
     font: 16px/1.6 system-ui, sans-serif;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--paper);
+    background-image: var(--scene-overlay), var(--scene-image);
+    background-position: center, var(--scene-position);
+    background-size: cover, cover;
+    background-repeat: no-repeat, no-repeat;
 }
 
 body[data-display="YOKAI"] {
@@ -46,28 +59,60 @@ body[data-brightness="DARK"] {
     --danger: #ffc3c9;
     --overdue-text: #fca5a5;
     --accent: var(--saved-theme-accent, #c6a780);
+    --card-overlay: rgb(43 34 33 / 92%);
+    --sidebar-surface: color-mix(in srgb, var(--paper) 76%, transparent);
+    --menu-current-surface: color-mix(in srgb, var(--paper) 86%, transparent);
     --paper-image: url("../images/cards/washi/washi-card-paper-dark.webp");
 }
 
 body[data-brightness="DARK"][data-background] {
-    background-image:
-        linear-gradient(rgb(27 22 27 / 40%), rgb(27 22 27 / 40%)),
-        var(--scene-image);
-    background-position: center, center center;
-    background-size: 100% 100%, cover;
-    background-attachment: fixed, fixed;
-    background-repeat: no-repeat, no-repeat;
+    --scene-overlay: linear-gradient(rgb(27 22 27 / 36%), rgb(27 22 27 / 36%));
 }
 
 body[data-display="YOKAI"][data-brightness="DARK"] {
     --paper-image: url("../images/cards/scroll/scroll-paper-dark.webp");
 }
 
-[data-background="hyakki-orange"] { --scene-image: url("../images/backgrounds/background-hyakki-orange.webp"); }
-[data-background="mist-purple"] { --scene-image: url("../images/backgrounds/background-mist-purple.webp"); }
-[data-background="moon-blue"] { --scene-image: url("../images/backgrounds/background-moon-blue.webp"); }
-[data-background="tsukumogami-green"] { --scene-image: url("../images/backgrounds/background-tsukumogami-green.webp"); }
-[data-background="yokai-village-pink"] { --scene-image: url("../images/backgrounds/background-yokai-village-pink.webp"); }
+[data-background="hyakki-orange"] {
+    --scene-image-desktop: url("../images/backgrounds/reviewed-v2/background-hyakki-orange-v2.webp");
+    --scene-image-mobile: url("../images/backgrounds/reviewed-v2/background-hyakki-orange-mobile-v2.webp");
+    --scene-image: var(--scene-image-desktop);
+    --scene-position-desktop: center 72%;
+    --scene-position-mobile: center 62%;
+    --scene-position: var(--scene-position-desktop);
+}
+[data-background="mist-purple"] {
+    --scene-image-desktop: url("../images/backgrounds/reviewed-v2/background-mist-purple-v2.webp");
+    --scene-image-mobile: url("../images/backgrounds/reviewed-v2/background-mist-purple-mobile-v2.webp");
+    --scene-image: var(--scene-image-desktop);
+    --scene-position-desktop: center 52%;
+    --scene-position-mobile: center 46%;
+    --scene-position: var(--scene-position-desktop);
+}
+[data-background="moon-blue"] {
+    --scene-image-desktop: url("../images/backgrounds/reviewed-v2/background-moon-blue-v2.webp");
+    --scene-image-mobile: url("../images/backgrounds/reviewed-v2/background-moon-blue-mobile-v2.webp");
+    --scene-image: var(--scene-image-desktop);
+    --scene-position-desktop: center 48%;
+    --scene-position-mobile: center 52%;
+    --scene-position: var(--scene-position-desktop);
+}
+[data-background="tsukumogami-green"] {
+    --scene-image-desktop: url("../images/backgrounds/reviewed-v2/background-tsukumogami-green-v2.webp");
+    --scene-image-mobile: url("../images/backgrounds/reviewed-v2/background-tsukumogami-green-mobile-v2.webp");
+    --scene-image: var(--scene-image-desktop);
+    --scene-position-desktop: center 56%;
+    --scene-position-mobile: center 50%;
+    --scene-position: var(--scene-position-desktop);
+}
+[data-background="yokai-village-pink"] {
+    --scene-image-desktop: url("../images/backgrounds/reviewed-v2/background-yokai-village-pink-v2.webp");
+    --scene-image-mobile: url("../images/backgrounds/reviewed-v2/background-yokai-village-pink-mobile-v2.webp");
+    --scene-image: var(--scene-image-desktop);
+    --scene-position-desktop: center 70%;
+    --scene-position-mobile: center 64%;
+    --scene-position: var(--scene-position-desktop);
+}
 
 .container {
     min-width: 0;
@@ -100,10 +145,10 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
     min-width: 0;
     padding: clamp(18px, 2.1vw, 30px);
     background-color: var(--paper);
-    background-image: var(--paper-image);
+    background-image: linear-gradient(var(--card-overlay), var(--card-overlay)), var(--paper-image);
     background-position: center;
-    background-size: 24rem 24rem;
-    background-repeat: repeat;
+    background-size: 100% 100%, 24rem 24rem;
+    background-repeat: no-repeat, repeat;
     border: 1px solid color-mix(in srgb, var(--rule) 42%, transparent);
     border-radius: 9px;
     box-shadow: 0 1px 3px #21181712;
@@ -114,10 +159,11 @@ body[data-display="YOKAI"] .settings-form > fieldset {
     background-image:
         url("../images/cards/scroll/scroll-roller.svg"),
         url("../images/cards/scroll/scroll-roller.svg"),
+        linear-gradient(var(--card-overlay), var(--card-overlay)),
         var(--paper-image);
-    background-position: left center, right center, center;
-    background-size: 20px 100%, 20px 100%, 25rem 25rem;
-    background-repeat: repeat-y, repeat-y, repeat;
+    background-position: left center, right center, center, center;
+    background-size: 20px 100%, 20px 100%, 100% 100%, 25rem 25rem;
+    background-repeat: repeat-y, repeat-y, no-repeat, repeat;
     border-block: 12px solid transparent;
     border-image: url("../images/cards/scroll/scroll-border.svg") 5 0 / 12px 0 round;
     border-radius: 0;
@@ -176,6 +222,7 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
     align-items: end;
     gap: .5rem;
     min-width: 0;
+    width: min(100%, 25rem);
     margin: 0;
 }
 .todo-controls .search-bar > div { min-width: 0; }
@@ -215,8 +262,8 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
 /* Selected button artwork forms the navigation tile; the feature icon sits on it. */
 .app-sidebar {
     min-width: 0;
-    padding: .55rem .65rem;
-    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    padding: .7rem .65rem;
+    background: var(--sidebar-surface);
     border: 1px solid color-mix(in srgb, var(--rule) 44%, transparent);
     border-radius: 10px;
 }
@@ -230,7 +277,7 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
     text-decoration: none;
     border-bottom: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
 }
-.app-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; margin-top: .75rem; }
+.app-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .75rem; }
 .app-menu .menu-link {
     display: grid;
     grid-template-columns: 3.7rem minmax(0, 1fr);
@@ -240,11 +287,14 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
     min-width: 0;
     min-height: 3.8rem;
     padding: .2rem .35rem;
+    border: 1px solid transparent;
     border-radius: 8px;
     text-align: left;
     font-size: 1rem;
 }
 .app-menu .menu-icon { width: 3.55rem; }
+.app-menu .menu-link:is(:hover, :focus-visible) { background: var(--menu-current-surface); }
+.app-menu [aria-current] { background: var(--menu-current-surface); border-color: color-mix(in srgb, var(--accent) 62%, transparent); color: var(--heading); }
 .app-menu [aria-current] .menu-label { border-color: var(--accent); }
 .app-menu .menu-toggle { display: none; }
 .menu-toggle[hidden] { display: none; }
@@ -457,11 +507,12 @@ button:disabled { opacity: .6; cursor: default; }
 .background-preview {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    background: var(--panel-tint) var(--scene-image, none) center / contain no-repeat;
+    aspect-ratio: 16 / 9;
+    background: var(--panel-tint) var(--scene-image, none) var(--scene-position, center center) / cover no-repeat;
     border: 1px solid var(--rule);
     border-radius: 8px;
 }
+.background-choice .background-preview { --scene-image: var(--scene-image-desktop); aspect-ratio: 16 / 9; }
 .background-preview:not([data-background]), .background-preview[data-background=""] { --scene-image: none; }
 
 .button-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
@@ -550,9 +601,9 @@ body {
         gap: clamp(1.25rem, 2.2vw, 2.5rem);
         padding: clamp(1.25rem, 2vw, 2.4rem);
     }
-    body > main.container { width: 100%; max-width: 100%; min-width: 0; grid-column: 2; }
+    body > main.container { width: 100%; max-width: min(100%, 84rem); min-width: 0; grid-column: 2; justify-self: center; }
     .app-sidebar { position: sticky; top: 1.25rem; }
-    .app-menu { gap: .8rem; margin-top: 1rem; }
+    .app-menu { gap: .65rem; margin-top: 1rem; }
     .app-menu .menu-link { grid-template-columns: 4.25rem minmax(0, 1fr); gap: .65rem; min-height: 4.4rem; font-size: 1.02rem; }
     .app-menu .menu-icon { width: 4.1rem; }
     .home-layout {
@@ -580,12 +631,11 @@ body {
 }
 
 @media (max-width: 767px) {
-    [data-background="hyakki-orange"] { --scene-image: url("../images/backgrounds/background-hyakki-orange-mobile.webp"); }
-    [data-background="mist-purple"] { --scene-image: url("../images/backgrounds/background-mist-purple-mobile.webp"); }
-    [data-background="moon-blue"] { --scene-image: url("../images/backgrounds/background-moon-blue-mobile.webp"); }
-    [data-background="tsukumogami-green"] { --scene-image: url("../images/backgrounds/background-tsukumogami-green-mobile.webp"); }
-    [data-background="yokai-village-pink"] { --scene-image: url("../images/backgrounds/background-yokai-village-pink-mobile.webp"); }
-    body { width: 100%; max-width: 100%; padding: clamp(18px, 7vw, 28px) .75rem 1.5rem; background-size: cover; background-attachment: fixed; }
+    [data-background] {
+        --scene-image: var(--scene-image-mobile, none);
+        --scene-position: var(--scene-position-mobile, center center);
+    }
+    body { width: 100%; max-width: 100%; padding: clamp(18px, 7vw, 28px) .75rem 1.5rem; }
     .app-sidebar {
         display: flex;
         flex-wrap: wrap;
@@ -593,7 +643,7 @@ body {
         width: 100%;
         max-width: 100%;
         padding: .55rem .75rem;
-        background: color-mix(in srgb, var(--paper) 82%, transparent);
+        background: var(--sidebar-surface);
         border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
         border-radius: 10px;
     }
@@ -608,12 +658,14 @@ body {
     .app-menu .menu-link { grid-template-columns: 2.85rem minmax(0, 1fr); min-height: 3.2rem; gap: .3rem; padding: .1rem .2rem; font-size: .88rem; }
     .app-menu .menu-icon { width: 2.75rem; }
     .calendar-grid, .background-choices { width: 100%; max-width: 100%; }
+    .background-previews .background-preview { aspect-ratio: 9 / 16; }
     .home-layout { grid-template-areas: "companion" "todos" "progress" "voice" "notice"; grid-template-columns: minmax(0, 1fr); }
     .home-layout > * { grid-column: 1; }
     .paper-card { padding: 18px; }
     .todo-controls { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
     .todo-create-action { grid-row: 1; }
     .todo-controls .search-bar { grid-template-columns: minmax(0, 1fr) auto; }
+    .todo-controls .search-bar { width: 100%; }
     .todo-order { grid-column: 1; white-space: normal; }
     .task-form-card { padding: 18px; }
     .page-title { font-size: 1.85rem; margin-bottom: 15px; }
