@@ -37,6 +37,17 @@
                 <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
                 <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
             </fieldset>
+            <fieldset class="workdays">
+                <legend>勤務曜日</legend>
+                <input type="hidden" name="workdays" value="-1">
+                <div class="workday-choices">
+                    <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
+                        <input type="checkbox" name="workdays" th:value="${day.index}" th:checked="${draft.worksOn(day.index)}">
+                        <span th:text="${label}"></span>
+                    </label>
+                </div>
+                <p id="workday-summary" aria-live="polite"></p>
+            </fieldset>
             <fieldset class="settings-background">
                 <legend>背景画像</legend>
                 <div class="background-choices">
@@ -83,7 +94,7 @@
                         <span class="button-choice-icons" aria-hidden="true">
                             <span th:replace="~{settings-menu :: menuIcon('settings', false)}"></span>
                             <span th:if="${style.name() == 'STONE'}">
-                                <span th:replace="~{settings-menu :: menuIcon('todo', true)}"></span>
+                                <span th:replace="~{settings-menu :: menuIcon('trash', true)}"></span>
                             </span>
                         </span>
                         <span class="choice-label" th:text="${style.label}"></span>
@@ -94,7 +105,7 @@
                        th:text="${'プレビュー：' + draftButtonStyle.label}"></p>
                     <div class="button-preview-row" aria-hidden="true">
                         <span class="menu-link">
-                            <span th:replace="~{settings-menu :: menuIcon('todo', true)}"></span>
+                            <span th:replace="~{settings-menu :: menuIcon('todo', false)}"></span>
                             <span class="menu-label">ToDo一覧</span>
                         </span>
                         <span class="menu-link">

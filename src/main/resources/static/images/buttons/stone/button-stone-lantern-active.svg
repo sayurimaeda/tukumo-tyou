@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="98" height="98" viewBox="0 0 98 98">
-<defs><linearGradient id="stone" x2="0" y2="1"><stop stop-color="#d7c9af"/><stop offset="1" stop-color="#897f6e"/></linearGradient><radialGradient id="window"><stop stop-color="#fff4b6"/><stop offset="1" stop-color="#e9973c"/></radialGradient></defs><path d="M16 42 28 32l8-10h26l8 10 12 10-4 6H20Z" fill="url(#stone)" stroke="#514a40" stroke-width="2"/>
-<path d="M29 47h40v29H29z" fill="#a59a82" stroke="#514a40" stroke-width="2"/>
-<path d="M37 49h24v23H37z" fill="url(#window)" stroke="#675644" stroke-width="2"/>
-<path d="M13 87h72l-6-10H19Z" fill="url(#stone)" stroke="#514a40" stroke-width="2"/>
-<path d="M23 43h51M32 38h33m-29 42h31M47 24v6" fill="none" stroke="#766b59" stroke-width="1.3"/>
-<path d="M26 22c10 0 10-8 23-11 13 3 13 11 23 11" fill="none" stroke="#514a40" stroke-width="2" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="stone" x2=".25" y2="1"><stop stop-color="#e1d6bc"/><stop offset=".55" stop-color="#b4aa95"/><stop offset="1" stop-color="#80796d"/></linearGradient>
+    <radialGradient id="window"><stop stop-color="#fff5b4"/><stop offset="1" stop-color="#edab4e"/></radialGradient>
+  </defs>
+  <g fill="url(#stone)" stroke="#544e43" stroke-width="1.7" stroke-linejoin="round">
+    <path d="M44 17v-4q-3-5 5-10 8 5 5 10v4z"/>
+    <path d="M41 15h16q8 13 32 18l-4 5H13l-4-5q24-5 32-18z"/>
+    <path d="M26 38h46l-2 31H28z"/>
+    <rect x="31" y="39" width="36" height="28" rx="2" fill="url(#window)"/>
+    <path d="M22 69h54l-5 6H27zM42 75h14l2 10H40zM33 85h32l5 5H28zM24 90h50l5 5H19z"/>
+  </g>
+  <path d="M17 32q18-4 27-14m-30 17h70M33 72h32" fill="none" stroke="#fff6da" opacity=".57"/>
 </svg>

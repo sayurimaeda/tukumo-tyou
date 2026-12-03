@@ -8,7 +8,7 @@ class ProgressFilterTest {
     @Test
     void storedProgressIsInterpretedInTheSelectedMode() {
         AppSettings three = AppSettings.DEFAULTS;
-        AppSettings two = new AppSettings("TWO_STEP", "SIMPLE", "LIGHT", null, null, null);
+        AppSettings two = new AppSettings("TWO_STEP", "SIMPLE", "LIGHT", null, null, null, 127);
         LocalDate today = LocalDate.of(2026, 12, 3);
         Todo task = new Todo();
         task.setDueDate(today.minusDays(1));

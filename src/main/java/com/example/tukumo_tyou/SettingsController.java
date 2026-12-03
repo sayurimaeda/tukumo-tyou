@@ -36,10 +36,24 @@ public class SettingsController {
                        @RequestParam String brightnessMode, @RequestParam String backgroundKey,
                        @RequestParam String companionCode,
                        @RequestParam(required = false) ButtonStyle buttonStyle,
+                       @RequestParam(required = false) Integer[] workdays,
                        @ModelAttribute(value = "loadedSettings", binding = false) AppSettingsService.Loaded loaded,
                        Model model, HttpServletResponse response, RedirectAttributes redirect) {
+        // Missing on older forms. The current form always sends the -1 marker.
+        int mask = loaded.settings().workdayMask();
+        if (workdays != null) {
+            mask = 0;
+            for (Integer day : workdays) {
+                if (day != null && day == -1) continue;
+                if (day == null || day < 0 || day > 6) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_REQUEST, "曜日の値が不正です。");
+                }
+                mask |= 1 << day;
+            }
+        }
         AppSettings draft = new AppSettings(progressMode, displayMode, brightnessMode,
-                emptyToNull(backgroundKey), emptyToNull(companionCode), loaded.settings().themeColor());
+                emptyToNull(backgroundKey), emptyToNull(companionCode), loaded.settings().themeColor(), mask);
         model.addAttribute("draft", draft);
         ButtonStyle selected = buttonStyle == null ? loaded.buttonStyle() : buttonStyle;
         model.addAttribute("draftButtonStyle", selected);

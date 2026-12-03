@@ -29,7 +29,7 @@ public class HomeController {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
         List<Todo> allTodos = todoService.search("", "asc");
         List<Todo> todayTodos = allTodos.stream()
-                .filter(todo -> Boolean.TRUE.equals(todo.getDaily())
+                .filter(todo -> (Boolean.TRUE.equals(todo.getDaily()) && appSettings.worksOn(today))
                         || today.equals(todo.getScheduledDate())
                         || today.equals(todo.getDueDate()))
                 .toList();

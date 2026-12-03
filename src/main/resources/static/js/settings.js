@@ -29,3 +29,13 @@ buttonDesign.addEventListener("change", event => {
     const label = choice.closest(".button-choice").querySelector(".choice-label").textContent;
     buttonPreviewTitle.textContent = `プレビュー：${label}`;
 });
+
+const workdays = [...document.querySelectorAll('.workday-choices input')];
+function updateWorkdays() {
+    const off = workdays.filter(input => !input.checked)
+        .map(input => input.closest('label').textContent.trim() + '曜日');
+    document.querySelector('#workday-summary').textContent =
+        '勤務日：週' + (7 - off.length) + '日　休日：' + (off.join('・') || 'なし');
+}
+workdays.forEach(input => input.addEventListener('change', updateWorkdays));
+updateWorkdays();

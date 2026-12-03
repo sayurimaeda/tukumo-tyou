@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <body>
-<aside th:fragment="menu" class="app-sidebar">
+<aside th:fragment="menu" class="app-sidebar" th:attr="data-workdays=${appSettings.workdayMask}">
     <div class="app-sidebar-header">
         <a class="app-brand" th:href="@{/}">つくも帖</a>
         <button class="menu-toggle btn sub" type="button" aria-controls="app-navigation"
@@ -9,12 +9,12 @@
     </div>
     <nav id="app-navigation" class="app-menu" aria-label="メインメニュー">
     <a th:replace="~{:: menuLink('/', 'ホーム', 'home', false)}"></a>
-    <a th:replace="~{:: menuLink('/todos', 'ToDo一覧', 'todo', true)}"></a>
+    <a th:replace="~{:: menuLink('/todos', 'ToDo一覧', 'todo', false)}"></a>
     <a th:replace="~{:: menuLink('/calendar', 'カレンダー', 'calendar', false)}"></a>
     <a th:replace="~{:: menuLink('/progress', '進捗確認', 'progress', false)}"></a>
     <a th:replace="~{:: menuLink('/templates', 'テンプレート', 'template', false)}"></a>
-    <a th:replace="~{:: menuLink('/settings', '設定', 'settings', false)}"></a>
     <a th:replace="~{:: menuLink('/trash', 'ゴミ箱', 'trash', true)}"></a>
+    <a th:replace="~{:: menuLink('/settings', '設定', 'settings', false)}"></a>
     </nav>
     <section class="paper-card" aria-label="通知" style="margin-top:.75rem;padding:.65rem">
         <button class="btn sub" id="notification-enable" type="button">朝夕通知を有効にする</button>

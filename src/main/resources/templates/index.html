@@ -19,7 +19,6 @@
             <section class="paper-card home-todos" aria-labelledby="today-todos-title">
                 <div class="card-heading">
                     <div>
-                        <p class="section-kicker">TODAY</p>
                         <h2 id="today-todos-title">今日のToDo</h2>
                     </div>
                     <span class="count-pill" th:text="${todayTotal} + '件'"></span>
@@ -36,7 +35,6 @@
             </section>
 
             <section class="paper-card home-companion" aria-labelledby="companion-title">
-                <p class="section-kicker">COMPANION</p>
                 <h2 id="companion-title">相棒妖怪</h2>
                 <div class="companion-display" th:if="${appSettings.companionCode != null}">
                     <span class="companion-name" th:text="${'妖怪' + appSettings.companionCode}"></span>
@@ -50,7 +48,6 @@
             <section class="paper-card home-progress" aria-labelledby="today-progress-title">
                 <div class="card-heading">
                     <div>
-                        <p class="section-kicker">PROGRESS</p>
                         <h2 id="today-progress-title">今日の進捗</h2>
                     </div>
                     <strong class="progress-value" th:if="${todayTotal > 0}" th:text="${progressPercent} + '%'">0%</strong>
@@ -68,7 +65,6 @@
             </section>
 
             <section class="paper-card home-voice" aria-labelledby="voice-title">
-                <p class="section-kicker">VOICE</p>
                 <h2 id="voice-title">音声操作</h2>
                 <p id="voice-message" role="status" aria-live="polite">音声操作は対応ブラウザで利用できます。登録内容は保存前に確認してください。</p>
                 <button class="btn sub" id="voice-start" type="button">音声操作を開始</button>

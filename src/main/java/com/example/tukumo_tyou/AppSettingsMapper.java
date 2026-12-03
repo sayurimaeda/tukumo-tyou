@@ -11,7 +11,7 @@ public interface AppSettingsMapper {
     @Select("""
             SELECT progress_mode AS progressMode, display_mode AS displayMode,
                    brightness_mode AS brightnessMode, background_key AS backgroundKey,
-                   companion_code AS companionCode, theme_color AS themeColor
+                   companion_code AS companionCode, theme_color AS themeColor, workday_mask AS workdayMask
             FROM app_settings WHERE settings_id = 1
             """)
     AppSettings find();
@@ -31,14 +31,14 @@ public interface AppSettingsMapper {
     @Insert("""
             <script>
             INSERT INTO app_settings (settings_id, progress_mode, display_mode, brightness_mode,
-                                      background_key, companion_code
+                                      background_key, companion_code, workday_mask
                                       <if test="buttonStyle != null">, button_style</if>)
             VALUES (1, #{settings.progressMode}, #{settings.displayMode}, #{settings.brightnessMode},
-                    #{settings.backgroundKey}, #{settings.companionCode}
+                    #{settings.backgroundKey}, #{settings.companionCode}, #{settings.workdayMask}
                     <if test="buttonStyle != null">, #{buttonStyle}</if>)
             ON DUPLICATE KEY UPDATE progress_mode = #{settings.progressMode}, display_mode = #{settings.displayMode},
                 brightness_mode = #{settings.brightnessMode}, background_key = #{settings.backgroundKey},
-                companion_code = #{settings.companionCode}
+                companion_code = #{settings.companionCode}, workday_mask = #{settings.workdayMask}
                 <if test="buttonStyle != null">, button_style = #{buttonStyle}</if>
             </script>
             """)

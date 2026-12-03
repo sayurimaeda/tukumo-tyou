@@ -29,13 +29,20 @@
                 </div>
             </nav>
 
+            <section class="daily-summary" th:unless="${weekly}">
+                <h2>毎日のタスク（勤務日のみ）</h2>
+                <ul id="daily-list"></ul>
+                <p id="daily-empty" hidden>毎日のタスクはありません。</p>
+                <label><input id="daily-in-grid" type="checkbox"> 毎日のタスクをカレンダー内にも表示する</label>
+            </section>
+            <p id="calendar-task-error" role="status" hidden>タスクを取得できませんでした。</p>
             <div class="calendar-grid" role="grid">
                 <div class="calendar-weekday" role="columnheader" th:each="weekday : ${weekdays}" th:text="${weekday}">日</div>
                 <div class="calendar-cell"
                      role="gridcell"
                      th:each="day : ${calendarDays}"
                      th:classappend="${day == null ? ' is-empty' : ''}"
-                     th:attr="data-date=${day == null ? null : #temporals.format(day, 'yyyy-MM-dd')}">
+                     th:attr="data-working=${day != null and appSettings.worksOn(day)},data-date=${day == null ? null : #temporals.format(day, 'yyyy-MM-dd')}">
                     <span th:if="${day != null}" th:text="${day.dayOfMonth}">1</span>
                 </div>
             </div>
@@ -49,13 +56,42 @@
             const to = calendar.dataset.to;
             const query = new URLSearchParams({ from: from, to: to });
             const res = await fetch(`/api/todos?${query}`);
+            if (!res.ok) throw new Error("tasks unavailable");
             const todos = await res.json();
             const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
             const todosByDate = new Map();
 
+            const daily = todos.filter(todo => todo.daily);
+            const list = document.querySelector("#daily-list");
+            const toggle = document.querySelector("#daily-in-grid");
+            if (list) {
+                for (const todo of daily) {
+                    const item = document.createElement("li");
+                    const link = document.createElement("a");
+                    link.href = "/todos/" + todo.todoId + "/edit";
+                    link.textContent = todo.taskName;
+                    item.append(link);
+                    list.append(item);
+                }
+                document.querySelector("#daily-empty").hidden = daily.length > 0;
+            }
+            const workingCells = [...dateCells].filter(cell => cell.dataset.working === "true");
+            if (toggle && daily.length) {
+                const badges = workingCells.map(cell => {
+                    const badge = document.createElement("small");
+                    badge.className = "daily-count";
+                    badge.textContent = "毎日 " + daily.length + "件";
+                    badge.hidden = !toggle.checked;
+                    cell.append(badge);
+                    return badge;
+                });
+                toggle.addEventListener("change", () => {
+                    badges.forEach(badge => badge.hidden = !toggle.checked);
+                });
+            }
             for (const todo of todos) {
                 const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean));
-                if (todo.daily) for (const cell of document.querySelectorAll(".calendar-cell[data-date]")) dates.add(cell.dataset.date);
+                if (!list && todo.daily) for (const cell of workingCells) dates.add(cell.dataset.date);
                 for (const date of dates) {
                     if (date < from || date > to) continue;
                     if (!todosByDate.has(date)) todosByDate.set(date, []);
@@ -87,7 +123,12 @@
                     if (index >= 3) {
                         taskName.hidden = true;
                     }
-                    taskName.textContent = todo.taskName;
+                    const date = dateCell.dataset.date;
+                    const labels = [];
+                    if (!list && todo.daily && dateCell.dataset.working === "true") labels.push("毎日");
+                    if (todo.scheduledDate === date) labels.push("予定");
+                    if (todo.dueDate === date) labels.push("期限");
+                    taskName.textContent = labels.join("・") + "：" + todo.taskName;
                     dateCell.appendChild(taskName);
                     taskElements.push(taskName);
                 }
@@ -112,7 +153,7 @@
             }
         }
 
-        loadTodos();
+        loadTodos().catch(() => document.querySelector("#calendar-task-error").hidden = false);
 
         function markWeekendDays() {
             const weekdayFormatter = new Intl.DateTimeFormat("en-US", {

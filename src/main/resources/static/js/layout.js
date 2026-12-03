@@ -51,9 +51,13 @@ async function sendDailyNotice(kind) {
     if (!response.ok) throw new Error("tasks unavailable");
     const todos = await response.json();
     const today = tokyoToday();
+    const weekday = new Date(today + "T00:00:00Z").getUTCDay();
+    const working = (Number(sidebar.dataset.workdays) & (1 << weekday)) !== 0;
+    const explicitToday = t => t.scheduledDate === today || t.dueDate === today;
     const relevant = kind === "morning"
-        ? todos.filter(t => t.daily || t.scheduledDate === today || t.dueDate === today)
-        : todos.filter(t => t.progressStatus !== "COMPLETED");
+        ? todos.filter(t => (t.daily && working) || explicitToday(t))
+        : todos.filter(t => t.progressStatus !== "COMPLETED" &&
+            (!t.daily || working || explicitToday(t) || (t.dueDate && t.dueDate < today)));
     latestNotice = kind === "morning"
         ? `今日の予定は${relevant.length}件です。${relevant.slice(0, 5).map(t => t.taskName).join("、")}`
         : `未完了のタスクは${relevant.length}件です。${relevant.slice(0, 5).map(t => t.taskName).join("、")}`;

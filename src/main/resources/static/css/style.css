@@ -131,8 +131,8 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
 .home-notice { grid-column: 1 / -1; }
 .page-header { width: fit-content; max-width: 100%; margin-bottom: 1rem; }
 .page-header :is(.page-kicker, .page-description) {
-    width: fit-content; margin: .25rem 0; padding: .12em .5em;
-    color: var(--ink); background: var(--paper); opacity: 1;
+    width: fit-content; padding: 0;
+    color: var(--ink); opacity: 1;
 }
 .page-kicker, .section-kicker { margin: 0 0 .25rem; color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .14em; }
 .page-description { margin: -.75rem 0 0; color: var(--ink); opacity: .78; }
@@ -157,6 +157,7 @@ body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset) {
     background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 1rem),
         linear-gradient(var(--card-overlay),var(--card-overlay)), var(--paper-image);
     background-size: 100% 100%, 100% 100%, 24rem;
+    background-repeat: no-repeat, no-repeat, repeat;
     box-shadow: 0 2px 0 var(--paper), 0 3px 0 var(--rule);
 }
 
@@ -165,10 +166,12 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset) {
     --roll-edge: color-mix(in srgb, var(--ink) 30%, transparent);
     margin-inline: .35rem;
     padding: clamp(1rem, 1.8vw, 1.55rem) clamp(.9rem, 2vw, 1.65rem);
-    background-image: linear-gradient(180deg, var(--roll-edge), transparent 13px,
-        transparent calc(100% - 16px), var(--roll-edge)),
+    background-image: linear-gradient(180deg, var(--roll-edge), transparent 12px,
+        transparent calc(100% - 14px), var(--roll-edge)),
+        linear-gradient(90deg, #60402d12, transparent 6%, transparent 93%, #60402d18),
         linear-gradient(var(--card-overlay),var(--card-overlay)), var(--paper-image);
-    background-size: 100% 100%, 100% 100%, 25rem;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 25rem;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
     border: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
     border-radius: 5px 5px 12px 10px / 6px 6px 3px 4px;
     box-shadow: inset 0 1px 2px var(--roll-edge), 0 4px 6px #21151038;
@@ -199,7 +202,7 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after { 
     font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
     line-height: 1.25;
 }
-.page-title {
+.page-header, .container > .page-title {
     display: block; width: fit-content; max-width: 100%; margin: 0 0 1rem;
     padding: .32em .88em; font-size: clamp(1.38rem, 2vw, 1.85rem);
     overflow-wrap: anywhere; letter-spacing: .06em;
@@ -208,8 +211,10 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after { 
     outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
     outline-offset: -4px;
 }
-.page-header .page-title { margin-bottom: .35rem; }
-body[data-display="YOKAI"] .page-title {
+.page-header .page-title { margin: 0; font-size: inherit; letter-spacing: inherit; }
+.page-header .page-kicker { margin: 0 0 .1rem; color: var(--heading); font-size: .72rem; }
+.page-header .page-description { margin: .2rem 0 0; font: 500 .89rem/1.45 system-ui,sans-serif; }
+body[data-display="YOKAI"] :is(.page-header, .container > .page-title) {
     padding: .42em 1.2em; outline: none; border: none;
     border-radius: 7% / 16%; box-shadow: 0 2px 4px #21151048;
     background-image: url("../images/cards/scroll/scroll-roller.svg"),
@@ -326,7 +331,7 @@ body[data-display="YOKAI"] .page-title {
 }
 .app-menu .menu-icon { width: 3.55rem; }
 .app-menu .menu-link:focus-visible { outline: 2px solid currentColor; }
-.app-menu [aria-current] { box-shadow: inset 4px 0 var(--accent); background: var(--menu-current-surface); border-color: color-mix(in srgb, var(--accent) 62%, transparent); color: var(--heading); }
+.app-menu [aria-current] { color: var(--heading); }
 .app-menu [aria-current] .menu-label { border-color: var(--accent); }
 .app-menu .menu-toggle { display: none; }
 .menu-toggle[hidden] { display: none; }
@@ -364,8 +369,8 @@ body[data-display="YOKAI"] .page-title {
     --menu-active-art: url("../images/buttons/stone/button-stone-lantern-active.svg");
     --grave-art: url("../images/buttons/stone/button-stone-grave.svg");
     --grave-active-art: var(--grave-art);
-    --glyph-size: 27%;
-    --glyph-top: 61%;
+    --glyph-size: 30%;
+    --glyph-top: 54%;
     --glyph-filter: none;
     --button-fill: #514e40;
     --button-tint: #e5dbc5;
@@ -754,9 +759,8 @@ body {
     border-bottom: 1px solid color-mix(in srgb,var(--rule) 65%,transparent);
 }
 body[data-display="YOKAI"] .container :is(.paper-card h2, fieldset legend) {
-    position: relative; z-index: 1; border-inline: 3px double var(--accent);
-    background: var(--paper) var(--paper-image) center / 16rem;
-    box-shadow: 0 1px 2px #20150d33;
+    position: relative; z-index: 1; border-inline: 0; border-bottom: 3px double var(--rule);
+    background: transparent; box-shadow: none;
 }
 .container .calendar-month { margin-inline: auto; }
 .container :is(.paper-card h3, .form-label, dt, .todo-order-label) {
@@ -764,3 +768,16 @@ body[data-display="YOKAI"] .container :is(.paper-card h2, fieldset legend) {
 }
 .section-kicker { font-size: .69rem; color: var(--heading); opacity: .8; }
 .paper-card > p:last-child { margin-bottom: 0; }
+body[data-button-style="STONE"] .app-menu [aria-current] .menu-icon {
+    filter: drop-shadow(0 0 3px #ffd388) drop-shadow(0 1px 1px #483722);
+}
+body[data-button-style="STONE"] .app-menu [aria-current] .menu-icon--grave {
+    filter: brightness(1.14) drop-shadow(0 0 4px #ffd388);
+}
+.container .btn:not(.menu-toggle) { box-shadow: inset 0 1px 0 #ffffff26, 0 1px 1px #30241922; }
+.workday-choices { display: flex; flex-wrap: wrap; gap: .35rem; }
+.workday-choices label { display: inline-flex; align-content: center; padding: .55rem; min-height: 44px; cursor: pointer; }
+.daily-summary { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--rule); }
+.daily-summary ul { padding-inline-start: 1.5rem; margin-block: .4rem; }
+.daily-summary a { color: var(--heading); }
+.daily-count:not([hidden]) { display: block; font-size: .8rem; font-weight: 700; }

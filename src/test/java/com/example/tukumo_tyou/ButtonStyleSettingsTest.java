@@ -61,6 +61,6 @@ class ButtonStyleSettingsTest {
     private static String submit(AppSettingsService service, AppSettingsService.Loaded loaded,
                                  ButtonStyle style, MockHttpServletResponse response) {
         return new SettingsController(service).save("THREE_STEP", "SIMPLE", "LIGHT", "", "",
-                style, loaded, new ExtendedModelMap(), response, new RedirectAttributesModelMap());
+                style, null, loaded, new ExtendedModelMap(), response, new RedirectAttributesModelMap());
     }
 }

@@ -27,6 +27,36 @@ class RequiredScreensReadOnlyTest {
     @Autowired AppSettingsService appSettingsService;
 
     @Test
+    @Transactional
+    void offDayKeepsExplicitDatesAndSuppressesOnlyAutomaticRecurrence() throws Exception {
+        var loaded = appSettingsService.load();
+        var saved = loaded.settings();
+        var request = MockMvcRequestBuilders.post("/settings")
+                .param("progressMode", saved.progressMode()).param("displayMode", saved.displayMode())
+                .param("brightnessMode", saved.brightnessMode())
+                .param("backgroundKey", saved.backgroundKey() == null ? "" : saved.backgroundKey())
+                .param("companionCode", saved.companionCode() == null ? "" : saved.companionCode())
+                .param("workdays", "-1");
+        mvc.perform(request).andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertEquals(0, appSettingsService.load().settings().workdayMask());
+
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Tokyo"));
+        String prefix = "QA-" + UUID.randomUUID();
+        for (String kind : List.of("automatic", "scheduled", "due")) {
+            Todo task = new Todo();
+            task.setTaskName(prefix + kind);
+            task.setDaily(true);
+            task.setProgressStatus(saved.initialProgress());
+            if ("scheduled".equals(kind)) task.setScheduledDate(today);
+            if ("due".equals(kind)) task.setDueDate(today);
+            todos.create(task);
+        }
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(prefix + "automatic"))))
+                .andExpect(content().string(containsString(prefix + "scheduled")))
+                .andExpect(content().string(containsString(prefix + "due")));
+    }
+    @Test
     void implementedScreensAndExistingReadApisRenderWithoutWritingData() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk());
         mvc.perform(get("/todos")).andExpect(status().isOk());
@@ -73,7 +103,7 @@ class RequiredScreensReadOnlyTest {
                 "SIMPLE".equals(original.displayMode()) ? "YOKAI" : "SIMPLE",
                 "LIGHT".equals(original.brightnessMode()) ? "DARK" : "LIGHT",
                 "moon-blue".equals(original.backgroundKey()) ? "mist-purple" : "moon-blue",
-                "A".equals(original.companionCode()) ? "B" : "A", original.themeColor());
+                "A".equals(original.companionCode()) ? "B" : "A", original.themeColor(), original.workdayMask());
         ButtonStyle style = loaded.canSaveButtonStyle()
                 ? (loaded.buttonStyle() == ButtonStyle.STONE ? ButtonStyle.OFUDA : ButtonStyle.STONE)
                 : loaded.buttonStyle();

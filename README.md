@@ -24,6 +24,8 @@
 
 ## 起動方法
 
+勤務曜日設定（FR-058）を含む版では、既存DBに [勤務曜日の変更SQL](docs/migrations/add-workday-mask.sql) を初回のみ適用してから起動します。既存設定の初期値は全曜日勤務です。
+
 MySQL 8とアプリ用テーブルを準備してください。Docker ComposeでMySQLだけを起動する場合は、`.env.example`を参考にGit管理対象外の`.env`を作成します。Spring Bootは`.env`を自動では読み込まないため、PowerShellの環境変数も設定します。
 
 ```powershell
