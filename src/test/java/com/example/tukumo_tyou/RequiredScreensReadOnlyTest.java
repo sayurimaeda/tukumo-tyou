@@ -1,0 +1,156 @@
+package com.example.tukumo_tyou;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.hamcrest.Matchers.containsString;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.UUID;
+import java.time.LocalDate;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class RequiredScreensReadOnlyTest {
+    @Autowired MockMvc mvc;
+    @Autowired TodoService todos;
+    @Autowired TemplateService templates;
+    @Autowired AppSettingsService appSettingsService;
+
+    @Test
+    void implementedScreensAndExistingReadApisRenderWithoutWritingData() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk());
+        mvc.perform(get("/todos")).andExpect(status().isOk());
+        mvc.perform(get("/todos/new")).andExpect(status().isOk());
+        mvc.perform(get("/calendar")).andExpect(status().isOk()).andExpect(content().string(containsString("前の月")));
+        mvc.perform(get("/calendar").param("view", "week").param("date", "2026-12-03")).andExpect(status().isOk());
+        mvc.perform(get("/calendar").param("view", "week").param("date", "2027-01-01"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("2026-12-27")));
+        mvc.perform(get("/progress")).andExpect(status().isOk());
+        mvc.perform(get("/progress")).andExpect(content().string(containsString("href=\"/templates\"")));
+        mvc.perform(get("/templates")).andExpect(status().isOk());
+        mvc.perform(get("/templates/new")).andExpect(status().isOk());
+        mvc.perform(get("/trash")).andExpect(status().isOk());
+        mvc.perform(get("/settings")).andExpect(status().isOk());
+        mvc.perform(get("/settings")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("保存済みの背景"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("選択中の背景"))));
+        mvc.perform(get("/api/todos")).andExpect(status().isOk());
+        mvc.perform(get("/api/holidays").param("from", "2026-12-01").param("to", "2026-12-31"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @Transactional
+    void calendarApiIncludesScheduledDateOnlyAndDailyTodos() throws Exception {
+        String scheduledName = "QA-SCHEDULED-" + UUID.randomUUID();
+        Todo scheduled = new Todo(); scheduled.setTaskName(scheduledName); scheduled.setScheduledDate(LocalDate.of(2026, 12, 16));
+        scheduled.setDaily(false); scheduled.setProgressStatus("NOT_STARTED"); todos.create(scheduled);
+        String dailyName = "QA-DAILY-" + UUID.randomUUID();
+        Todo daily = new Todo(); daily.setTaskName(dailyName); daily.setDaily(true); daily.setProgressStatus("NOT_STARTED"); todos.create(daily);
+
+        mvc.perform(get("/api/todos").param("from", "2026-12-01").param("to", "2026-12-31"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(scheduledName)))
+                .andExpect(content().string(containsString(dailyName)));
+    }
+
+    @Test
+    @Transactional
+    void settingsSaveReflectsWithoutPersistingTheTestChange() throws Exception {
+        AppSettingsService.Loaded loaded = appSettingsService.load();
+        org.junit.jupiter.api.Assertions.assertTrue(loaded.available());
+        String nextProgress = loaded.settings().isTwoStep() ? "THREE_STEP" : "TWO_STEP";
+        AppSettings original = loaded.settings();
+        AppSettings expected = new AppSettings(nextProgress,
+                "SIMPLE".equals(original.displayMode()) ? "YOKAI" : "SIMPLE",
+                "LIGHT".equals(original.brightnessMode()) ? "DARK" : "LIGHT",
+                "moon-blue".equals(original.backgroundKey()) ? "mist-purple" : "moon-blue",
+                "A".equals(original.companionCode()) ? "B" : "A", original.themeColor());
+        ButtonStyle style = loaded.canSaveButtonStyle()
+                ? (loaded.buttonStyle() == ButtonStyle.STONE ? ButtonStyle.OFUDA : ButtonStyle.STONE)
+                : loaded.buttonStyle();
+        mvc.perform(MockMvcRequestBuilders.post("/settings")
+                .param("progressMode", expected.progressMode()).param("displayMode", expected.displayMode())
+                .param("brightnessMode", expected.brightnessMode()).param("backgroundKey", expected.backgroundKey())
+                .param("companionCode", expected.companionCode()).param("buttonStyle", style.name()))
+                .andExpect(status().is3xxRedirection());
+        AppSettingsService.Loaded saved = appSettingsService.load();
+        org.junit.jupiter.api.Assertions.assertEquals(expected, saved.settings());
+        org.junit.jupiter.api.Assertions.assertEquals(style, saved.buttonStyle());
+    }
+
+    @Test
+    @Transactional
+    void progressTrashAndTemplateFlowsWorkAndRollbackTestRows() throws Exception {
+        String name = "QA-" + UUID.randomUUID();
+        mvc.perform(MockMvcRequestBuilders.post("/todos/confirm").param("taskName", name)
+                .param("dueDate", "").param("daily", "false"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(name)));
+        mvc.perform(MockMvcRequestBuilders.post("/todos").param("taskName", name)
+                .param("dueDate", "").param("daily", "false"))
+                .andExpect(status().is3xxRedirection());
+        Todo todo = todos.search(name, "asc").stream().filter(t -> t.getTaskName().equals(name)).findFirst().orElseThrow();
+        mvc.perform(get("/todos").param("keyword", name).param("order", "asc"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(name)));
+        mvc.perform(get("/todos/{id}/edit", todo.getTodoId())).andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}/confirm", todo.getTodoId())
+                .param("taskName", name + " edited").param("scheduledDate", "")
+                .param("dueDate", "").param("daily", "false").param("progressStatus", "COMPLETED"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(name + " edited")));
+        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
+                .param("taskName", name + " edited").param("daily", "false").param("progressStatus", "COMPLETED"))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertEquals(name + " edited", todos.findById(todo.getTodoId()).getTaskName());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/progress/status")
+                .param("id", todo.getTodoId().toString()).param("status", "COMPLETED"))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertEquals("COMPLETED", todos.findById(todo.getTodoId()).getProgressStatus());
+        mvc.perform(get("/progress").param("status", "COMPLETED"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(name + " edited")));
+
+        mvc.perform(get("/todos/{id}/delete", todo.getTodoId())).andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}/delete", todo.getTodoId()).param("keyword", "").param("order", "asc"))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertTrue(todos.findTrash().stream().anyMatch(t -> todo.getTodoId().equals(t.getTodoId())));
+        mvc.perform(get("/trash/{id}", todo.getTodoId())).andExpect(status().isOk());
+        mvc.perform(get("/trash/{id}/edit", todo.getTodoId())).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/trash/{id}/confirm", todo.getTodoId())
+                .param("taskName", name + " edited").param("progressStatus", "NOT_STARTED").param("daily", "false"))
+                .andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/trash/{id}/save", todo.getTodoId())
+                .param("taskName", name + " edited").param("progressStatus", "NOT_STARTED").param("daily", "false"))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertTrue(todos.findTrash().stream().anyMatch(t -> todo.getTodoId().equals(t.getTodoId()) && (name + " edited").equals(t.getTaskName())));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/trash/{id}/restore", todo.getTodoId()))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertNotNull(todos.findById(todo.getTodoId()));
+
+        todos.delete(todo.getTodoId());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/trash/{id}/delete", todo.getTodoId()))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertTrue(todos.findTrash().stream().noneMatch(t -> todo.getTodoId().equals(t.getTodoId())));
+
+        mvc.perform(MockMvcRequestBuilders.post("/templates/save").param("name", name)
+                .param("items", name + " item").param("daily", "false"))
+                .andExpect(status().is3xxRedirection());
+        TodoTemplate template = templates.findAll().stream().filter(t -> t.getTemplateName().equals(name)).findFirst().orElseThrow();
+        mvc.perform(get("/templates/{id}/edit", template.getTemplateId())).andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.post("/templates/save").param("id", template.getTemplateId().toString())
+                .param("name", name + " updated").param("items", name + " item").param("daily", "false"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(MockMvcRequestBuilders.post("/templates/{id}/add", template.getTemplateId()))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertTrue(todos.search(name + " item", "asc").size() == 1);
+        mvc.perform(MockMvcRequestBuilders.post("/templates/{id}/delete", template.getTemplateId()))
+                .andExpect(status().is3xxRedirection());
+        org.junit.jupiter.api.Assertions.assertTrue(templates.findAll().stream().noneMatch(t -> template.getTemplateId().equals(t.getTemplateId())));
+    }
+}

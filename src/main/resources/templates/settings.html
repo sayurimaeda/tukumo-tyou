@@ -11,8 +11,8 @@
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container settings-page">
         <h1 class="page-title">設定</h1>
-        <p role="status" th:if="${settingsMessage}" th:text="${settingsMessage}"></p>
-        <p class="error" role="alert" th:if="${settingsError}" th:text="${settingsError}"></p>
+        <p class="flash" role="status" th:if="${settingsMessage}" th:text="${settingsMessage}"></p>
+        <p class="flash error" role="alert" th:if="${settingsError}" th:text="${settingsError}"></p>
         <p th:if="${!loadedSettings.available}">
             保存済みの設定を読み込めません。表示中の値は既定値です。設定を保存するにはMySQLの設定テーブルが必要です。
         </p>
@@ -48,22 +48,12 @@
                 </div>
                 <div class="background-controls">
                     <div>
-                        <label for="backgroundKey">比較候補を選択</label>
+                        <label for="backgroundKey">背景を選択</label>
                         <select id="backgroundKey" name="backgroundKey" class="form-input">
                             <option value="">背景画像なし</option>
                             <option th:each="background : ${backgrounds}" th:value="${background.key}"
                                     th:text="${background.label}" th:selected="${background.key == draft.backgroundKey}"></option>
                         </select>
-                    </div>
-                    <div class="background-previews">
-                        <figure>
-                            <div id="saved-background" class="background-preview" th:attr="data-background=${appSettings.backgroundKey}"></div>
-                            <figcaption>保存済みの背景：<span th:if="${appSettings.backgroundKey == null}">背景画像なし</span><th:block th:each="background : ${backgrounds}"><span th:if="${background.key == appSettings.backgroundKey}" th:text="${background.label}"></span></th:block></figcaption>
-                        </figure>
-                        <figure>
-                            <div id="preview-background" class="background-preview" th:attr="data-background=${draft.backgroundKey}"></div>
-                            <figcaption id="preview-caption" aria-live="polite">選択中の背景</figcaption>
-                        </figure>
                     </div>
                 </div>
             </fieldset>
@@ -103,7 +93,7 @@
                     <p id="button-preview-title" aria-live="polite"
                        th:text="${'プレビュー：' + draftButtonStyle.label}"></p>
                     <div class="button-preview-row" aria-hidden="true">
-                        <span class="menu-link" aria-current="page">
+                        <span class="menu-link">
                             <span th:replace="~{settings-menu :: menuIcon('todo', true)}"></span>
                             <span class="menu-label">ToDo一覧</span>
                         </span>

@@ -12,16 +12,19 @@
         <h1 class="page-title">カレンダー</h1>
 
         <section class="paper-card calendar-card">
-        <div class="calendar" aria-label="月間カレンダー"
-                 th:attr="data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
+        <div class="calendar" th:attr="aria-label=${weekly ? '週間カレンダー' : '月間カレンダー'},data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
             <nav class="calendar-navigation" aria-label="月の移動">
                 <div class="calendar-navigation-month">
-                    <a class="btn sub" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
-                    <h2 class="calendar-month" th:text="${displayYear + '年' + displayMonth + '月'}">2026年11月</h2>
-                    <a class="btn sub" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
+                    <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${previousDate})}">前の週</a>
+                    <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
+                    <h2 class="calendar-month" th:text="${periodLabel}">2026年11月</h2>
+                    <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${nextDate})}">次の週</a>
+                    <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
                 </div>
                 <div class="calendar-navigation-actions">
                     <a class="btn sub" href="/todos">表で見る</a>
+                    <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(year=${displayYear},month=${displayMonth})}">月表示</a>
+                    <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(view='week',date=${#temporals.format(tokyoToday,'yyyy-MM-dd')})}">週表示</a>
                     <a class="btn" href="/todos/new">新規登録</a>
                 </div>
             </nav>
@@ -51,10 +54,13 @@
             const todosByDate = new Map();
 
             for (const todo of todos) {
-                if (!todosByDate.has(todo.dueDate)) {
-                    todosByDate.set(todo.dueDate, []);
+                const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean));
+                if (todo.daily) for (const cell of document.querySelectorAll(".calendar-cell[data-date]")) dates.add(cell.dataset.date);
+                for (const date of dates) {
+                    if (date < from || date > to) continue;
+                    if (!todosByDate.has(date)) todosByDate.set(date, []);
+                    if (!todosByDate.get(date).some(item => item.todoId === todo.todoId)) todosByDate.get(date).push(todo);
                 }
-                todosByDate.get(todo.dueDate).push(todo);
             }
 
             const todayParts = new Intl.DateTimeFormat("en-US", {
@@ -156,6 +162,10 @@
                     if (dateCell) {
                         dateCell.classList.add("is-holiday");
                         dateCell.title = holidayName;
+                        const label = document.createElement("span");
+                        label.className = "calendar-holiday-name";
+                        label.textContent = holidayName;
+                        dateCell.appendChild(label);
                     }
                 }
             } catch (error) {

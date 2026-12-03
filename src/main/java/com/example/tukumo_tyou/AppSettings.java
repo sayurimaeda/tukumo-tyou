@@ -14,6 +14,18 @@ public record AppSettings(String progressMode, String displayMode, String bright
         return "TWO_STEP".equals(progressMode);
     }
 
+    public String progressFilter(String requested) {
+        return "OVERDUE".equals(requested) || acceptsProgress(requested) ? requested : "ALL";
+    }
+
+    public boolean matchesFilter(Todo todo, String filter, java.time.LocalDate today) {
+        if ("OVERDUE".equals(filter)) {
+            return todo.getDueDate() != null && todo.getDueDate().isBefore(today)
+                    && !"COMPLETED".equals(todo.getProgressStatus());
+        }
+        return "ALL".equals(filter) || filter.equals(visibleProgress(todo.getProgressStatus()));
+    }
+
     public String initialProgress() {
         return isTwoStep() ? "NOT_COMPLETED" : "NOT_STARTED";
     }

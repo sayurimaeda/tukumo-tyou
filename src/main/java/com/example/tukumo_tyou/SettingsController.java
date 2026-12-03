@@ -80,7 +80,7 @@ public class SettingsController {
     }
 }
 
-@ControllerAdvice(assignableTypes = {HomeController.class, CalendarController.class, SettingsController.class})
+@ControllerAdvice(assignableTypes = {HomeController.class, CalendarController.class, SettingsController.class, ProgressController.class, TrashController.class, TemplateController.class})
 class PageSettings {
 
     private final AppSettingsService settings;
@@ -95,7 +95,9 @@ class PageSettings {
         model.addAttribute("loadedSettings", loaded);
         model.addAttribute("appSettings", loaded.settings());
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        String menuPage = path.startsWith("/todos") ? "/todos" : path;
+        String menuPage = path.startsWith("/todos") ? "/todos"
+                : path.startsWith("/templates") ? "/templates"
+                : path.startsWith("/trash") ? "/trash" : path;
         model.addAttribute("menuPage", menuPage);
         model.addAttribute("requestPage", path);
         model.addAttribute("tokyoToday", LocalDate.now(ZoneId.of("Asia/Tokyo")));

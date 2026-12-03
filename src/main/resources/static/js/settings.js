@@ -1,11 +1,8 @@
 const backgroundSelect = document.querySelector("#backgroundKey");
-const backgroundPreview = document.querySelector("#preview-background");
-const backgroundCaption = document.querySelector("#preview-caption");
 const backgroundChoices = document.querySelectorAll("[data-background-choice]");
 
-function updateBackgroundPreview() {
-    backgroundPreview.dataset.background = backgroundSelect.value;
-    backgroundCaption.textContent = `選択中の背景：${backgroundSelect.selectedOptions[0].textContent}`;
+function updateBackgroundChoices() {
+    document.body.dataset.background = backgroundSelect.value;
     for (const choice of backgroundChoices) {
         choice.setAttribute("aria-pressed", String(choice.dataset.backgroundChoice === backgroundSelect.value));
     }
@@ -14,11 +11,11 @@ function updateBackgroundPreview() {
 for (const choice of backgroundChoices) {
     choice.addEventListener("click", () => {
         backgroundSelect.value = choice.dataset.backgroundChoice;
-        updateBackgroundPreview();
+        updateBackgroundChoices();
     });
 }
-backgroundSelect.addEventListener("change", updateBackgroundPreview);
-updateBackgroundPreview();
+backgroundSelect.addEventListener("change", updateBackgroundChoices);
+updateBackgroundChoices();
 
 const buttonDesign = document.querySelector("#button-design");
 const buttonPreview = document.querySelector("#button-preview");

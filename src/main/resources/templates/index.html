@@ -62,7 +62,7 @@
                         <span th:style="'width:' + ${progressPercent} + '%'"></span>
                     </div>
                     <p th:if="${appSettings.twoStep}" th:text="'未完了 ' + ${incompleteCount} + '件'"></p>
-                    <p th:unless="${appSettings.twoStep}" th:text="'進行中 ' + ${inProgressCount} + '件 ・ 未完了 ' + ${incompleteCount - inProgressCount} + '件'"></p>
+                    <p th:unless="${appSettings.twoStep}" th:text="'進行中 ' + ${inProgressCount} + '件 ・ 未着手 ' + ${incompleteCount - inProgressCount} + '件'"></p>
                 </div>
                 <p class="overdue-note" th:if="${overdueCount > 0}" th:text="'期限切れ ' + ${overdueCount} + '件'"></p>
             </section>
@@ -70,14 +70,68 @@
             <section class="paper-card home-voice" aria-labelledby="voice-title">
                 <p class="section-kicker">VOICE</p>
                 <h2 id="voice-title">音声操作</h2>
-                <p>音声による登録・予定確認・進捗確認の処理は未実装です。</p>
+                <p id="voice-message" role="status" aria-live="polite">音声操作は対応ブラウザで利用できます。登録内容は保存前に確認してください。</p>
+                <button class="btn sub" id="voice-start" type="button">音声操作を開始</button>
+                <div id="voice-confirm" hidden><p>認識した内容：<strong id="voice-text"></strong></p><button class="btn" id="voice-save" type="button">このタスクを登録</button></div>
+                <button class="btn sub" id="read-today" type="button">今日の予定を読み上げる</button>
+                <button class="btn sub" id="read-progress" type="button">進捗を読み上げる</button>
+                <button class="btn sub" id="stop-reading" type="button">読み上げを停止</button>
             </section>
 
             <section class="paper-card home-notice" aria-labelledby="notice-title">
                 <h2 id="notice-title">お知らせ</h2>
-                <p>朝・夕の通知機能は未実装です。</p>
+                <p>朝7:00と夕方16:30に、このアプリを開いている間に通知します。通知許可はメニューから設定できます。</p>
             </section>
         </div>
     </main>
+    <script>
+        const voiceMessage = document.getElementById("voice-message");
+        const voiceConfirm = document.getElementById("voice-confirm");
+        const voiceText = document.getElementById("voice-text");
+        let recognizedTask = "";
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        document.getElementById("voice-start").addEventListener("click", () => {
+            if (!Recognition) { voiceMessage.textContent = "このブラウザは音声認識に対応していません。"; return; }
+            const recognition = new Recognition(); recognition.lang = "ja-JP"; recognition.interimResults = false;
+            voiceMessage.textContent = "聞き取っています…";
+            recognition.onresult = event => {
+                recognizedTask = event.results[0][0].transcript.trim();
+                if (/進捗/.test(recognizedTask)) {
+                    const text = `全${document.querySelectorAll('.today-list li').length}件の今日の予定のうち、${document.querySelectorAll('.today-list li.is-complete').length}件が完了しています。`;
+                    voiceMessage.textContent = text; speak(text);
+                } else if (/予定|今日のタスク/.test(recognizedTask)) {
+                    const names = [...document.querySelectorAll('.today-task-name')].map(el => el.textContent);
+                    const text = names.length ? `今日の予定は、${names.join("、")}です。` : "今日の予定はありません。";
+                    voiceMessage.textContent = text; speak(text);
+                } else {
+                    recognizedTask = recognizedTask.replace(/^(タスクを登録|タスク登録|登録して)\s*/, "");
+                    voiceText.textContent = recognizedTask; voiceConfirm.hidden = !recognizedTask;
+                    voiceMessage.textContent = "登録内容を確認し、登録ボタンを押してください。";
+                }
+            };
+            recognition.onerror = event => {
+                voiceMessage.textContent = event.error === "not-allowed"
+                    ? "マイクが許可されていません。ブラウザのサイト設定でマイクを許可してください。"
+                    : "音声を認識できませんでした。マイクと対応ブラウザを確認してください。";
+            };
+            try { recognition.start(); }
+            catch { voiceMessage.textContent = "音声認識を開始できませんでした。マイクの許可とブラウザ設定を確認してください。"; }
+        });
+        function speak(text) { if (!window.speechSynthesis) { voiceMessage.textContent += "（読み上げ非対応）"; return; } const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; speechSynthesis.speak(u); }
+        document.getElementById("read-today").addEventListener("click", () => {
+            const names = [...document.querySelectorAll('.today-task-name')].map(el => el.textContent);
+            speak(names.length ? `今日の予定は、${names.join("、")}です。` : "今日の予定はありません。");
+        });
+        document.getElementById("read-progress").addEventListener("click", () => speak(`今日の予定は${[[...document.querySelectorAll('.today-list li.is-complete')].length]}件完了、全${document.querySelectorAll('.today-list li').length}件です。期限切れは${document.querySelector('.overdue-note')?.textContent ?? 'ありません'}。`));
+        document.getElementById("stop-reading").addEventListener("click", () => window.speechSynthesis?.cancel());
+        document.getElementById("voice-save").addEventListener("click", async () => {
+            if (!recognizedTask || recognizedTask.length > 255) { voiceMessage.textContent = "タスク名は1〜255文字で入力してください。"; return; }
+            try {
+                const response = await fetch("/api/todos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ taskName: recognizedTask, daily: false }) });
+                if (response.ok) { voiceMessage.textContent = "タスクを登録しました。"; voiceConfirm.hidden = true; }
+                else voiceMessage.textContent = "タスクを登録できませんでした。";
+            } catch { voiceMessage.textContent = "サーバーに接続できず、タスクを登録できませんでした。"; }
+        });
+    </script>
 </body>
 </html>

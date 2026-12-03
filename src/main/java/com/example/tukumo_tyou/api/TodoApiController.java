@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import jakarta.validation.Valid;
 import com.example.tukumo_tyou.TodoService;
 import com.example.tukumo_tyou.Todo;
+import com.example.tukumo_tyou.AppSettingsService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -27,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TodoApiController {
 
     private final TodoService todoService;
+    private final AppSettingsService settingsService;
 
-    public TodoApiController(TodoService todoService) {
+    public TodoApiController(TodoService todoService, AppSettingsService settingsService) {
         this.todoService = todoService;
+        this.settingsService = settingsService;
     }
 
     @GetMapping("/api/todos")
@@ -67,8 +70,7 @@ public class TodoApiController {
         if (todo.getDaily() == null) {
             todo.setDaily(false);
         }
-        // 新規登録時の進捗状態は画面登録と同じく未着手にする。
-        todo.setProgressStatus("NOT_STARTED");
+        todo.setProgressStatus(settingsService.load().settings().initialProgress());
         int insertedRows = todoService.create(todo);
         if (insertedRows == 0 || todo.getTodoId() == null) {
             return ResponseEntity.internalServerError().body(problem(

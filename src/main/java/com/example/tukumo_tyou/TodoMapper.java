@@ -24,4 +24,14 @@ public interface TodoMapper {
     int update(Todo todo);
 
     int moveToTrash(BigInteger id);
+
+    List<Todo> findTrash();
+
+    int restore(BigInteger id);
+
+    int permanentlyDelete(BigInteger id);
+
+    int updateTrash(Todo todo);
+
+    int updateProgress(@Param("id") BigInteger id, @Param("status") String status);
 }

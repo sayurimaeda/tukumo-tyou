@@ -11,8 +11,17 @@
     <a th:replace="~{:: menuLink('/', 'ホーム', 'home', false)}"></a>
     <a th:replace="~{:: menuLink('/todos', 'ToDo一覧', 'todo', true)}"></a>
     <a th:replace="~{:: menuLink('/calendar', 'カレンダー', 'calendar', false)}"></a>
+    <a th:replace="~{:: menuLink('/progress', '進捗確認', 'progress', false)}"></a>
+    <a th:replace="~{:: menuLink('/templates', 'テンプレート', 'template', false)}"></a>
     <a th:replace="~{:: menuLink('/settings', '設定', 'settings', false)}"></a>
+    <a th:replace="~{:: menuLink('/trash', 'ゴミ箱', 'trash', true)}"></a>
     </nav>
+    <section class="paper-card" aria-label="通知" style="margin-top:.75rem;padding:.65rem">
+        <button class="btn sub" id="notification-enable" type="button">朝夕通知を有効にする</button>
+        <p id="notification-message" role="status" aria-live="polite"></p>
+        <button class="btn sub" id="notification-read" type="button" hidden>通知内容を読み上げる</button>
+        <button class="btn sub" id="notification-read-stop" type="button" hidden>読み上げを停止</button>
+    </section>
     <script th:src="@{/js/layout.js}" defer></script>
 </aside>
 <a th:fragment="menuLink(path, label, icon, grave)" class="menu-link" th:href="@{${path}}"

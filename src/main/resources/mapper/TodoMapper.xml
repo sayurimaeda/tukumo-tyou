@@ -34,12 +34,18 @@
         <if test="keyword != null and keyword != ''">
             AND task_name LIKE CONCAT('%', #{keyword}, '%')
         </if>
-        <if test="from != null">
-            AND due_date &gt;= #{from}
-        </if>
-        <if test="to != null">
-            AND due_date &lt;= #{to}
-        </if>
+        <choose>
+            <when test="from != null and to != null">
+                AND (is_daily = TRUE OR due_date BETWEEN #{from} AND #{to}
+                     OR scheduled_date BETWEEN #{from} AND #{to})
+            </when>
+            <when test="from != null">
+                AND (is_daily = TRUE OR due_date &gt;= #{from} OR scheduled_date &gt;= #{from})
+            </when>
+            <when test="to != null">
+                AND (is_daily = TRUE OR due_date &lt;= #{to} OR scheduled_date &lt;= #{to})
+            </when>
+        </choose>
         <choose>
             <when test="order == 'desc'">
                 ORDER BY due_date DESC
@@ -70,11 +76,13 @@
             useGeneratedKeys="true" keyProperty="todoId" keyColumn="todo_id">
         INSERT INTO todos (
             task_name,
+            scheduled_date,
             due_date,
             is_daily,
             progress_status
         ) VALUES (
             #{taskName},
+            #{scheduledDate},
             #{dueDate},
             COALESCE(#{daily}, FALSE),
             #{progressStatus}
@@ -97,5 +105,24 @@
         SET deleted_at = CURRENT_TIMESTAMP
         WHERE todo_id = #{id}
           AND deleted_at IS NULL
+    </update>
+    <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
+        SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
+               progress_status, deleted_at, created_at, updated_at
+        FROM todos WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC
+    </select>
+    <update id="restore" parameterType="java.math.BigInteger">
+        UPDATE todos SET deleted_at = NULL WHERE todo_id = #{id} AND deleted_at IS NOT NULL
+    </update>
+    <delete id="permanentlyDelete" parameterType="java.math.BigInteger">
+        DELETE FROM todos WHERE todo_id = #{id} AND deleted_at IS NOT NULL
+    </delete>
+    <update id="updateTrash" parameterType="com.example.tukumo_tyou.Todo">
+        UPDATE todos SET task_name = #{taskName}, scheduled_date = #{scheduledDate},
+            due_date = #{dueDate}, is_daily = #{daily}, progress_status = #{progressStatus}
+        WHERE todo_id = #{todoId} AND deleted_at IS NOT NULL
+    </update>
+    <update id="updateProgress">
+        UPDATE todos SET progress_status = #{status} WHERE todo_id = #{id} AND deleted_at IS NULL
     </update>
 </mapper>

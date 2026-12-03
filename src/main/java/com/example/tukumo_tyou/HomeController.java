@@ -60,10 +60,15 @@ public class HomeController {
     @GetMapping("/todos")
     public String todos(@RequestParam(value = "keyword", required = false) String keyword,
                         @RequestParam(value = "order", required = false) String order,
-                        Model model) {
+                        @RequestParam(required = false) String status,
+                        @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
-        model.addAttribute("todos", todoService.search(keyword, order));
+        String filter = settings.progressFilter(status);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        model.addAttribute("filter", filter);
+        model.addAttribute("todos", todoService.search(keyword, order).stream()
+                .filter(todo -> settings.matchesFilter(todo, filter, today)).toList());
         model.addAttribute("keyword", keyword);
         model.addAttribute("order", order);
         return "todos";
@@ -73,7 +78,8 @@ public class HomeController {
     public String confirmDelete(@PathVariable BigInteger id,
                                 @RequestParam(value = "keyword", required = false) String keyword,
                                 @RequestParam(value = "order", required = false) String order,
-                                Model model, RedirectAttributes redirectAttributes) {
+                        @RequestParam(required = false) String status,
+                                @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model, RedirectAttributes redirectAttributes) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
         Todo todo = todoService.findById(id);
@@ -81,19 +87,18 @@ public class HomeController {
             redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
             redirectAttributes.addAttribute("keyword", keyword);
             redirectAttributes.addAttribute("order", order);
+            redirectAttributes.addAttribute("status", status);
             return "redirect:/todos";
         }
-        model.addAttribute("todos", todoService.search(keyword, order));
-        model.addAttribute("keyword", keyword);
-        model.addAttribute("order", order);
         model.addAttribute("deleteTarget", todo);
-        return "todos";
+        return todos(keyword, order, status, settings, model);
     }
 
     @PostMapping("/todos/{id}/delete")
     public String moveTodoToTrash(@PathVariable BigInteger id,
                                   @RequestParam(value = "keyword", required = false) String keyword,
                                   @RequestParam(value = "order", required = false) String order,
+                        @RequestParam(required = false) String status,
                                   RedirectAttributes redirectAttributes) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
@@ -105,6 +110,7 @@ public class HomeController {
         }
         redirectAttributes.addAttribute("keyword", keyword);
         redirectAttributes.addAttribute("order", order);
+        redirectAttributes.addAttribute("status", status);
         return "redirect:/todos";
     }
 

@@ -52,4 +52,10 @@ public class TodoService {
         }
         return affectedRows;
     }
+
+    public List<Todo> findTrash() { return todoMapper.findTrash(); }
+    public int restore(BigInteger id) { return todoMapper.restore(id); }
+    public int permanentlyDelete(BigInteger id) { return todoMapper.permanentlyDelete(id); }
+    public int updateTrash(Todo todo) { return todoMapper.updateTrash(todo); }
+    public int updateProgress(BigInteger id, String status) { return todoMapper.updateProgress(id, status); }
 }

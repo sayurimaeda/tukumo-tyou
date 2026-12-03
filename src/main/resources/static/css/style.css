@@ -11,7 +11,7 @@ body {
     --danger: #8a2937;
     --overdue-text: #b91c1c;
     --paper-image: url("../images/cards/washi/washi-card-paper.webp");
-    --card-overlay: rgb(247 238 219 / 88%);
+    --card-overlay: rgb(247 238 219 / 36%);
     --sidebar-surface: color-mix(in srgb, var(--paper) 62%, transparent);
     --menu-current-surface: color-mix(in srgb, var(--paper) 76%, transparent);
     --accent: var(--saved-theme-accent, #98764e);
@@ -59,7 +59,7 @@ body[data-brightness="DARK"] {
     --danger: #ffc3c9;
     --overdue-text: #fca5a5;
     --accent: var(--saved-theme-accent, #c6a780);
-    --card-overlay: rgb(43 34 33 / 92%);
+    --card-overlay: rgb(43 34 33 / 55%);
     --sidebar-surface: color-mix(in srgb, var(--paper) 76%, transparent);
     --menu-current-surface: color-mix(in srgb, var(--paper) 86%, transparent);
     --paper-image: url("../images/cards/washi/washi-card-paper-dark.webp");
@@ -119,6 +119,7 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
     width: auto;
     margin: 0;
 }
+
 .task-form-page { width: min(100%, 47rem); justify-self: center; }
 .home-layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 22px); }
 .home-layout { width: 100%; max-width: 100%; min-width: 0; }
@@ -128,14 +129,10 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
 .home-progress { grid-column: span 7; }
 .home-voice { grid-column: span 5; }
 .home-notice { grid-column: 1 / -1; }
-.page-header {
-    display: table;
-    max-width: 100%;
-    margin: 0 0 clamp(18px, 2.4vw, 32px);
-    padding: .55rem .9rem;
-    border-left: 3px solid var(--accent);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--paper) 90%, transparent);
+.page-header { width: fit-content; max-width: 100%; margin-bottom: 1rem; }
+.page-header :is(.page-kicker, .page-description) {
+    width: fit-content; margin: .25rem 0; padding: .12em .5em;
+    color: var(--ink); background: var(--paper); opacity: 1;
 }
 .page-kicker, .section-kicker { margin: 0 0 .25rem; color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .14em; }
 .page-description { margin: -.75rem 0 0; color: var(--ink); opacity: .78; }
@@ -153,40 +150,75 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
     border-radius: 9px;
     box-shadow: 0 1px 3px #21181712;
 }
-body[data-display="YOKAI"] .paper-card,
-body[data-display="YOKAI"] .settings-form > fieldset {
-    padding-inline: clamp(28px, 3vw, 42px);
-    background-image:
-        url("../images/cards/scroll/scroll-roller.svg"),
-        url("../images/cards/scroll/scroll-roller.svg"),
-        linear-gradient(var(--card-overlay), var(--card-overlay)),
-        var(--paper-image);
-    background-position: left center, right center, center, center;
-    background-size: 20px 100%, 20px 100%, 100% 100%, 25rem 25rem;
-    background-repeat: repeat-y, repeat-y, no-repeat, repeat;
-    border-block: 12px solid transparent;
-    border-image: url("../images/cards/scroll/scroll-border.svg") 5 0 / 12px 0 round;
-    border-radius: 0;
-    box-shadow: 0 5px 12px #21181730;
+/* Bound paper pages: the gutter and fine rule follow the selected ink. */
+body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset) {
+    border-radius: 2px 7px 5px 2px;
+    border-inline-start: 3px double color-mix(in srgb, var(--accent) 65%, var(--rule));
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 1rem),
+        linear-gradient(var(--card-overlay),var(--card-overlay)), var(--paper-image);
+    background-size: 100% 100%, 100% 100%, 24rem;
+    box-shadow: 0 2px 0 var(--paper), 0 3px 0 var(--rule);
 }
-body[data-display="YOKAI"] .paper-card::after,
-body[data-display="YOKAI"] .settings-form > fieldset::after {
+
+/* The sheet turns around two horizontal rollers. Only the ends project. */
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset) {
+    --roll-edge: color-mix(in srgb, var(--ink) 30%, transparent);
+    margin-inline: .35rem;
+    padding: clamp(1rem, 1.8vw, 1.55rem) clamp(.9rem, 2vw, 1.65rem);
+    background-image: linear-gradient(180deg, var(--roll-edge), transparent 13px,
+        transparent calc(100% - 16px), var(--roll-edge)),
+        linear-gradient(var(--card-overlay),var(--card-overlay)), var(--paper-image);
+    background-size: 100% 100%, 100% 100%, 25rem;
+    border: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
+    border-radius: 5px 5px 12px 10px / 6px 6px 3px 4px;
+    box-shadow: inset 0 1px 2px var(--roll-edge), 0 4px 6px #21151038;
+}
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::before,
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after {
     content: "";
     position: absolute;
-    top: -23px;
-    right: 10px;
-    z-index: 2;
-    width: 42px;
-    height: 44px;
-    background: url("../images/cards/scroll/scroll-tie.svg") center / contain no-repeat;
+    inset-inline: -5px;
+    height: 9px;
+    border-radius: 4px;
+    background:
+        linear-gradient(90deg,#57402c 0 3px,#c59e63 3px 5px,transparent 5px calc(100% - 5px),#c59e63 calc(100% - 5px) calc(100% - 3px),#57402c calc(100% - 3px)),
+        linear-gradient(180deg,#503d394d,transparent 27%,#fff2 38%,transparent 56%,#301d18a6), var(--paper-image) center / 25rem;
+    box-shadow: 0 1px 1px #21151055;
     pointer-events: none;
+}
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::before { top: -4px; }
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after { bottom: -4px; }
+.container > .paper-card + .paper-card { margin-block-start: 1.15rem; }
+.container > :is(.page-description, .todo-empty, [role="status"]):not(:empty) {
+    width: fit-content; max-width: 100%; margin: 0 0 1rem; padding: .22rem .65rem;
+    color: var(--ink); background: var(--paper); border-inline-start: 2px solid var(--accent);
+    opacity: 1;
 }
 .page-title, .calendar-month {
     color: var(--heading);
     font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
     line-height: 1.25;
 }
-.page-title { margin: 0 0 18px; font-size: clamp(1.8rem, 2.7vw, 2.5rem); }
+.page-title {
+    display: block; width: fit-content; max-width: 100%; margin: 0 0 1rem;
+    padding: .32em .88em; font-size: clamp(1.38rem, 2vw, 1.85rem);
+    overflow-wrap: anywhere; letter-spacing: .06em;
+    background: var(--paper) var(--paper-image) center / 18rem;
+    border: 1px solid var(--rule); border-inline-start: .19em solid var(--accent);
+    outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+    outline-offset: -4px;
+}
+.page-header .page-title { margin-bottom: .35rem; }
+body[data-display="YOKAI"] .page-title {
+    padding: .42em 1.2em; outline: none; border: none;
+    border-radius: 7% / 16%; box-shadow: 0 2px 4px #21151048;
+    background-image: url("../images/cards/scroll/scroll-roller.svg"),
+        url("../images/cards/scroll/scroll-roller.svg"), url("../images/cards/scroll/scroll-border.svg"),
+        linear-gradient(90deg,#6c483751,transparent 24%,transparent 76%,#6c483751), var(--paper-image);
+    background-position: left center, right center, center bottom, center, center;
+    background-size: auto 100%, auto 100%, auto 4px, cover, 18rem;
+    background-repeat: no-repeat, no-repeat, repeat-x, no-repeat, repeat;
+}
 .calendar-month { margin: 0; text-align: center; font-size: clamp(1.1rem, 2vw, 1.45rem); }
 .home-layout h2, .paper-card h2 { margin: 0; color: var(--heading); font-size: 1.2rem; line-height: 1.35; }
 .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
@@ -293,19 +325,19 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
     font-size: 1rem;
 }
 .app-menu .menu-icon { width: 3.55rem; }
-.app-menu .menu-link:is(:hover, :focus-visible) { background: var(--menu-current-surface); }
-.app-menu [aria-current] { background: var(--menu-current-surface); border-color: color-mix(in srgb, var(--accent) 62%, transparent); color: var(--heading); }
+.app-menu .menu-link:focus-visible { outline: 2px solid currentColor; }
+.app-menu [aria-current] { box-shadow: inset 4px 0 var(--accent); background: var(--menu-current-surface); border-color: color-mix(in srgb, var(--accent) 62%, transparent); color: var(--heading); }
 .app-menu [aria-current] .menu-label { border-color: var(--accent); }
 .app-menu .menu-toggle { display: none; }
 .menu-toggle[hidden] { display: none; }
 
 [data-button-style] {
-    --menu-art: url("../images/buttons/hitodama/button-hitodama.svg");
-    --menu-active-art: var(--menu-art);
+    --menu-art: url("../images/effects/hitodama-normal.png");
+    --menu-active-art: url("../images/effects/hitodama-active.png");
     --grave-art: var(--menu-art);
     --grave-active-art: var(--menu-active-art);
-    --glyph-size: 42%;
-    --glyph-top: 53%;
+    --glyph-size: 40%;
+    --glyph-top: 64%;
     --glyph-filter: none;
     --button-fill: #514063;
     --button-tint: #ece0ed;
@@ -365,11 +397,11 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
     background: var(--menu-art) center / contain no-repeat;
 }
 .menu-icon--grave { background-image: var(--grave-art); }
-.menu-link:is(:hover, :focus-visible, [aria-current]) .menu-icon {
+.menu-link[aria-current] .menu-icon {
     background-image: var(--menu-active-art);
     filter: brightness(1.03) drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 75%, transparent));
 }
-.menu-link:is(:hover, :focus-visible, [aria-current]) .menu-icon--grave { background-image: var(--grave-active-art); }
+.menu-link[aria-current] .menu-icon--grave { background-image: var(--grave-active-art); }
 .menu-icon img {
     position: absolute;
     left: 50%;
@@ -383,6 +415,7 @@ body[data-display="YOKAI"] .settings-form > fieldset::after {
 .menu-link[aria-current] .menu-label { border-color: var(--accent); color: var(--heading); font-weight: 800; }
 .menu-link:hover .menu-label { text-decoration: underline; }
 
+.btn[hidden], [hidden] { display: none !important; }
 .btn, .calendar-more-button {
     display: inline-flex;
     justify-content: center;
@@ -437,7 +470,19 @@ button:disabled { opacity: .6; cursor: default; }
 }
 .todo-table td { background: var(--cell); border-bottom: 1px solid var(--rule); }
 .todo-table tr:last-child td { border-bottom: 0; }
-.todo-table tr.is-overdue > td { background: #fff1f2; color: #382c24; }
+.todos-page { --late-bg: #ffd1c8; --late-ink: #3d1714; --late-mark: #ac302b; }
+body[data-brightness="DARK"] .todos-page { --late-bg: #632e33; --late-ink: #fff4ef; --late-mark: #ff9990; }
+.todo-table tr.is-overdue > td { background: var(--late-bg); color: var(--late-ink); }
+@media (min-width: 768px) {
+    .todo-table tr.is-overdue > td:first-child { border-inline-start: 5px solid var(--late-mark); }
+}
+.overdue-badge {
+    display: inline-flex; align-items: center; gap: .24em; margin-inline: .25em;
+    padding: .05em .4em; border: 1px solid currentColor; border-radius: .3em;
+    color: var(--late-ink); font-size: .85rem; font-weight: 700; white-space: nowrap;
+}
+.overdue-badge img { width: 1.1em; height: 1.1em; }
+body[data-brightness="DARK"] .overdue-badge img { filter: brightness(0) invert(1); }
 .todo-actions-cell { width: 16%; }
 .todo-actions { display: flex; flex-wrap: wrap; gap: .35rem; min-width: max-content; }
 .todo-actions .btn { min-width: 4.5rem; padding-inline: .55rem; font-size: .875rem; }
@@ -502,8 +547,6 @@ button:disabled { opacity: .6; cursor: default; }
 }
 .background-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--panel-tint); }
 .background-controls { display: grid; gap: .75rem; align-items: start; margin-top: .8rem; }
-.background-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; font-size: .875rem; }
-.background-previews figure { margin: 0; }
 .background-preview {
     display: block;
     width: 100%;
@@ -621,8 +664,6 @@ body {
     .settings-form > .settings-companion { grid-column: span 2; }
     .settings-form > #button-design { grid-column: span 4; }
     .background-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .background-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-    .background-previews { width: 100%; max-width: 26rem; }
 }
 
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -658,7 +699,6 @@ body {
     .app-menu .menu-link { grid-template-columns: 2.85rem minmax(0, 1fr); min-height: 3.2rem; gap: .3rem; padding: .1rem .2rem; font-size: .88rem; }
     .app-menu .menu-icon { width: 2.75rem; }
     .calendar-grid, .background-choices { width: 100%; max-width: 100%; }
-    .background-previews .background-preview { aspect-ratio: 9 / 16; }
     .home-layout { grid-template-areas: "companion" "todos" "progress" "voice" "notice"; grid-template-columns: minmax(0, 1fr); }
     .home-layout > * { grid-column: 1; }
     .paper-card { padding: 18px; }
@@ -668,7 +708,7 @@ body {
     .todo-controls .search-bar { width: 100%; }
     .todo-order { grid-column: 1; white-space: normal; }
     .task-form-card { padding: 18px; }
-    .page-title { font-size: 1.85rem; margin-bottom: 15px; }
+
     .page-description { margin-top: -.5rem; }
     .table-wrap { border: 0; border-radius: 0; overflow: visible; }
     .todo-table { display: block; min-width: 0; }
@@ -682,7 +722,7 @@ body {
     .todo-table tbody { display: grid; width: 100%; max-width: 100%; min-width: 0; gap: .7rem; }
     .todo-table tr { display: grid; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .65rem .75rem; background: var(--cell); border: 1px solid var(--rule); border-radius: 8px; }
     .todo-table tbody td, .todo-table tr.is-overdue > td { padding: 0; background: transparent; border: 0; overflow-wrap: anywhere; }
-    .todo-table tr.is-overdue { background: #fff1f2; color: #382c24; }
+    .todo-table tr.is-overdue { background: var(--late-bg); color: var(--late-ink); border-inline-start: 5px solid var(--late-mark); }
     .todo-name { font-size: 1.05rem; font-weight: 750; }
     .todo-card-label { display: inline; font-weight: 650; }
     .todo-actions-cell { width: auto; }
@@ -692,9 +732,35 @@ body {
     .settings-actions .btn { width: 100%; }
     .button-choice-icons .menu-icon { width: 40px; }
     .calendar-navigation { align-items: flex-start; gap: .65rem; }
-    .calendar-navigation-month { justify-content: center; flex-wrap: wrap; width: 100%; }
+    .calendar-navigation-month { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-content: center; width: 100%; }
+    .calendar-navigation-month .calendar-month { grid-column: 1 / -1; grid-row: 1; text-align: center; overflow-wrap: anywhere; }
+    .calendar-navigation-month > .btn:first-child { grid-column: 1; grid-row: 2; }
+    .calendar-navigation-month > .btn:last-child { grid-column: 2; grid-row: 2; }
     .calendar-navigation-actions { justify-content: center; width: 100%; }
     .calendar-navigation .btn { padding-inline: .55rem; }
+    .calendar { max-width: 100%; overflow-x: auto; }
+    .calendar-grid { min-width: 34rem; }
     .calendar-cell { min-height: 64px; padding: .2rem; font-size: .9rem; }
     .calendar-more-button { line-height: 1.25; }
 }
+
+/* Section titles, form legends and field captions form three distinct levels. */
+.container :is(.paper-card h2, fieldset legend) {
+    max-width: 100%; width: fit-content; margin-block: 0 .55rem;
+    font: 700 clamp(1.02rem, 1.5vw, 1.2rem)/1.4 "Yu Mincho", "Hiragino Mincho ProN", serif;
+    color: var(--heading); letter-spacing: .035em;
+    padding: .12em .5em .18em;
+    border-inline-start: 3px solid var(--accent);
+    border-bottom: 1px solid color-mix(in srgb,var(--rule) 65%,transparent);
+}
+body[data-display="YOKAI"] .container :is(.paper-card h2, fieldset legend) {
+    position: relative; z-index: 1; border-inline: 3px double var(--accent);
+    background: var(--paper) var(--paper-image) center / 16rem;
+    box-shadow: 0 1px 2px #20150d33;
+}
+.container .calendar-month { margin-inline: auto; }
+.container :is(.paper-card h3, .form-label, dt, .todo-order-label) {
+    color: var(--heading); font-size: .94rem; font-weight: 700; line-height: 1.5;
+}
+.section-kicker { font-size: .69rem; color: var(--heading); opacity: .8; }
+.paper-card > p:last-child { margin-bottom: 0; }

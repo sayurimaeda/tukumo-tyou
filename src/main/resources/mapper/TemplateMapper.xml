@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tukumo_tyou.TemplateMapper">
+ <resultMap id="template" type="com.example.tukumo_tyou.TodoTemplate">
+  <id property="templateId" column="template_id"/>
+  <result property="templateName" column="template_name"/>
+  <collection property="items" ofType="com.example.tukumo_tyou.TodoTemplate$Item" notNullColumn="item_task_name">
+   <result property="taskName" column="item_task_name"/>
+   <result property="daily" column="item_daily"/>
+  </collection>
+ </resultMap>
+ <select id="findAll" resultMap="template">
+  SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
+  FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
+  ORDER BY t.template_id,i.sort_order
+ </select>
+ <select id="findById" resultMap="template">
+  SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
+  FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
+  WHERE t.template_id=#{id} ORDER BY i.sort_order
+ </select>
+ <insert id="insert" parameterType="com.example.tukumo_tyou.TodoTemplate" useGeneratedKeys="true" keyProperty="templateId" keyColumn="template_id">
+  INSERT INTO todo_templates(template_name) VALUES(#{templateName})
+ </insert>
+ <update id="update">UPDATE todo_templates SET template_name=#{templateName} WHERE template_id=#{templateId}</update>
+ <delete id="delete">DELETE FROM todo_templates WHERE template_id=#{id}</delete>
+ <delete id="deleteItems">DELETE FROM todo_template_items WHERE template_id=#{id}</delete>
+ <insert id="insertItem">INSERT INTO todo_template_items(template_id,task_name,is_daily,sort_order) VALUES(#{templateId},#{item.taskName},#{item.daily},#{order})</insert>
+</mapper>

@@ -18,9 +18,9 @@
             <p class="delete-confirmation-target"><span>対象：</span><strong th:text="${deleteTarget.taskName}"></strong></p>
             <p id="delete-confirmation-description">ゴミ箱から復元できます。</p>
             <form class="delete-confirmation-actions"
-                  th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},order=${order})}"
+                  th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},status=${filter},order=${order})}"
                   method="post">
-                <a class="btn sub" autofocus th:href="@{/todos(keyword=${keyword},order=${order})}">取り消し</a>
+                <a class="btn sub" autofocus th:href="@{/todos(keyword=${keyword},status=${filter},order=${order})}">取り消し</a>
                 <button class="btn danger strong" type="submit">ゴミ箱へ移動</button>
             </form>
         </dialog>
@@ -32,16 +32,18 @@
                 <label class="form-label" for="keyword">タスク名</label>
                 <input class="form-input" id="keyword" name="keyword" type="text" th:value="${keyword}">
             </div>
+
             <input type="hidden" name="order" th:value="${order}">
             <button class="btn" type="submit">検索する</button>
+            <div th:replace="~{status-filter :: filter}"></div>
         </form>
         <nav class="todo-order" aria-label="ToDoの並び替え">
             <span class="todo-order-label">並び替え：</span>
-            <a class="link" th:href="@{/todos(keyword=${keyword},order='asc')}">期限が近い順</a>
-            <a class="link" th:href="@{/todos(keyword=${keyword},order='desc')}">期限が遠い順</a>
+            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},order='asc')}">期限が近い順</a>
+            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},order='desc')}">期限が遠い順</a>
         </nav>
         </section>
-        <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
+        <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するタスクはありません。</p>
         <section class="paper-card todo-list-card" aria-label="登録済みToDo" th:if="${!#lists.isEmpty(todos)}">
         <div class="table-wrap" role="region" aria-label="ToDo一覧表" tabindex="0"
              th:unless="${#lists.isEmpty(todos)}">
@@ -62,8 +64,11 @@
             </thead>
             <tbody role="rowgroup">
                 <tr role="row" th:each="todo : ${todos}"
-                    th:classappend="${todo.dueDate != null and todo.dueDate.isBefore(tokyoToday) and todo.progressStatus != 'COMPLETED' ? 'is-overdue' : ''}">
-                    <td role="cell" class="todo-name" th:text="${todo.taskName}"></td>
+                    th:with="overdue=${todo.dueDate != null and todo.dueDate.isBefore(tokyoToday) and todo.progressStatus != 'COMPLETED'}" th:classappend="${overdue ? 'is-overdue' : ''}">
+                    <td role="cell" class="todo-name">
+                        <span th:text="${todo.taskName}"></span>
+                        <span class="overdue-badge" th:if="${overdue}"><img th:src="@{/images/icons/status/status-delayed.svg}" alt="">期限超過</span>
+                    </td>
                     <td role="cell">
                         <span class="todo-card-label">期限・頻度：</span>
                         <span th:if="${todo.daily}">毎日</span>
@@ -78,7 +83,7 @@
                     <td role="cell" class="todo-actions-cell">
                         <div class="todo-actions">
                             <a class="btn sub" th:href="@{/todos/{id}/edit(id=${todo.todoId})}">編集</a>
-                            <a class="btn danger" th:href="@{/todos/{id}/delete(id=${todo.todoId},keyword=${keyword},order=${order})}">削除</a>
+                            <a class="btn danger" th:href="@{/todos/{id}/delete(id=${todo.todoId},keyword=${keyword},status=${filter},order=${order})}">削除</a>
                         </div>
                     </td>
                 </tr>
