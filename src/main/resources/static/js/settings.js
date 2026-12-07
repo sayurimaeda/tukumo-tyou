@@ -39,3 +39,40 @@ function updateWorkdays() {
 }
 workdays.forEach(input => input.addEventListener('change', updateWorkdays));
 updateWorkdays();
+
+const backgroundFieldset = document.querySelector('.settings-yokai-background');
+const simpleBackgroundFieldset = document.querySelector('.settings-simple-background');
+const themeSelect = document.querySelector('#themeColor');
+const simpleBackgroundSelect = document.querySelector('#simpleBackground');
+const simpleBackgroundChoices = document.querySelectorAll('[data-simple-background-choice]');
+function updateAppearance() {
+    document.body.dataset.display = document.querySelector('[name="displayMode"]:checked').value;
+    document.body.dataset.brightness = document.querySelector('[name="brightnessMode"]:checked').value;
+    document.body.dataset.theme = themeSelect.value;
+    if (/^#[0-9a-f]{6}$/i.test(themeSelect.value)) {
+        document.body.style.setProperty('--saved-theme-accent', themeSelect.value);
+    } else {
+        document.body.style.removeProperty('--saved-theme-accent');
+    }
+    // Keep the select enabled so a hidden landscape selection is still submitted.
+    backgroundFieldset.hidden = document.body.dataset.display === 'SIMPLE';
+    simpleBackgroundFieldset.hidden = document.body.dataset.display !== 'SIMPLE';
+    simpleBackgroundSelect.value = themeSelect.value;
+    for (const choice of simpleBackgroundChoices) {
+        choice.setAttribute('aria-pressed', String(choice.dataset.simpleBackgroundChoice === themeSelect.value));
+    }
+}
+for (const choice of simpleBackgroundChoices) {
+    choice.addEventListener('click', () => {
+        themeSelect.value = choice.dataset.simpleBackgroundChoice;
+        updateAppearance();
+    });
+}
+simpleBackgroundSelect.addEventListener('change', () => {
+    themeSelect.value = simpleBackgroundSelect.value;
+    updateAppearance();
+});
+document.querySelectorAll('[name="displayMode"], [name="brightnessMode"]').forEach(input =>
+    input.addEventListener('change', updateAppearance));
+themeSelect.addEventListener('change', updateAppearance);
+updateAppearance();

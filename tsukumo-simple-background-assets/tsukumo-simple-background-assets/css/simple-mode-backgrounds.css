@@ -1,0 +1,19 @@
+/* Simple mode backgrounds. The washi texture is neutral and colored by CSS. */
+:root { --washi-texture-light: url('../textures/washi-light-neutral.webp'); --washi-texture-dark: url('../textures/washi-dark-neutral.webp'); --chiyogami-overlay: url('../overlays/chiyogami-corners.png'); --washi-repeat-size: 440px 440px; }
+
+[data-theme='hyakki-orange'] { --simple-paper:#f1e4ce; --simple-accent:#cf7d3c; --simple-ink:#38251b; --simple-dark-paper:#332418; --simple-dark-ink:#f4efe7; }
+
+[data-theme='mist-purple'] { --simple-paper:#e9e3f0; --simple-accent:#8874a6; --simple-ink:#292338; --simple-dark-paper:#2c2733; --simple-dark-ink:#f4efe7; }
+
+[data-theme='moon-blue'] { --simple-paper:#e2ebf1; --simple-accent:#587c9f; --simple-ink:#1d2b3c; --simple-dark-paper:#222a33; --simple-dark-ink:#f4efe7; }
+
+[data-theme='tsukumogami-green'] { --simple-paper:#e4ecdf; --simple-accent:#648569; --simple-ink:#203126; --simple-dark-paper:#273329; --simple-dark-ink:#f4efe7; }
+
+[data-theme='yokai-village-pink'] { --simple-paper:#f2e2e5; --simple-accent:#c66f83; --simple-ink:#38212a; --simple-dark-paper:#332226; --simple-dark-ink:#f4efe7; }
+
+/* Light: paper fiber is multiplied over the theme paper. Dark: a higher-contrast neutral grain is multiplied over a deep, hue-matched paper. */
+.simple-mode.light { color: var(--simple-ink); background-color: var(--simple-paper); background-image: var(--washi-texture-light), var(--chiyogami-overlay); background-repeat: repeat, no-repeat; background-size: var(--washi-repeat-size), 100% 100%; background-blend-mode: multiply, normal; }
+.simple-mode.dark { color: var(--simple-dark-ink); background-color: var(--simple-dark-paper); background-image: var(--washi-texture-dark), var(--chiyogami-overlay); background-repeat: repeat, no-repeat; background-size: var(--washi-repeat-size), 100% 100%; background-blend-mode: multiply, normal; }
+.simple-mode .paper-card { background: rgba(255,252,246,.94); color: #29251f; border: 1px solid rgba(110,87,62,.18); border-radius: 12px; box-shadow: 0 3px 12px rgba(46,35,25,.10); }
+.simple-mode.dark .paper-card { background: rgba(245,239,227,.96); color: #28231e; }
+@media (max-width: 640px) { .simple-mode { background-size: 300px 300px, 100% 100%; } }

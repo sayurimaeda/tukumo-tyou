@@ -1,0 +1,8 @@
+﻿素材名,ファイル名,相対パス,使用目的,画像サイズ,形式,容量（バイト）,透過,表示モード,テーマカラー
+simple-mode-backgrounds,simple-mode-backgrounds.css,css/simple-mode-backgrounds.css,5色・ライト/ダークのCSS設定,scalable,CSS,2225,no,ライト/ダーク,5系統共通/CSS着色
+washi-corner-ornament,washi-corner-ornament.svg,decorations/washi-corner-ornament.svg,CSS currentColorで色変更できる縁飾り,scalable,SVG,486,yes,ライト/ダーク,5系統共通/CSS着色
+chiyogami-corners,chiyogami-corners.png,overlays/chiyogami-corners.png,5色に重ねる千代紙風透過模様,1024x1024,PNG,131921,yes,ライト/ダーク,5系統共通/CSS着色
+comparison-mobile,comparison-mobile.jpg,previews/comparison-mobile.jpg,5色×ライト/ダーク・スマートフォン比較と和紙カード表示,1458x1122,JPEG,187698,no,ライト/ダーク,5系統共通/CSS着色
+comparison-pc,comparison-pc.jpg,previews/comparison-pc.jpg,5色×ライト/ダーク・PC比較と和紙カード表示,2208x662,JPEG,170501,no,ライト/ダーク,5系統共通/CSS着色
+washi-dark-neutral,washi-dark-neutral.webp,textures/washi-dark-neutral.webp,CSSで着色するダーク用和紙繊維タイル,1024x1024,WEBP,311058,no,ライト/ダーク,5系統共通/CSS着色
+washi-light-neutral,washi-light-neutral.webp,textures/washi-light-neutral.webp,CSSで着色するライト用和紙繊維タイル,1024x1024,WEBP,85166,no,ライト/ダーク,5系統共通/CSS着色

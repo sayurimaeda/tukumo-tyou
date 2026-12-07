@@ -31,14 +31,14 @@ public interface AppSettingsMapper {
     @Insert("""
             <script>
             INSERT INTO app_settings (settings_id, progress_mode, display_mode, brightness_mode,
-                                      background_key, companion_code, workday_mask
+                                      background_key, companion_code, workday_mask, theme_color
                                       <if test="buttonStyle != null">, button_style</if>)
             VALUES (1, #{settings.progressMode}, #{settings.displayMode}, #{settings.brightnessMode},
-                    #{settings.backgroundKey}, #{settings.companionCode}, #{settings.workdayMask}
+                    #{settings.backgroundKey}, #{settings.companionCode}, #{settings.workdayMask}, #{settings.themeColor}
                     <if test="buttonStyle != null">, #{buttonStyle}</if>)
             ON DUPLICATE KEY UPDATE progress_mode = #{settings.progressMode}, display_mode = #{settings.displayMode},
                 brightness_mode = #{settings.brightnessMode}, background_key = #{settings.backgroundKey},
-                companion_code = #{settings.companionCode}, workday_mask = #{settings.workdayMask}
+                companion_code = #{settings.companionCode}, workday_mask = #{settings.workdayMask}, theme_color = #{settings.themeColor}
                 <if test="buttonStyle != null">, button_style = #{buttonStyle}</if>
             </script>
             """)

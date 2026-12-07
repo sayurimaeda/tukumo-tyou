@@ -29,8 +29,14 @@
             </fieldset>
             <fieldset>
                 <legend>テーマカラー</legend>
-                <p th:if="${appSettings.themeColor == null}">現在の配色を使用します。</p>
-                <p th:if="${appSettings.themeColor != null}">保存済みのテーマカラー：<span th:text="${appSettings.themeColor}"></span></p>
+                <label for="themeColor">配色を選択</label>
+                <select id="themeColor" name="themeColor" class="form-input">
+                    <option value="">既定の配色</option>
+                    <option th:each="theme : ${themes}" th:value="${theme.value}" th:text="${theme.label}"
+                            th:selected="${theme.value == draft.themeColor}"></option>
+                    <option th:if="${draft.themeColor != null and !#lists.contains(themes.![value], draft.themeColor)}"
+                            th:value="${draft.themeColor}" selected>保存済みの配色を維持</option>
+                </select>
             </fieldset>
             <fieldset>
                 <legend>表示の明るさ</legend>
@@ -48,7 +54,27 @@
                 </div>
                 <p id="workday-summary" aria-live="polite"></p>
             </fieldset>
-            <fieldset class="settings-background">
+            <fieldset class="settings-background settings-simple-background" th:hidden="${draft.displayMode != 'SIMPLE'}">
+                <legend>背景画像（シンプル）</legend>
+                <div class="background-choices simple-background-choices">
+                    <button class="background-choice" type="button" th:each="theme : ${themes}"
+                            th:attr="data-simple-background-choice=${theme.value},aria-pressed=${theme.value == draft.themeColor}">
+                        <span class="simple-background-preview" th:attr="data-theme=${theme.value}"
+                              th:style="${'--accent: ' + theme.value}"></span>
+                        <span th:text="${'和紙・' + theme.label}"></span>
+                    </button>
+                </div>
+                <label for="simpleBackground">背景を選択</label>
+                <select id="simpleBackground" class="form-input">
+                    <option value="">既定の和紙</option>
+                    <option th:each="theme : ${themes}" th:value="${theme.value}" th:text="${'和紙・' + theme.label}"
+                            th:selected="${theme.value == draft.themeColor}"></option>
+                    <option th:if="${draft.themeColor != null and !#lists.contains(themes.![value], draft.themeColor)}"
+                            th:value="${draft.themeColor}" selected>保存済みの配色を維持</option>
+                </select>
+                <p>提供素材を組み合わせた確認用の5配色です。背景の配色はテーマカラーと共通で保存されます。和紙の明暗はライト／ダークに連動します。</p>
+            </fieldset>
+            <fieldset class="settings-background settings-yokai-background" th:hidden="${draft.displayMode == 'SIMPLE'}">
                 <legend>背景画像</legend>
                 <div class="background-choices">
                     <button class="background-choice" type="button" th:each="background : ${backgrounds}"

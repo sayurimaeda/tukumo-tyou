@@ -1,9 +1,9 @@
-<div style="grid-column:1 / -1" th:fragment="filter" xmlns:th="http://www.thymeleaf.org">
+<div class="todo-status-filter" th:fragment="filter" xmlns:th="http://www.thymeleaf.org">
     <h2><label for="status-filter">状態で絞り込む</label></h2>
-    <select id="status-filter" name="status" class="form-input" style="width:min(100%,12rem);min-height:44px"
+    <select id="status-filter" name="status" class="form-input"
             onchange="this.form.requestSubmit()">
+        <option value="INCOMPLETE" th:text="${appSettings.twoStep ? '未完了' : '未完了すべて'}" th:selected="${filter == 'INCOMPLETE'}">未完了すべて</option>
         <option value="ALL" th:selected="${filter == 'ALL'}">すべて</option>
-        <option th:if="${appSettings.twoStep}" value="NOT_COMPLETED" th:selected="${filter == 'NOT_COMPLETED'}">未完了</option>
         <option th:unless="${appSettings.twoStep}" value="NOT_STARTED" th:selected="${filter == 'NOT_STARTED'}">未着手</option>
         <option th:unless="${appSettings.twoStep}" value="IN_PROGRESS" th:selected="${filter == 'IN_PROGRESS'}">進行中</option>
         <option value="COMPLETED" th:selected="${filter == 'COMPLETED'}">完了</option>

@@ -9,6 +9,11 @@ import org.springframework.stereotype.Service;
 public class AppSettingsService {
 
     public record Background(String key, String label) {}
+    public record Theme(String value, String label) {}
+    public static final List<Theme> THEMES = List.of(
+            new Theme("#cf7d3c", "オレンジ"), new Theme("#8874a6", "パープル"),
+            new Theme("#587c9f", "ブルー"), new Theme("#7c8564", "グリーン"),
+            new Theme("#c66f83", "ピンク"));
     public record Loaded(AppSettings settings, boolean available, ButtonStyle buttonStyle,
                          boolean canSaveButtonStyle) {}
 
@@ -50,6 +55,8 @@ public class AppSettingsService {
         return oneOf(candidate.progressMode(), "TWO_STEP", "THREE_STEP")
                 && oneOf(candidate.displayMode(), "SIMPLE", "YOKAI")
                 && oneOf(candidate.brightnessMode(), "LIGHT", "DARK")
+                && (candidate.themeColor() == null || THEMES.stream().anyMatch(t -> t.value().equals(candidate.themeColor()))
+                    || candidate.themeColor().equals(current.themeColor()))
                 && (candidate.backgroundKey() == null || validBackground(candidate.backgroundKey()))
                 && (candidate.companionCode() == null
                     || COMPANIONS.contains(candidate.companionCode())

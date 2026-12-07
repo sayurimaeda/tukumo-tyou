@@ -23,6 +23,7 @@ public record AppSettings(String progressMode, String displayMode, String bright
     }
 
     public String progressFilter(String requested) {
+        if ("INCOMPLETE".equals(requested)) return requested;
         return "OVERDUE".equals(requested) || acceptsProgress(requested) ? requested : "ALL";
     }
 
@@ -31,6 +32,7 @@ public record AppSettings(String progressMode, String displayMode, String bright
             return todo.getDueDate() != null && todo.getDueDate().isBefore(today)
                     && !"COMPLETED".equals(todo.getProgressStatus());
         }
+        if ("INCOMPLETE".equals(filter)) return !"COMPLETED".equals(todo.getProgressStatus());
         return "ALL".equals(filter) || filter.equals(visibleProgress(todo.getProgressStatus()));
     }
 

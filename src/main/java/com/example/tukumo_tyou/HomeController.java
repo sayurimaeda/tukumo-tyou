@@ -61,14 +61,20 @@ public class HomeController {
     public String todos(@RequestParam(value = "keyword", required = false) String keyword,
                         @RequestParam(value = "order", required = false) String order,
                         @RequestParam(required = false) String status,
+                        @RequestParam(defaultValue = "1") int page,
                         @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
-        String filter = settings.progressFilter(status);
+        String filter = status == null || status.isBlank() ? "INCOMPLETE" : settings.progressFilter(status);
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        TodoService.TodoPage result = todoService.searchPage(keyword, order, filter, today, page);
         model.addAttribute("filter", filter);
-        model.addAttribute("todos", todoService.search(keyword, order).stream()
-                .filter(todo -> settings.matchesFilter(todo, filter, today)).toList());
+        model.addAttribute("todos", result.todos());
+        model.addAttribute("totalCount", result.total());
+        model.addAttribute("currentPage", result.page());
+        model.addAttribute("totalPages", result.totalPages());
+        model.addAttribute("firstItem", result.total() == 0 ? 0 : (result.page() - 1) * 10 + 1);
+        model.addAttribute("lastItem", Math.min(result.total(), result.page() * 10L));
         model.addAttribute("keyword", keyword);
         model.addAttribute("order", order);
         return "todos";
@@ -91,7 +97,7 @@ public class HomeController {
             return "redirect:/todos";
         }
         model.addAttribute("deleteTarget", todo);
-        return todos(keyword, order, status, settings, model);
+        return todos(keyword, order, status, 1, settings, model);
     }
 
     @PostMapping("/todos/{id}/delete")

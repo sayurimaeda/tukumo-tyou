@@ -28,6 +28,48 @@ class RequiredScreensReadOnlyTest {
 
     @Test
     @Transactional
+    void themeAndDisplaySettingsSaveIndependently() throws Exception {
+        var original = appSettingsService.load().settings();
+        for (var theme : AppSettingsService.THEMES) {
+            for (String mode : List.of("SIMPLE", "YOKAI")) {
+                for (String brightness : List.of("LIGHT", "DARK")) {
+                    mvc.perform(MockMvcRequestBuilders.post("/settings")
+                            .param("progressMode", original.progressMode()).param("displayMode", mode)
+                            .param("brightnessMode", brightness).param("themeColor", theme.value())
+                            .param("backgroundKey", original.backgroundKey() == null ? "" : original.backgroundKey())
+                            .param("companionCode", original.companionCode() == null ? "" : original.companionCode()))
+                            .andExpect(status().is3xxRedirection());
+                    var saved = appSettingsService.load().settings();
+                    org.junit.jupiter.api.Assertions.assertEquals(theme.value(), saved.themeColor());
+                    org.junit.jupiter.api.Assertions.assertEquals(mode, saved.displayMode());
+                    org.junit.jupiter.api.Assertions.assertEquals(brightness, saved.brightnessMode());
+                    org.junit.jupiter.api.Assertions.assertEquals(original.backgroundKey(), saved.backgroundKey());
+                    org.junit.jupiter.api.Assertions.assertEquals(original.workdayMask(), saved.workdayMask());
+                    mvc.perform(get("/settings")).andExpect(status().isOk())
+                            .andExpect(result -> {
+                                String html = result.getResponse().getContentAsString();
+                                for (String kind : List.of("simple", "yokai")) {
+                                    var tag = java.util.regex.Pattern.compile(
+                                            "<fieldset[^>]*class=\"[^\"]*settings-" + kind + "-background[^\"]*\"[^>]*>")
+                                            .matcher(html);
+                                    org.junit.jupiter.api.Assertions.assertTrue(tag.find());
+                                    org.junit.jupiter.api.Assertions.assertEquals(
+                                            mode.equals("SIMPLE") != kind.equals("simple"), tag.group().contains("hidden"));
+                                }
+                            })
+                            .andExpect(content().string(containsString("value=\"" + theme.value() + "\" selected")));
+                }
+            }
+        }
+        mvc.perform(MockMvcRequestBuilders.post("/settings")
+                .param("progressMode", original.progressMode()).param("displayMode", "SIMPLE")
+                .param("brightnessMode", "LIGHT").param("themeColor", "invalid")
+                .param("backgroundKey", "").param("companionCode", ""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @Transactional
     void offDayKeepsExplicitDatesAndSuppressesOnlyAutomaticRecurrence() throws Exception {
         var loaded = appSettingsService.load();
         var saved = loaded.settings();

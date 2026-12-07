@@ -14,6 +14,7 @@
             deleted_at,
             created_at,
             updated_at
+            , completed_at
         FROM todos
         WHERE deleted_at IS NULL
     </select>
@@ -29,6 +30,7 @@
             deleted_at,
             created_at,
             updated_at
+            , completed_at
         FROM todos
         WHERE deleted_at IS NULL
         <if test="keyword != null and keyword != ''">
@@ -56,6 +58,29 @@
         </choose>
     </select>
 
+    <sql id="pageConditions">
+        WHERE deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">AND task_name LIKE CONCAT('%', #{keyword}, '%')</if>
+        <choose>
+            <when test="status == 'OVERDUE'">AND due_date IS NOT NULL AND due_date &lt; #{today} AND progress_status != 'COMPLETED'</when>
+            <when test="status == 'INCOMPLETE'">AND progress_status != 'COMPLETED'</when>
+            <when test="status == 'NOT_STARTED'">AND progress_status IN ('NOT_STARTED', 'NOT_COMPLETED')</when>
+            <when test="status == 'IN_PROGRESS'">AND progress_status = 'IN_PROGRESS'</when>
+            <when test="status == 'COMPLETED'">AND progress_status = 'COMPLETED'</when>
+            <when test="status == 'NOT_COMPLETED'">AND progress_status IN ('NOT_COMPLETED', 'NOT_STARTED', 'IN_PROGRESS')</when>
+        </choose>
+    </sql>
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM todos <include refid="pageConditions"/>
+    </select>
+    <select id="searchPage" resultType="com.example.tukumo_tyou.Todo">
+        SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
+               deleted_at, created_at, updated_at, completed_at
+        FROM todos <include refid="pageConditions"/>
+        ORDER BY due_date <choose><when test="order == 'desc'">DESC</when><otherwise>ASC</otherwise></choose>, todo_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
     <select id="findById" parameterType="java.math.BigInteger" resultType="com.example.tukumo_tyou.Todo">
         SELECT
             todo_id,
@@ -67,6 +92,7 @@
             deleted_at,
             created_at,
             updated_at
+            , completed_at
         FROM todos
         WHERE todo_id = #{id}
           AND deleted_at IS NULL
@@ -89,14 +115,15 @@
         )
     </insert>
 
-    <update id="update" parameterType="com.example.tukumo_tyou.Todo">
+    <update id="update">
         UPDATE todos
-        SET task_name = #{taskName},
-            scheduled_date = #{scheduledDate},
-            due_date = #{dueDate},
-            is_daily = #{daily},
-            progress_status = #{progressStatus}
-        WHERE todo_id = #{todoId}
+        SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
+            due_date = #{todo.dueDate}, is_daily = #{todo.daily},
+            completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
+                                WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
+                                ELSE completed_at END,
+            progress_status = #{todo.progressStatus}
+        WHERE todo_id = #{todo.todoId}
           AND deleted_at IS NULL
     </update>
 
@@ -108,7 +135,7 @@
     </update>
     <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
-               progress_status, deleted_at, created_at, updated_at
+               progress_status, deleted_at, created_at, updated_at, completed_at
         FROM todos WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC
     </select>
     <update id="restore" parameterType="java.math.BigInteger">
@@ -117,12 +144,20 @@
     <delete id="permanentlyDelete" parameterType="java.math.BigInteger">
         DELETE FROM todos WHERE todo_id = #{id} AND deleted_at IS NOT NULL
     </delete>
-    <update id="updateTrash" parameterType="com.example.tukumo_tyou.Todo">
-        UPDATE todos SET task_name = #{taskName}, scheduled_date = #{scheduledDate},
-            due_date = #{dueDate}, is_daily = #{daily}, progress_status = #{progressStatus}
-        WHERE todo_id = #{todoId} AND deleted_at IS NOT NULL
+    <update id="updateTrash">
+        UPDATE todos SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
+            due_date = #{todo.dueDate}, is_daily = #{todo.daily},
+            completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
+                                WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
+                                ELSE completed_at END,
+            progress_status = #{todo.progressStatus}
+        WHERE todo_id = #{todo.todoId} AND deleted_at IS NOT NULL
     </update>
     <update id="updateProgress">
-        UPDATE todos SET progress_status = #{status} WHERE todo_id = #{id} AND deleted_at IS NULL
+        UPDATE todos SET
+            completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{status} != 'COMPLETED' THEN NULL
+                                WHEN progress_status != 'COMPLETED' AND #{status} = 'COMPLETED' THEN #{completedAt}
+                                ELSE completed_at END,
+            progress_status = #{status} WHERE todo_id = #{id} AND deleted_at IS NULL
     </update>
 </mapper>

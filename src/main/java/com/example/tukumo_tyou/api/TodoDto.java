@@ -14,7 +14,8 @@ public record TodoDto(
         Boolean daily,
         String progressStatus,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        LocalDateTime completedAt) {
 
     public static TodoDto from(Todo todo) {
         return new TodoDto(
@@ -25,6 +26,7 @@ public record TodoDto(
                 todo.getDaily(),
                 todo.getProgressStatus(),
                 todo.getCreatedAt(),
-                todo.getUpdatedAt());
+                todo.getUpdatedAt(),
+                todo.getCompletedAt());
     }
 }

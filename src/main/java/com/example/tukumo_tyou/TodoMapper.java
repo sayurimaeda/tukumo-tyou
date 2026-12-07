@@ -17,11 +17,17 @@ public interface TodoMapper {
                       @Param("from") LocalDate from,
                       @Param("to") LocalDate to);
 
+    List<Todo> searchPage(@Param("keyword") String keyword, @Param("order") String order,
+                          @Param("status") String status, @Param("today") LocalDate today,
+                          @Param("offset") int offset, @Param("limit") int limit);
+    long countPage(@Param("keyword") String keyword, @Param("status") String status,
+                   @Param("today") LocalDate today);
+
     Todo findById(BigInteger id);
 
     int insert(Todo todo);
 
-    int update(Todo todo);
+    int update(@Param("todo") Todo todo, @Param("completedAt") java.time.LocalDateTime completedAt);
 
     int moveToTrash(BigInteger id);
 
@@ -31,7 +37,8 @@ public interface TodoMapper {
 
     int permanentlyDelete(BigInteger id);
 
-    int updateTrash(Todo todo);
+    int updateTrash(@Param("todo") Todo todo, @Param("completedAt") java.time.LocalDateTime completedAt);
 
-    int updateProgress(@Param("id") BigInteger id, @Param("status") String status);
+    int updateProgress(@Param("id") BigInteger id, @Param("status") String status,
+                       @Param("completedAt") java.time.LocalDateTime completedAt);
 }

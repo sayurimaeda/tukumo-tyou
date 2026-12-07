@@ -43,6 +43,7 @@
             <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},order='desc')}">期限が遠い順</a>
         </nav>
         </section>
+        <p class="todo-result-count" th:text="|全${totalCount}件　${firstItem}〜${lastItem}件を表示|"></p>
         <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するタスクはありません。</p>
         <section class="paper-card todo-list-card" aria-label="登録済みToDo" th:if="${!#lists.isEmpty(todos)}">
         <div class="table-wrap" role="region" aria-label="ToDo一覧表" tabindex="0"
@@ -79,6 +80,9 @@
                     <td role="cell">
                         <span class="todo-card-label">状態：</span>
                         <span th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
+                        <time class="completed-date" th:if="${todo.progressStatus == 'COMPLETED' and todo.completedAt != null}"
+                              th:datetime="${todo.completedAt}"
+                              th:text="${#temporals.format(todo.completedAt, 'yyyy/MM/dd')}"></time>
                     </td>
                     <td role="cell" class="todo-actions-cell">
                         <div class="todo-actions">
@@ -91,6 +95,16 @@
         </table>
         </div>
         </section>
+        <nav class="todo-pagination" aria-label="一覧ページ" th:if="${totalPages > 1}">
+            <a class="btn sub" th:if="${currentPage > 1}" th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${currentPage - 1})}">前へ</a>
+            <span class="btn sub is-disabled" th:if="${currentPage == 1}" aria-disabled="true">前へ</span>
+            <a th:each="number : ${#numbers.sequence(1, totalPages)}" class="btn sub"
+               th:classappend="${number == currentPage ? ' is-current' : ''}"
+               th:aria-current="${number == currentPage ? 'page' : null}"
+               th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${number})}" th:text="${number}"></a>
+            <a class="btn sub" th:if="${currentPage < totalPages}" th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${currentPage + 1})}">次へ</a>
+            <span class="btn sub is-disabled" th:if="${currentPage == totalPages}" aria-disabled="true">次へ</span>
+        </nav>
     </main>
     <script>
         const deleteConfirmation = document.getElementById("delete-confirmation");

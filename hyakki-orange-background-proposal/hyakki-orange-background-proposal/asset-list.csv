@@ -1,0 +1,13 @@
+﻿素材名,相対パス,形式,サイズ（px）,容量（bytes）,用途,対応端末,配置先候補,状態
+background-hyakki-orange-parade-mobile-proposal,assets/background-hyakki-orange-parade-mobile-proposal.webp,WEBP,1080×1920,465304,実装用背景候補,スマートフォン,assets/backgrounds/,未採用・確認用
+background-hyakki-orange-parade-pc-proposal,assets/background-hyakki-orange-parade-pc-proposal.webp,WEBP,1920×1080,412902,実装用背景候補,PC,assets/backgrounds/,未採用・確認用
+after-mobile,previews/after-mobile.jpg,JPEG,1080×1920,528549,比較・表示確認用,スマートフォン,確認用（実装対象外）,未採用・確認用
+after-pc,previews/after-pc.jpg,JPEG,1920×1080,479655,比較・表示確認用,PC,確認用（実装対象外）,未採用・確認用
+before-after,previews/before-after.jpg,JPEG,1600×1140,285747,比較・表示確認用,PC・スマートフォン,確認用（実装対象外）,未採用・確認用
+before-mobile,previews/before-mobile.jpg,JPEG,1080×1920,368457,比較・表示確認用,スマートフォン,確認用（実装対象外）,未採用・確認用
+before-pc,previews/before-pc.jpg,JPEG,1920×1080,345082,比較・表示確認用,PC,確認用（実装対象外）,未採用・確認用
+light-dark-concept,previews/light-dark-concept.jpg,JPEG,1280×780,149815,比較・表示確認用,PC・スマートフォン,確認用（実装対象外）,未採用・確認用
+mobile-360-390-430-layout,previews/mobile-360-390-430-layout.jpg,JPEG,1300×900,307798,比較・表示確認用,スマートフォン,確認用（実装対象外）,未採用・確認用
+pc-1440-layout,previews/pc-1440-layout.jpg,JPEG,1440×810,303273,比較・表示確認用,PC,確認用（実装対象外）,未採用・確認用
+background-hyakki-orange-mobile-v2,reference/background-hyakki-orange-mobile-v2.webp,WEBP,1080×1920,272026,既存画像の参照コピー,スマートフォン,確認用（実装対象外）,未採用・確認用
+background-hyakki-orange-v2,reference/background-hyakki-orange-v2.webp,WEBP,1920×1080,248600,既存画像の参照コピー,PC・スマートフォン,確認用（実装対象外）,未採用・確認用

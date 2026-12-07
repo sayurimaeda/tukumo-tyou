@@ -189,6 +189,7 @@ CREATE TABLE app_settings (
     background_key VARCHAR(50) NULL,
     brightness_mode VARCHAR(10) NULL,
     companion_code VARCHAR(50) NULL,
+    workday_mask TINYINT UNSIGNED NOT NULL DEFAULT 127,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (settings_id),
     CONSTRAINT chk_app_settings_single_row CHECK (settings_id = 1),
@@ -197,7 +198,8 @@ CREATE TABLE app_settings (
     CONSTRAINT chk_app_settings_display_mode
         CHECK (display_mode IS NULL OR display_mode IN ('SIMPLE', 'YOKAI')),
     CONSTRAINT chk_app_settings_brightness_mode
-        CHECK (brightness_mode IS NULL OR brightness_mode IN ('LIGHT', 'DARK'))
+        CHECK (brightness_mode IS NULL OR brightness_mode IN ('LIGHT', 'DARK')),
+    CONSTRAINT chk_app_settings_workday_mask CHECK (workday_mask <= 127)
 );
 ```
 

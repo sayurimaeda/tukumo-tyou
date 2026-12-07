@@ -37,6 +37,7 @@ public class SettingsController {
                        @RequestParam String companionCode,
                        @RequestParam(required = false) ButtonStyle buttonStyle,
                        @RequestParam(required = false) Integer[] workdays,
+                       @RequestParam(required = false) String themeColor,
                        @ModelAttribute(value = "loadedSettings", binding = false) AppSettingsService.Loaded loaded,
                        Model model, HttpServletResponse response, RedirectAttributes redirect) {
         // Missing on older forms. The current form always sends the -1 marker.
@@ -53,7 +54,8 @@ public class SettingsController {
             }
         }
         AppSettings draft = new AppSettings(progressMode, displayMode, brightnessMode,
-                emptyToNull(backgroundKey), emptyToNull(companionCode), loaded.settings().themeColor(), mask);
+                emptyToNull(backgroundKey), emptyToNull(companionCode),
+                themeColor == null ? loaded.settings().themeColor() : emptyToNull(themeColor), mask);
         model.addAttribute("draft", draft);
         ButtonStyle selected = buttonStyle == null ? loaded.buttonStyle() : buttonStyle;
         model.addAttribute("draftButtonStyle", selected);
@@ -91,6 +93,7 @@ public class SettingsController {
     void addOptions(Model model) {
         model.addAttribute("backgrounds", AppSettingsService.BACKGROUNDS);
         model.addAttribute("buttonStyles", ButtonStyle.values());
+        model.addAttribute("themes", AppSettingsService.THEMES);
     }
 }
 
