@@ -37,7 +37,6 @@
             <section class="paper-card home-companion" aria-labelledby="companion-title">
                 <h2 id="companion-title">相棒妖怪</h2>
                 <div class="companion-display">
-                    <div id="companion-placeholder" class="companion-art" aria-hidden="true" th:hidden="${selectedCompanion != null}"></div>
                     <img id="companion-art" class="companion-art" th:hidden="${selectedCompanion == null}"
                          th:src="${selectedCompanion != null ? selectedCompanion.imageUrl : null}"
                          th:alt="${selectedCompanion != null ? selectedCompanion.label : ''}">

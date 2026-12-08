@@ -33,3 +33,17 @@ build/
 .vscode/
 .env
 .qa-chrome-profile/
+
+# Local verification and exported documents
+/tmp/
+/output/
+/hyakki-orange-readjusted-check/
+
+# Background deliveries (runtime assets live under src/main/resources)
+/hyakki-orange-background-proposal/
+/hyakki-orange-readjusted-candidate/
+/yokai-backgrounds-five-themes-review/
+/tsukumo-simple-background-assets/
+
+# Companion review GIFs; runtime playback uses individual PNG frames
+/src/main/resources/static/images/companions/characters/*/previews/*.gif

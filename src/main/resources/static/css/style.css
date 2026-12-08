@@ -137,7 +137,7 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
 .page-kicker, .section-kicker { margin: 0 0 .25rem; color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .14em; }
 .page-description { margin: -.75rem 0 0; color: var(--ink); opacity: .78; }
 .paper-card,
-.settings-form > fieldset {
+:is(.settings-form, .settings-column) > fieldset {
     position: relative;
     min-width: 0;
     padding: clamp(18px, 2.1vw, 30px);
@@ -151,7 +151,7 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
     box-shadow: 0 1px 3px #21181712;
 }
 /* Bound paper pages: the gutter and fine rule follow the selected ink. */
-body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset) {
+body[data-display="SIMPLE"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset) {
     border-radius: 2px 7px 5px 2px;
     border-inline-start: 3px double color-mix(in srgb, var(--accent) 65%, var(--rule));
     background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 1rem),
@@ -162,7 +162,7 @@ body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset) {
 }
 
 /* The sheet turns around two horizontal rollers. Only the ends project. */
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset) {
+body[data-display="YOKAI"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset) {
     --roll-edge: color-mix(in srgb, var(--ink) 30%, transparent);
     margin-inline: .35rem;
     padding: clamp(1rem, 1.8vw, 1.55rem) clamp(.9rem, 2vw, 1.65rem);
@@ -176,8 +176,8 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset) {
     border-radius: 5px 5px 12px 10px / 6px 6px 3px 4px;
     box-shadow: inset 0 1px 2px var(--roll-edge), 0 4px 6px #21151038;
 }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::before,
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after {
+body[data-display="YOKAI"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset)::before,
+body[data-display="YOKAI"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset)::after {
     content: "";
     position: absolute;
     inset-inline: -5px;
@@ -189,8 +189,8 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after {
     box-shadow: 0 1px 1px #21151055;
     pointer-events: none;
 }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::before { top: -4px; }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset)::after { bottom: -4px; }
+body[data-display="YOKAI"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset)::before { top: -4px; }
+body[data-display="YOKAI"] :is(.paper-card, :is(.settings-form, .settings-column) > fieldset)::after { bottom: -4px; }
 .container > .paper-card + .paper-card { margin-block-start: 1.15rem; }
 .container > :is(.page-description, .todo-empty, [role="status"]):not(:empty) {
     width: fit-content; max-width: 100%; margin: 0 0 1rem; padding: .22rem .65rem;
@@ -235,6 +235,8 @@ body[data-display="YOKAI"] :is(.page-header, .container > .page-title) {
 .status-pill { font-size: .75rem; }
 .card-link { display: inline-flex; gap: .5rem; align-items: center; color: var(--heading); font-weight: 750; text-underline-offset: .22em; }
 .empty-state { margin: .4rem 0 1.1rem; }
+.home-companion { align-self: start; }
+.companion-display:has(#companion-art[hidden]):not(:has(.companion-name)) { display: none; }
 .companion-display { display: grid; place-items: center; min-height: 8rem; margin: .8rem 0; border-block: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
 .companion-name { color: var(--heading); font: 700 clamp(1.8rem, 3vw, 2.4rem)/1.2 "Yu Mincho", "Hiragino Mincho ProN", serif; }
 .companion-note, .asset-note { font-size: .85rem; opacity: .76; }
@@ -519,9 +521,9 @@ body[data-brightness="DARK"] .overdue-badge img { filter: brightness(0) invert(1
 .flash, .companion-summary { padding: 12px 16px; background: var(--cell); border: 1px solid var(--rule); border-radius: 8px; }
 .companion-summary h2 { margin: 0; font-size: 1.15rem; }
 
-.settings-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.settings-form > fieldset { min-width: 0; margin: 0; padding: .55rem clamp(.65rem, 1.7vw, 1.3rem) 1rem; }
-.settings-form > fieldset > p { margin: .25rem 0 .6rem; }
+.settings-form, .settings-basics, .settings-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+:is(.settings-form, .settings-column) > fieldset { min-width: 0; margin: 0; padding: .55rem clamp(.65rem, 1.7vw, 1.3rem) 1rem; }
+:is(.settings-form, .settings-column) > fieldset > p { margin: .25rem 0 .6rem; }
 .settings-form :is(legend, h2) { color: var(--heading); font-size: 1.15rem; font-weight: 750; }
 .settings-form legend {
     background-color: var(--paper);
@@ -663,11 +665,7 @@ body {
     .home-progress { grid-area: progress; }
     .home-voice { grid-area: voice; }
     .home-notice { grid-area: notice; }
-    .settings-form { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; }
-    .settings-form > fieldset { grid-column: span 3; }
-    .settings-form > .settings-background, .settings-actions { grid-column: 1 / -1; }
-    .settings-form > .settings-companion { grid-column: span 2; }
-    .settings-form > #button-design { grid-column: span 4; }
+    .settings-basics { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     .background-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
@@ -699,7 +697,7 @@ body {
     .app-menu { flex: 0 0 100%; width: auto; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin-top: .6rem; }
     .container, body > main.container { width: 100%; max-width: 100%; min-width: 0; }
     body > main.container { grid-column: 1; justify-self: start; }
-    .paper-card, .settings-form, .settings-form > fieldset { min-width: 0; max-width: 100%; }
+    .paper-card, .settings-form, :is(.settings-form, .settings-column) > fieldset { min-width: 0; max-width: 100%; }
     .app-sidebar.has-menu-toggle:not(.is-menu-open) .app-menu { display: none; }
     .app-menu .menu-link { grid-template-columns: 2.85rem minmax(0, 1fr); min-height: 3.2rem; gap: .3rem; padding: .1rem .2rem; font-size: .88rem; }
     .app-menu .menu-icon { width: 2.75rem; }
@@ -790,9 +788,9 @@ body[data-button-style="STONE"] .app-menu [aria-current] .menu-icon--grave {
 .daily-summary a { color: var(--heading); }
 .daily-count:not([hidden]) { display: block; font-size: .8rem; font-weight: 700; }
 /* Float legends into the paper surface rather than through the scroll border. */
-.settings-form > fieldset { padding-top: 1.15rem; display: flow-root; }
-.settings-form > fieldset > legend { float: left; max-width: 100%; margin-bottom: .7rem; }
-.settings-form > fieldset > legend ~ * { clear: both; }
+:is(.settings-form, .settings-column) > fieldset { padding-top: 1.15rem; display: flow-root; }
+:is(.settings-form, .settings-column) > fieldset > legend { float: left; max-width: 100%; margin-bottom: .7rem; }
+:is(.settings-form, .settings-column) > fieldset > legend ~ * { clear: both; }
 
 body { --simple-paper: #f1e4ce; --simple-dark-paper: #332418; }
 body[data-theme="#cf7d3c"], .simple-background-preview[data-theme="#cf7d3c"] { --simple-paper: #f1e4ce; --simple-dark-paper: #332418; }
@@ -842,7 +840,6 @@ body[data-brightness="DARK"] .background-preview::after { content: ''; position:
 .companion-choice-image { display: block; width: 100%; height: 180px; object-fit: contain; object-position: center bottom; }
 .companion-choice .choice-label { display: block; overflow-wrap: anywhere; }
 @media (min-width: 768px) {
-    .settings-form > .settings-companion { grid-column: 1 / -1; }
     .companion-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .companion-choice-image { height: 220px; }
 }

@@ -17,33 +17,39 @@
             保存済みの設定を読み込めません。表示中の値は既定値です。設定を保存するにはMySQLの設定テーブルが必要です。
         </p>
         <form class="settings-form" th:action="@{/settings}" method="post">
-            <fieldset>
-                <legend>進捗管理方式</legend>
-                <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
-                <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
-            </fieldset>
-            <fieldset>
-                <legend>表示モード</legend>
-                <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
-                <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
-            </fieldset>
-            <fieldset>
-                <legend>表示の明るさ</legend>
-                <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
-                <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
-            </fieldset>
-            <fieldset class="workdays">
-                <legend>勤務曜日</legend>
-                <input type="hidden" name="workdays" value="-1">
-                <div class="workday-choices">
-                    <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
-                        <input type="checkbox" name="workdays" th:value="${day.index}" th:checked="${draft.worksOn(day.index)}">
-                        <span th:text="${label}"></span>
-                    </label>
+            <div class="settings-basics">
+                <div class="settings-column">
+                    <fieldset>
+                        <legend>進捗管理方式</legend>
+                        <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
+                        <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>表示モード</legend>
+                        <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
+                        <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>表示の明るさ</legend>
+                        <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
+                        <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
+                    </fieldset>
                 </div>
-                <p id="workday-summary" aria-live="polite"></p>
-                <fieldset><legend>祝日の勤務</legend><label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}">祝日も通常の勤務曜日に従う</label><label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}">祝日は休日にする</label></fieldset>
-            </fieldset>
+                <div class="settings-column">
+                    <fieldset class="workdays">
+                        <legend>勤務曜日</legend>
+                        <input type="hidden" name="workdays" value="-1">
+                        <div class="workday-choices">
+                            <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
+                                <input type="checkbox" name="workdays" th:value="${day.index}" th:checked="${draft.worksOn(day.index)}">
+                                <span th:text="${label}"></span>
+                            </label>
+                        </div>
+                        <p id="workday-summary" aria-live="polite"></p>
+                        <fieldset><legend>祝日の勤務</legend><label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}">祝日も通常の勤務曜日に従う</label><label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}">祝日は休日にする</label></fieldset>
+                    </fieldset>
+                </div>
+            </div>
             <fieldset class="settings-background settings-simple-background" th:hidden="${draft.displayMode != 'SIMPLE'}">
                 <legend>背景画像（シンプル）</legend>
                 <div class="background-choices simple-background-choices">

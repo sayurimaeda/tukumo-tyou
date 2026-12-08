@@ -92,11 +92,14 @@ public class TodoApiController {
         if (bindingResult.hasErrors()) {
             return badRequest(bindingResult, "/api/todos/" + id);
         }
-        if (todoService.findById(id) == null) {
+        Todo existing = todoService.findById(id);
+        if (existing == null) {
             return notFound(id);
         }
         Todo todo = request.toTodo();
         todo.setTodoId(id);
+        if (todo.getDaily() == null) todo.setDaily(existing.getDaily());
+        if (todo.getProgressStatus() == null) todo.setProgressStatus(existing.getProgressStatus());
         int updatedRows = todoService.update(todo);
         if (updatedRows == 0) {
             return notFound(id);

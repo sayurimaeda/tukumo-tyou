@@ -70,7 +70,7 @@ $env:MYSQL_ROOT_PASSWORD = "<ローカルMySQLのパスワード>"
 - テンプレートの日付指定方式：未決定。現在の一括追加では日付を設定しません。
 - 正式な音声コマンド一覧：未決定。現在は「予定」「進捗」の語句による簡易判定です。
 - 音声認識・読み上げ・ブラウザ通知：ブラウザ機能と利用許可に依存。アプリを閉じている間のプッシュ通知はありません。
-- 鴉墨の初回案内、おとも妖怪の正式採用・画像対応：未実装または未確定。設定画面のA/B/Cは仮表示です。FR-037に基づくテーマカラーは確認用の5色選択・保存を実装済みですが、5色の正式採用は未決定です。シンプル背景は同じテーマカラーを使った和紙の5配色から選択し、明暗はライト／ダークに連動します。妖怪背景は従来の5景から選択します。
+- 鴉墨の初回案内は未実装または未確定。相棒妖怪は4体の静止画選択・表示に対応し、82動作は開発確認専用です。FR-037に基づくテーマカラーは確認用の5色選択・保存を実装済みですが、5色の正式採用は未決定です。シンプル背景は同じテーマカラーを使った和紙の5配色から選択し、明暗はライト／ダークに連動します。妖怪背景は従来の5景から選択します。
 - 2段階中に状態を操作して3段階に戻した場合の状態復元：未決定。
 
 今後は未決定事項の確定、音声・通知の実機確認、初回案内、正式なキャラクター素材の反映、DB初期化手順と公開環境の整備を行います。テンプレート自動提案、高度なAI対話、アプリを閉じた状態のプッシュ通知は今回の実装対象外です。
@@ -96,4 +96,14 @@ GitHub Pagesは静的ファイルのみ公開できます。`assets/`、`src/mai
 
 - The standalone theme color control was consolidated into simple mode background selection; the existing five accent values are retained.
 - Holiday work policy is stored in `app_settings.holidays_off`. Apply `docs/migrations/add-holidays-off.sql` before deploying the updated application; the migration preserves the existing weekday-following behavior.
-- The home companion panel includes an animation inspection control for all four delivered companions. The formal three-companion choice remains unchanged. Assets are copied from the complete delivery into `src/main/resources/static/images/companions`.
+- The home companion panel includes an animation inspection control for all four delivered companions. Normal companion selection uses four manifest character IDs and base still images; all 82 motions remain development-only. Assets are copied from the complete delivery into `src/main/resources/static/images/companions`.
+
+## 相棒妖怪4体の静止画選択（2026-12-08仕様変更）
+
+- 通常の選択肢は河童（kappa）、化け狸（bake-tanuki）、古帳面の付喪神（old-ledger）、忘れ面・継ぎ布の妖怪（patchwork-mask）の4体とする。鴉墨は案内役であり選択肢に含めない。
+- 設定画面では通常静止画と名称を表示し、画像ボタンとプルダウンの選択を同期する。PCは4列、スマートフォンは折り返す。選択中は枠線とaria-pressedで示す。
+- 識別名を既存app_settings.companion_codeへ保存し、再読込・ホームの立ち絵・名称へ反映する。DB構造は変えない。
+- A/B/C等の旧値は任意の妖怪へ自動変換しない。既存設定は保持し、画像から選び直して保存するよう案内する。他の設定のみの保存で旧値を保持できる。
+- animation-manifest.jsonのstaticFallbacks.baseに対応する既存静止画を使用する。画像を新規制作・上書きしない。
+- 82動作は /?companionDebug=1 の開発確認専用。要修正25動作と未採用57動作を通常表示では再生しない。管理ファイル全88件と鴉墨は維持する。
+- ワイヤーフレームの画像1〜4は上記順のプレビュー領域を示す。実画面の名称は省略しない。初回案内の実装状態とは区別し、9画面構成とスマホの音声カード優先表示を維持する。
