@@ -25,6 +25,32 @@ class RequiredScreensReadOnlyTest {
     @Autowired TodoService todos;
     @Autowired TemplateService templates;
     @Autowired AppSettingsService appSettingsService;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    @Transactional
+    void holidayChoiceAndAllSevenWeekdaysPersistAndReloadWithoutKeepingTestChanges() throws Exception {
+        var s = appSettingsService.load().settings();
+        for (boolean off : List.of(true, false)) {
+            mvc.perform(MockMvcRequestBuilders.post("/settings")
+                    .param("progressMode", s.progressMode()).param("displayMode", s.displayMode())
+                    .param("brightnessMode", s.brightnessMode())
+                    .param("backgroundKey", s.backgroundKey() == null ? "" : s.backgroundKey())
+                    .param("companionCode", s.companionCode() == null ? "" : s.companionCode())
+                    .param("workdays", "-1", "0", "1", "2", "3", "4", "5", "6")
+                    .param("holidaysOff", Boolean.toString(off)))
+                    .andExpect(status().is3xxRedirection());
+            assertEqualsHoliday(off);
+            org.junit.jupiter.api.Assertions.assertEquals(127, appSettingsService.load().settings().workdayMask());
+            mvc.perform(get("/settings")).andExpect(status().isOk());
+        }
+    }
+
+    private void assertEqualsHoliday(boolean expected) {
+        org.junit.jupiter.api.Assertions.assertEquals(expected, appSettingsService.load().settings().holidaysOff());
+        org.junit.jupiter.api.Assertions.assertEquals(expected,
+                jdbc.queryForObject("SELECT holidays_off FROM app_settings WHERE settings_id = 1", Boolean.class));
+    }
 
     @Test
     @Transactional
@@ -145,7 +171,7 @@ class RequiredScreensReadOnlyTest {
                 "SIMPLE".equals(original.displayMode()) ? "YOKAI" : "SIMPLE",
                 "LIGHT".equals(original.brightnessMode()) ? "DARK" : "LIGHT",
                 "moon-blue".equals(original.backgroundKey()) ? "mist-purple" : "moon-blue",
-                "A".equals(original.companionCode()) ? "B" : "A", original.themeColor(), original.workdayMask());
+                "kappa".equals(original.companionCode()) ? "bake-tanuki" : "kappa", original.themeColor(), original.workdayMask());
         ButtonStyle style = loaded.canSaveButtonStyle()
                 ? (loaded.buttonStyle() == ButtonStyle.STONE ? ButtonStyle.OFUDA : ButtonStyle.STONE)
                 : loaded.buttonStyle();

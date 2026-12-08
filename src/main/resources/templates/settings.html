@@ -7,7 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/settings.js}" defer></script>
 </head>
-<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container settings-page">
         <h1 class="page-title">設定</h1>
@@ -28,17 +28,6 @@
                 <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
             </fieldset>
             <fieldset>
-                <legend>テーマカラー</legend>
-                <label for="themeColor">配色を選択</label>
-                <select id="themeColor" name="themeColor" class="form-input">
-                    <option value="">既定の配色</option>
-                    <option th:each="theme : ${themes}" th:value="${theme.value}" th:text="${theme.label}"
-                            th:selected="${theme.value == draft.themeColor}"></option>
-                    <option th:if="${draft.themeColor != null and !#lists.contains(themes.![value], draft.themeColor)}"
-                            th:value="${draft.themeColor}" selected>保存済みの配色を維持</option>
-                </select>
-            </fieldset>
-            <fieldset>
                 <legend>表示の明るさ</legend>
                 <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
                 <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
@@ -53,6 +42,7 @@
                     </label>
                 </div>
                 <p id="workday-summary" aria-live="polite"></p>
+                <fieldset><legend>祝日の勤務</legend><label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}">祝日も通常の勤務曜日に従う</label><label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}">祝日は休日にする</label></fieldset>
             </fieldset>
             <fieldset class="settings-background settings-simple-background" th:hidden="${draft.displayMode != 'SIMPLE'}">
                 <legend>背景画像（シンプル）</legend>
@@ -65,14 +55,14 @@
                     </button>
                 </div>
                 <label for="simpleBackground">背景を選択</label>
-                <select id="simpleBackground" class="form-input">
+                <select id="simpleBackground" name="themeColor" class="form-input">
                     <option value="">既定の和紙</option>
                     <option th:each="theme : ${themes}" th:value="${theme.value}" th:text="${'和紙・' + theme.label}"
                             th:selected="${theme.value == draft.themeColor}"></option>
                     <option th:if="${draft.themeColor != null and !#lists.contains(themes.![value], draft.themeColor)}"
                             th:value="${draft.themeColor}" selected>保存済みの配色を維持</option>
                 </select>
-                <p>提供素材を組み合わせた確認用の5配色です。背景の配色はテーマカラーと共通で保存されます。和紙の明暗はライト／ダークに連動します。</p>
+                <p>背景に合わせてアクセントカラーが切り替わります。ライト・ダークの明るさ設定も適用されます。</p>
             </fieldset>
             <fieldset class="settings-background settings-yokai-background" th:hidden="${draft.displayMode == 'SIMPLE'}">
                 <legend>背景画像</legend>
@@ -96,15 +86,22 @@
             </fieldset>
             <fieldset class="settings-companion">
                 <legend>相棒妖怪</legend>
+                <p th:if="${needsCompanionReselection}" class="companion-reselection" role="status">以前の相棒設定は引き継いでいます。画像から相棒を選び直して保存してください。</p>
+                <div class="background-choices companion-choices">
+                    <button type="button" class="background-choice companion-choice" th:each="companion : ${companions}"
+                            th:attr="data-companion-choice=${companion.id},aria-pressed=${companion.id == draft.companionCode}">
+                        <img th:src="@{${companion.imageUrl}}" alt="" class="companion-choice-image">
+                        <span class="choice-label" th:text="${companion.label}"></span>
+                    </button>
+                </div>
                 <label for="companionCode">相棒を選択</label>
                 <select name="companionCode" id="companionCode" class="form-input">
                     <option value="">未選択</option>
-                    <option th:each="code : ${ {'A', 'B', 'C'} }" th:value="${code}" th:text="${'妖怪' + code}"
-                            th:selected="${code == draft.companionCode}"></option>
-                    <option th:if="${loadedSettings.settings.companionCode != null and !#lists.contains({'A', 'B', 'C'}, loadedSettings.settings.companionCode)}"
-                            th:value="${loadedSettings.settings.companionCode}" th:selected="${draft.companionCode == loadedSettings.settings.companionCode}">現在の相棒設定を維持</option>
+                    <option th:each="companion : ${companions}" th:value="${companion.id}" th:text="${companion.label}"
+                            th:selected="${companion.id == draft.companionCode}"></option>
+                    <option th:if="${needsCompanionReselection}" th:value="${loadedSettings.settings.companionCode}"
+                            th:selected="${draft.companionCode == loadedSettings.settings.companionCode}">以前の設定（選び直してください）</option>
                 </select>
-                <p>妖怪A・B・Cは確認用の表示名です。</p>
             </fieldset>
             <fieldset id="button-design">
                 <legend>ボタンデザイン</legend>

@@ -25,4 +25,16 @@ class ProgressFilterTest {
         assertEquals("ALL", two.progressFilter("IN_PROGRESS"));
         assertEquals("ALL", three.progressFilter("NOT_COMPLETED"));
     }
+
+    @org.junit.jupiter.api.Test
+    void holidayWorkdayPolicyPreservesWeekdayMaskAndDefaultsToExistingBehavior() {
+        var followsWeekday = new AppSettings("THREE_STEP", "SIMPLE", "LIGHT", null, null, null, 2, false);
+        var holidayIsOff = new AppSettings("THREE_STEP", "SIMPLE", "LIGHT", null, null, null, 2, true);
+        var monday = java.time.LocalDate.of(2026, 12, 7);
+        var tuesday = monday.plusDays(1);
+        org.junit.jupiter.api.Assertions.assertTrue(followsWeekday.worksOn(monday, true));
+        org.junit.jupiter.api.Assertions.assertFalse(followsWeekday.worksOn(tuesday, true));
+        org.junit.jupiter.api.Assertions.assertFalse(holidayIsOff.worksOn(monday, true));
+        org.junit.jupiter.api.Assertions.assertTrue(holidayIsOff.worksOn(monday, false));
+    }
 }

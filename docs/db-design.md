@@ -232,3 +232,7 @@ CREATE TABLE app_settings (
 
 ### FR-058 採用差分
 既存の app_settings に workday_mask（TINYINT UNSIGNED、NOT NULL、既定127）を追加する。日・月・火・水・木・金・土の順に1、2、4、8、16、32、64を割り当て、選択曜日の合計を保存する。0は全曜日休み、127は全曜日勤務。既存DBには新バージョン起動前に docs/migrations/add-workday-mask.sql を1回適用する。todosへの更新は不要。
+
+### 祝日勤務設定の追加
+
+`app_settings.holidays_off`（BOOLEAN NOT NULL DEFAULT FALSE）を追加する。FALSEは祝日も曜日マスクに従い、TRUEは既存の祝日APIに含まれる日を休日とする。既存行はFALSEで移行し、ToDoデータは変更しない。適用するSQLは `docs/migrations/add-holidays-off.sql`。

@@ -52,7 +52,16 @@ async function sendDailyNotice(kind) {
     const todos = await response.json();
     const today = tokyoToday();
     const weekday = new Date(today + "T00:00:00Z").getUTCDay();
-    const working = (Number(sidebar.dataset.workdays) & (1 << weekday)) !== 0;
+    const weekdaysWork = (Number(sidebar.dataset.workdays) & (1 << weekday)) !== 0;
+    let holiday = false;
+    if (sidebar.dataset.holidaysOff === "true" && weekdaysWork) {
+        try {
+            const holidayResponse = await fetch(`/api/holidays?from=${today}&to=${today}`);
+            const holidays = await holidayResponse.json();
+            holiday = Object.hasOwn(holidays, today);
+        } catch { /* Keep the configured weekday behavior when the holiday service is unavailable. */ }
+    }
+    const working = weekdaysWork && !holiday;
     const explicitToday = t => t.scheduledDate === today || t.dueDate === today;
     const relevant = kind === "morning"
         ? todos.filter(t => (t.daily && working) || explicitToday(t))

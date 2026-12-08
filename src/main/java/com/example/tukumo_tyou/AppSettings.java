@@ -1,9 +1,14 @@
 package com.example.tukumo_tyou;
 
 public record AppSettings(String progressMode, String displayMode, String brightnessMode,
-                          String backgroundKey, String companionCode, String themeColor, int workdayMask) {
+                          String backgroundKey, String companionCode, String themeColor, int workdayMask, boolean holidaysOff) {
 
-    static final AppSettings DEFAULTS = new AppSettings("THREE_STEP", "SIMPLE", "LIGHT", null, null, null, 127);
+    public AppSettings(String progressMode, String displayMode, String brightnessMode,
+                       String backgroundKey, String companionCode, String themeColor, int workdayMask) {
+        this(progressMode, displayMode, brightnessMode, backgroundKey, companionCode, themeColor, workdayMask, false);
+    }
+
+    static final AppSettings DEFAULTS = new AppSettings("THREE_STEP", "SIMPLE", "LIGHT", null, null, null, 127, false);
 
     public boolean worksOn(int sundayBasedDay) {
         return (workdayMask & (1 << sundayBasedDay)) != 0;
@@ -11,6 +16,10 @@ public record AppSettings(String progressMode, String displayMode, String bright
 
     public boolean worksOn(java.time.LocalDate day) {
         return worksOn(day.getDayOfWeek().getValue() % 7);
+    }
+
+    public boolean worksOn(java.time.LocalDate day, boolean holiday) {
+        return (!holiday || !holidaysOff) && worksOn(day);
     }
 
     public String themeAccentStyle() {

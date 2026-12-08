@@ -6,7 +6,7 @@
     <title>ホーム | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container home-page">
         <header class="page-header">
@@ -36,12 +36,17 @@
 
             <section class="paper-card home-companion" aria-labelledby="companion-title">
                 <h2 id="companion-title">相棒妖怪</h2>
-                <div class="companion-display" th:if="${appSettings.companionCode != null}">
-                    <span class="companion-name" th:text="${'妖怪' + appSettings.companionCode}"></span>
-                    <span class="companion-note">相棒に設定されています</span>
+                <div class="companion-display">
+                    <div id="companion-placeholder" class="companion-art" aria-hidden="true" th:hidden="${selectedCompanion != null}"></div>
+                    <img id="companion-art" class="companion-art" th:hidden="${selectedCompanion == null}"
+                         th:src="${selectedCompanion != null ? selectedCompanion.imageUrl : null}"
+                         th:alt="${selectedCompanion != null ? selectedCompanion.label : ''}">
+                    <span class="companion-name" th:if="${selectedCompanion != null}" th:text="${selectedCompanion.label}"></span>
+                    <span class="companion-note" th:if="${selectedCompanion != null}">相棒に設定されています</span>
                 </div>
                 <p class="empty-state" th:if="${appSettings.companionCode == null}">相棒妖怪は未設定です。</p>
-                <p class="asset-note">キャラクター画像は未収録です。</p>
+                <p class="companion-reselection" th:if="${needsCompanionReselection}">相棒を選び直してください。設定画面で4体の画像から選択できます。</p>
+                <div class="companion-lab" hidden aria-label="開発確認用のおとも妖怪・動作確認"><p>開発確認用</p><label>キャラクター <select id="companion-character"><option value="kappa">河童</option><option value="bake-tanuki">化け狸</option><option value="old-ledger">古帳面の付喪神</option><option value="patchwork-mask">忘れ面・継ぎ布の妖怪</option></select></label><label>動作 <select id="companion-animation"></select></label><button type="button" id="companion-play">再生</button><button type="button" id="companion-static">静止画</button></div><script th:src="@{/js/companion.js}" defer></script>
                 <a class="card-link" th:href="@{/settings}">相棒を設定する <span aria-hidden="true">→</span></a>
             </section>
 

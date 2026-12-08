@@ -836,3 +836,21 @@ body[data-brightness="DARK"] .background-preview::after { content: ''; position:
 
 .simple-background-choice { min-width: 0; }
 .simple-background-choices .simple-background-preview { display: block; width: 100%; min-height: 0; aspect-ratio: 16 / 9; margin: 0; }
+.companion-art { display:block; width:min(100%, 260px); height:220px; object-fit:contain; object-position:center bottom; }
+.companion-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.companion-choice { min-width: 0; }
+.companion-choice-image { display: block; width: 100%; height: 180px; object-fit: contain; object-position: center bottom; }
+.companion-choice .choice-label { display: block; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+    .settings-form > .settings-companion { grid-column: 1 / -1; }
+    .companion-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .companion-choice-image { height: 220px; }
+}
+.companion-lab { display:flex; flex-wrap:wrap; gap:.5rem; align-items:end; }
+.companion-lab label { display:grid; gap:.2rem; font-size:.82rem; }
+.companion-lab select { max-width:100%; }
+body[data-display="SIMPLE"][data-theme="#cf7d3c"], body[data-display="YOKAI"][data-background="hyakki-orange"] { --accent:#cf7d3c; }
+body[data-display="SIMPLE"][data-theme="#8874a6"], body[data-display="YOKAI"][data-background="mist-purple"] { --accent:#8874a6; }
+body[data-display="SIMPLE"][data-theme="#587c9f"], body[data-display="YOKAI"][data-background="moon-blue"] { --accent:#587c9f; }
+body[data-display="SIMPLE"][data-theme="#7c8564"], body[data-display="YOKAI"][data-background="tsukumogami-green"] { --accent:#7c8564; }
+body[data-display="SIMPLE"][data-theme="#c66f83"], body[data-display="YOKAI"][data-background="yokai-village-pink"] { --accent:#c66f83; }

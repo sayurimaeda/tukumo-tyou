@@ -20,16 +20,27 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class HomeController {
 
     private final TodoService todoService;
-    public HomeController(TodoService todoService) {
+    private final com.example.tukumo_tyou.api.HolidayClient holidayClient;
+    public HomeController(TodoService todoService, com.example.tukumo_tyou.api.HolidayClient holidayClient) {
         this.todoService = todoService;
+        this.holidayClient = holidayClient;
     }
 
     @GetMapping("/")
     public String home(Model model, @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
         List<Todo> allTodos = todoService.search("", "asc");
+        boolean holiday = false;
+        if (appSettings.holidaysOff() && appSettings.worksOn(today)) {
+            try {
+                holiday = holidayClient.getHolidays(today, today).containsKey(today.toString());
+            } catch (org.springframework.web.client.RestClientException ignored) {
+                // Match calendar and notifications: retain weekday behavior if holidays are unavailable.
+            }
+        }
+        boolean working = appSettings.worksOn(today, holiday);
         List<Todo> todayTodos = allTodos.stream()
-                .filter(todo -> (Boolean.TRUE.equals(todo.getDaily()) && appSettings.worksOn(today))
+                .filter(todo -> (Boolean.TRUE.equals(todo.getDaily()) && working)
                         || today.equals(todo.getScheduledDate())
                         || today.equals(todo.getDueDate()))
                 .toList();

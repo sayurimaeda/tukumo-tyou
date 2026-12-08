@@ -6,7 +6,7 @@
     <title>カレンダー</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode},style=${appSettings.themeAccentStyle()}">
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-holidays-off=${appSettings.holidaysOff},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container calendar-page">
         <h1 class="page-title">カレンダー</h1>
@@ -75,7 +75,8 @@
                 }
                 document.querySelector("#daily-empty").hidden = daily.length > 0;
             }
-            const workingCells = [...dateCells].filter(cell => cell.dataset.working === "true");
+            const holidayDates = await holidayPromise;
+            const workingCells = [...dateCells].filter(cell => cell.dataset.working === "true" && !(document.body.dataset.holidaysOff === "true" && holidayDates.has(cell.dataset.date)));
             if (toggle && daily.length) {
                 const badges = workingCells.map(cell => {
                     const badge = document.createElement("small");
@@ -153,7 +154,7 @@
             }
         }
 
-        loadTodos().catch(() => document.querySelector("#calendar-task-error").hidden = false);
+
 
         function markWeekendDays() {
             const weekdayFormatter = new Intl.DateTimeFormat("en-US", {
@@ -192,9 +193,10 @@
                     throw new Error("Holiday request failed");
                 }
                 const holidays = await res.json();
+                const dates = new Set(Object.keys(holidays));
                 if (unavailable) {
                     showHolidayUnavailable();
-                    return;
+                    return dates;
                 }
 
                 const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
@@ -209,13 +211,16 @@
                         dateCell.appendChild(label);
                     }
                 }
+                return dates;
             } catch (error) {
                 showHolidayUnavailable();
+                return new Set();
             }
         }
 
         markWeekendDays();
-        loadHolidays();
+        const holidayPromise = loadHolidays();
+        loadTodos().catch(() => document.querySelector("#calendar-task-error").hidden = false);
     </script>
 </body>
 </html>

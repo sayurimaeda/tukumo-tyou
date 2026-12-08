@@ -1,7 +1,6 @@
 package com.example.tukumo_tyou;
 
 import java.util.List;
-import java.util.Set;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +22,6 @@ public class AppSettingsService {
             new Background("moon-blue", "月・ブルー"),
             new Background("tsukumogami-green", "付喪神・グリーン"),
             new Background("yokai-village-pink", "妖怪の村・ピンク"));
-    private static final Set<String> COMPANIONS = Set.of("A", "B", "C");
 
     private final AppSettingsMapper mapper;
 
@@ -45,7 +43,7 @@ public class AppSettingsService {
                     "YOKAI".equals(stored.displayMode()) ? "YOKAI" : "SIMPLE",
                     "DARK".equals(stored.brightnessMode()) ? "DARK" : "LIGHT",
                     validBackground(stored.backgroundKey()) ? stored.backgroundKey() : null,
-                    stored.companionCode(), stored.themeColor(), stored.workdayMask()), true, buttonStyle, canSaveButtonStyle);
+                    stored.companionCode(), stored.themeColor(), stored.workdayMask(), stored.holidaysOff()), true, buttonStyle, canSaveButtonStyle);
         } catch (DataAccessException e) {
             return new Loaded(AppSettings.DEFAULTS, false, ButtonStyle.HITODAMA, false);
         }
@@ -59,7 +57,7 @@ public class AppSettingsService {
                     || candidate.themeColor().equals(current.themeColor()))
                 && (candidate.backgroundKey() == null || validBackground(candidate.backgroundKey()))
                 && (candidate.companionCode() == null
-                    || COMPANIONS.contains(candidate.companionCode())
+                    || Companion.find(candidate.companionCode()) != null
                     || candidate.companionCode().equals(current.companionCode()));
     }
 

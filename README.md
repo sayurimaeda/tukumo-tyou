@@ -91,3 +91,9 @@ GitHubに登録するソースは、README、`pom.xml`・Maven Wrapper、`src/`�
 GitHub Pagesは静的ファイルのみ公開できます。`assets/`、`src/main/resources/static/`のCSS・JavaScript・画像、静的な資料は公開候補です。Thymeleafテンプレート、Spring BootのController/API、MySQL連携を含むアプリ本体はGitHub Pagesだけでは動作せず、Java/MySQLを動かす別サーバーが必要です。現リポジトリにはPages用の静的アプリ入口・公開ワークフロー・バックエンド公開設定はありません。
 
 仮提出前に不足しているもの：採用済みDBスキーマと新規DB初期化手順、テスト仕様書の全項目の実施記録、実機音声の確認、GitHub Pages向け静的入口と公開設定、バックエンドの公開先、提出用URL・画面記録の整理。
+
+## Recent UI additions
+
+- The standalone theme color control was consolidated into simple mode background selection; the existing five accent values are retained.
+- Holiday work policy is stored in `app_settings.holidays_off`. Apply `docs/migrations/add-holidays-off.sql` before deploying the updated application; the migration preserves the existing weekday-following behavior.
+- The home companion panel includes an animation inspection control for all four delivered companions. The formal three-companion choice remains unchanged. Assets are copied from the complete delivery into `src/main/resources/static/images/companions`.
