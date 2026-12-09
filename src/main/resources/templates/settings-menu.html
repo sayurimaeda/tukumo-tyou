@@ -1,29 +1,34 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <body>
-<aside th:fragment="menu" class="app-sidebar" th:attr="data-workdays=${appSettings.workdayMask},data-holidays-off=${appSettings.holidaysOff}">
+<aside th:fragment="menu" class="app-sidebar" th:attr="data-workdays=${appSettings.workdayMask},data-holidays-off=${appSettings.holidaysOff},data-two-step=${appSettings.twoStep}">
     <div class="app-sidebar-header">
         <a class="app-brand" th:href="@{/}">つくも帖</a>
         <button class="menu-toggle btn sub" type="button" aria-controls="app-navigation"
                 aria-expanded="false" hidden>メニュー</button>
     </div>
     <nav id="app-navigation" class="app-menu" aria-label="メインメニュー">
-    <a th:replace="~{:: menuLink('/', 'ホーム', 'home', false)}"></a>
-    <a th:replace="~{:: menuLink('/todos', 'ToDo一覧', 'todo', false)}"></a>
-    <a th:replace="~{:: menuLink('/calendar', 'カレンダー', 'calendar', false)}"></a>
-    <a th:replace="~{:: menuLink('/progress', '進捗確認', 'progress', false)}"></a>
-    <a th:replace="~{:: menuLink('/templates', 'テンプレート', 'template', false)}"></a>
-    <a th:replace="~{:: menuLink('/trash', 'ゴミ箱', 'trash', true)}"></a>
-    <a th:replace="~{:: menuLink('/settings', '設定', 'settings', false)}"></a>
+    <a th:replace="~{:: menuLink('/', 'おつとめ処', 'home', false)}"></a>
+    <a th:replace="~{:: menuLink('/todos', 'お務め帖', 'todo', false)}"></a>
+    <a th:replace="~{:: menuLink('/calendar', '暦', 'calendar', false)}"></a>
+    <a th:replace="~{:: menuLink('/progress', '進捗帖', 'progress', false)}"></a>
+    <a th:replace="~{:: menuLink('/templates', '雛形帖', 'template', false)}"></a>
+    <a th:replace="~{:: menuLink('/trash', '忘れ処', 'trash', true)}"></a>
+    <a th:replace="~{:: menuLink('/settings', 'しつらえ', 'settings', false)}"></a>
     </nav>
-    <section class="paper-card" aria-label="通知" style="margin-top:.75rem;padding:.65rem">
-        <button class="btn sub" id="notification-enable" type="button">朝夕通知を有効にする</button>
-        <p id="notification-message" role="status" aria-live="polite"></p>
-        <button class="btn sub" id="notification-read" type="button" hidden>通知内容を読み上げる</button>
-        <button class="btn sub" id="notification-read-stop" type="button" hidden>読み上げを停止</button>
+    <p th:if="${portfolioReadOnly == true}" role="note">閲覧用の見本です。変更は保存されません。</p>
+    <section class="paper-card sidebar-notice" aria-label="お触れ" th:if="${requestPage != '/'}" data-latest-notice hidden>
+        <th:block th:replace="~{:: latestNotice}"></th:block>
     </section>
+    <script th:src="@{/js/speech.js}" defer></script>
     <script th:src="@{/js/layout.js}" defer></script>
+    <script th:src="@{/js/notices.js}" defer></script>
 </aside>
+<th:block th:fragment="latestNotice">
+    <p id="notification-message" role="status" aria-live="polite"></p>
+    <button class="btn sub" id="notification-read" type="button" hidden>お触れを読み上げる</button>
+    <button class="btn sub" id="notification-read-stop" type="button" hidden>読み上げを停止</button>
+</th:block>
 <a th:fragment="menuLink(path, label, icon, grave)" class="menu-link" th:href="@{${path}}"
    th:attr="aria-current=${menuPage == path ? (requestPage == path ? 'page' : 'location') : null}">
     <span th:replace="~{:: menuIcon(${icon}, ${grave})}"></span>

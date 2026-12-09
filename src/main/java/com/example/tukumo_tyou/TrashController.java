@@ -17,13 +17,13 @@ public class TrashController {
 
     @GetMapping("/trash/{id}") public String detail(@PathVariable BigInteger id, Model model, RedirectAttributes redirect) {
         Todo todo = todos.findTrash().stream().filter(t -> id.equals(t.getTodoId())).findFirst().orElse(null);
-        if (todo == null) { redirect.addFlashAttribute("message", "ゴミ箱内に見つかりません。"); return "redirect:/trash"; }
+        if (todo == null) { redirect.addFlashAttribute("message", "忘れ処に見つかりません。"); return "redirect:/trash"; }
         model.addAttribute("todo", todo); return "trash-detail";
     }
 
     @GetMapping("/trash/{id}/edit") public String edit(@PathVariable BigInteger id, Model model, RedirectAttributes redirect) {
         Todo todo = todos.findTrash().stream().filter(t -> id.equals(t.getTodoId())).findFirst().orElse(null);
-        if (todo == null) { redirect.addFlashAttribute("message", "ゴミ箱内に見つかりません。"); return "redirect:/trash"; }
+        if (todo == null) { redirect.addFlashAttribute("message", "忘れ処に見つかりません。"); return "redirect:/trash"; }
         model.addAttribute("todo", todo); model.addAttribute("confirming", false); return "trash-edit";
     }
 
@@ -31,12 +31,12 @@ public class TrashController {
         todo.setTodoId(id); model.addAttribute("todo", todo); model.addAttribute("confirming", true); return "trash-edit";
     }
     @PostMapping("/trash/{id}/save") public String save(@PathVariable BigInteger id, Todo todo, RedirectAttributes redirect) {
-        todo.setTodoId(id); redirect.addFlashAttribute("message", todos.updateTrash(todo) > 0 ? "ゴミ箱内の内容を保存しました。" : "保存できませんでした。"); return "redirect:/trash";
+        todo.setTodoId(id); redirect.addFlashAttribute("message", todos.updateTrash(todo) > 0 ? "忘れ処の内容を保存しました。" : "保存できませんでした。"); return "redirect:/trash";
     }
     @PostMapping("/trash/{id}/restore") public String restore(@PathVariable BigInteger id, RedirectAttributes redirect) {
-        redirect.addFlashAttribute("message", todos.restore(id) > 0 ? "ToDoを復元しました。" : "復元できませんでした。"); return "redirect:/trash";
+        redirect.addFlashAttribute("message", todos.restore(id) > 0 ? "お務めを復元しました。" : "復元できませんでした。"); return "redirect:/trash";
     }
     @PostMapping("/trash/{id}/delete") public String delete(@PathVariable BigInteger id, RedirectAttributes redirect) {
-        redirect.addFlashAttribute("message", todos.permanentlyDelete(id) > 0 ? "完全削除しました。" : "削除できませんでした。"); return "redirect:/trash";
+        redirect.addFlashAttribute("message", todos.permanentlyDelete(id) > 0 ? "完全削除しました。" : "完全削除できませんでした。"); return "redirect:/trash";
     }
 }

@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ToDo登録</title>
+    <title>書き入れ</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container task-form-page">
-        <h1 class="page-title">ToDo登録</h1>
+        <h1 class="page-title">書き入れ</h1>
         <section class="paper-card task-form-card">
 
         <form th:if="${!confirming}" th:action="@{/todos/confirm}" th:object="${todo}" method="post">
             <div class="form-row">
-                <label class="form-label" for="taskName">タスク名</label>
+                <label class="form-label" for="taskName">お務め名</label>
                 <input class="form-input" id="taskName" type="text" th:field="*{taskName}">
                 <p class="error" th:if="${#fields.hasErrors('taskName')}" th:errors="*{taskName}"></p>
             </div>
@@ -30,12 +30,12 @@
                 </select>
             </div>
             <p><button class="btn" type="submit">確認する</button></p>
-            <p><a class="btn sub" href="/todos">一覧へ</a></p>
+            <p><a class="btn sub" href="/todos">お務め帖へ</a></p>
         </form>
 
         <div th:if="${confirming}">
             <p>入力内容を確認してください。</p>
-            <p class="confirm-value">タスク名：<span th:text="${#strings.isEmpty(todo.taskName) ? '（入力なし）' : todo.taskName}"></span></p>
+            <p class="confirm-value">お務め名：<span th:text="${#strings.isEmpty(todo.taskName) ? '（入力なし）' : todo.taskName}"></span></p>
             <p class="confirm-value">期限：<span th:text="${todo.dueDate == null ? '（入力なし）' : #temporals.format(todo.dueDate, 'yyyy年MM月dd日')}"></span></p>
             <p class="confirm-value">頻度：<span th:text="${todo.daily ? '毎日' : '毎日ではない'}"></span></p>
             <p class="confirm-value">進捗状態：<span th:text="${appSettings.progressLabel(appSettings.initialProgress())}"></span></p>

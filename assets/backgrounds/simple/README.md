@@ -1,5 +1,19 @@
 # つくも帖｜シンプルモード背景素材
 
+## アプリで使用する着物の地紋
+
+Work納品の背景タイル10点を `src/main/resources/static/images/backgrounds/simple/kimono/` に配置しています。各テーマにライト用とダーク用の1024×1024 WebPがあり、PCとスマートフォンで共用します。画面背景と設定画面のプレビューは、同じテーマ・明るさの素材を参照します。
+
+| 表示名 | ファイル名の接頭辞 |
+| --- | --- |
+| 柿色（花唐草） | `kakiiro-floral-arabesque` |
+| 藤鼠（菱文様） | `fujinezumi-diamond` |
+| 藍鼠（青海波） | `ainezumi-seigaiha` |
+| 利休鼠（流水文様） | `rikyu-grey-flowing-water` |
+| 灰桜（七宝） | `haizakura-shippo` |
+
+接尾辞は `-light.webp` または `-dark.webp` です。以下の和紙素材の説明は旧版の資料です。
+
 シンプルモード専用の和紙背景素材一式です。妖怪モード用背景やアプリのソースコードは含まず、変更していません。
 
 ## フォルダ構成

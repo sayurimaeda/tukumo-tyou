@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>カレンダー</title>
+    <title>暦</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-holidays-off=${appSettings.holidaysOff},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container calendar-page">
-        <h1 class="page-title">カレンダー</h1>
+        <h1 class="page-title">暦</h1>
 
         <section class="paper-card calendar-card">
-        <div class="calendar" th:attr="aria-label=${weekly ? '週間カレンダー' : '月間カレンダー'},data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
+        <div class="calendar" th:attr="aria-label=${weekly ? '週間の暦' : '月間の暦'},data-view=${weekly ? 'week' : 'month'},data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
             <nav class="calendar-navigation" aria-label="月の移動">
                 <div class="calendar-navigation-month">
                     <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${previousDate})}">前の週</a>
@@ -22,20 +22,20 @@
                     <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
                 </div>
                 <div class="calendar-navigation-actions">
-                    <a class="btn sub" href="/todos">表で見る</a>
+                    <a class="btn sub" href="/todos">お務め帖で見る</a>
                     <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(year=${displayYear},month=${displayMonth})}">月表示</a>
                     <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(view='week',date=${#temporals.format(tokyoToday,'yyyy-MM-dd')})}">週表示</a>
-                    <a class="btn" href="/todos/new">新規登録</a>
+                    <a class="btn" href="/todos/new">書き入れ</a>
                 </div>
             </nav>
 
-            <section class="daily-summary" th:unless="${weekly}">
-                <h2>毎日のタスク（勤務日のみ）</h2>
+            <section class="daily-summary">
+                <h2>毎日のお務め（勤務日のみ）</h2>
                 <ul id="daily-list"></ul>
-                <p id="daily-empty" hidden>毎日のタスクはありません。</p>
-                <label><input id="daily-in-grid" type="checkbox"> 毎日のタスクをカレンダー内にも表示する</label>
+                <p id="daily-empty" hidden>毎日のお務めはありません。</p>
+                <label><input id="daily-in-grid" type="checkbox"> 毎日のお務めを暦にも表示する</label>
             </section>
-            <p id="calendar-task-error" role="status" hidden>タスクを取得できませんでした。</p>
+            <p id="calendar-task-error" role="status" hidden>お務めを取得できませんでした。</p>
             <div class="calendar-grid" role="grid">
                 <div class="calendar-weekday" role="columnheader" th:each="weekday : ${weekdays}" th:text="${weekday}">日</div>
                 <div class="calendar-cell"
@@ -52,6 +52,7 @@
     <script>
         async function loadTodos() {
             const calendar = document.querySelector(".calendar");
+            const weekly = calendar.dataset.view === "week";
             const from = calendar.dataset.from;
             const to = calendar.dataset.to;
             const query = new URLSearchParams({ from: from, to: to });
@@ -64,20 +65,19 @@
             const daily = todos.filter(todo => todo.daily);
             const list = document.querySelector("#daily-list");
             const toggle = document.querySelector("#daily-in-grid");
-            if (list) {
-                for (const todo of daily) {
-                    const item = document.createElement("li");
-                    const link = document.createElement("a");
-                    link.href = "/todos/" + todo.todoId + "/edit";
-                    link.textContent = todo.taskName;
-                    item.append(link);
-                    list.append(item);
-                }
-                document.querySelector("#daily-empty").hidden = daily.length > 0;
+            for (const todo of daily) {
+                const item = document.createElement("li");
+                const link = document.createElement("a");
+                link.href = "/todos/" + todo.todoId + "/edit";
+                link.textContent = todo.taskName;
+                item.append(link);
+                list.append(item);
             }
+            document.querySelector("#daily-empty").hidden = daily.length > 0;
             const holidayDates = await holidayPromise;
             const workingCells = [...dateCells].filter(cell => cell.dataset.working === "true" && !(document.body.dataset.holidaysOff === "true" && holidayDates.has(cell.dataset.date)));
-            if (toggle && daily.length) {
+            const workingDates = new Set(workingCells.map(cell => cell.dataset.date));
+            if (!weekly && daily.length) {
                 const badges = workingCells.map(cell => {
                     const badge = document.createElement("small");
                     badge.className = "daily-count";
@@ -92,7 +92,6 @@
             }
             for (const todo of todos) {
                 const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean));
-                if (!list && todo.daily) for (const cell of workingCells) dates.add(cell.dataset.date);
                 for (const date of dates) {
                     if (date < from || date > to) continue;
                     if (!todosByDate.has(date)) todosByDate.set(date, []);
@@ -112,45 +111,51 @@
             const today = `${todayValues.year}-${todayValues.month}-${todayValues.day}`;
 
             for (const dateCell of dateCells) {
-                const dayTodos = todosByDate.get(dateCell.dataset.date) || [];
-                const taskElements = [];
-                for (const [index, todo] of dayTodos.entries()) {
+                const date = dateCell.dataset.date;
+                const datedTodos = todosByDate.get(date) || [];
+                const showRecurring = weekly && workingDates.has(date);
+                const datedIds = new Set(datedTodos.map(todo => todo.todoId));
+                const recurringOnly = showRecurring ? daily.filter(todo => !datedIds.has(todo.todoId)) : [];
+                const taskElements = [...datedTodos, ...recurringOnly].map(todo => {
                     const taskName = document.createElement("a");
                     taskName.classList.add("calendar-todo");
                     taskName.href = `/todos/${todo.todoId}/edit`;
-                    if (todo.dueDate < today && todo.progressStatus !== "COMPLETED") {
+                    if (todo.dueDate && todo.dueDate < today && todo.progressStatus !== "COMPLETED") {
                         taskName.classList.add("is-overdue");
                     }
-                    if (index >= 3) {
-                        taskName.hidden = true;
-                    }
-                    const date = dateCell.dataset.date;
                     const labels = [];
-                    if (!list && todo.daily && dateCell.dataset.working === "true") labels.push("毎日");
                     if (todo.scheduledDate === date) labels.push("予定");
                     if (todo.dueDate === date) labels.push("期限");
-                    taskName.textContent = labels.join("・") + "：" + todo.taskName;
                     dateCell.appendChild(taskName);
-                    taskElements.push(taskName);
-                }
+                    return { todo, taskName, labels };
+                });
+                if (!taskElements.length) continue;
 
-                const remainingCount = dayTodos.length - 3;
-                if (remainingCount > 0) {
-                    const toggleButton = document.createElement("button");
-                    toggleButton.type = "button";
-                    toggleButton.classList.add("calendar-more-button");
-                    toggleButton.setAttribute("aria-expanded", "false");
-                    toggleButton.textContent = `ほか ${remainingCount}件`;
-                    toggleButton.addEventListener("click", () => {
-                        const isExpanded = toggleButton.getAttribute("aria-expanded") === "true";
-                        for (const taskName of taskElements.slice(3)) {
-                            taskName.hidden = isExpanded;
-                        }
-                        toggleButton.setAttribute("aria-expanded", String(!isExpanded));
-                        toggleButton.textContent = isExpanded ? `ほか ${remainingCount}件` : "閉じる";
-                    });
-                    dateCell.appendChild(toggleButton);
+                const toggleButton = document.createElement("button");
+                toggleButton.type = "button";
+                toggleButton.classList.add("calendar-more-button");
+                dateCell.appendChild(toggleButton);
+                let expanded = false;
+                function updateTasks() {
+                    const includeDaily = showRecurring && toggle.checked;
+                    const visibleCount = includeDaily ? taskElements.length : datedTodos.length;
+                    const remainingCount = visibleCount - 3;
+                    for (const [index, { todo, taskName, labels }] of taskElements.entries()) {
+                        const visibleLabels = includeDaily && todo.daily ? ["毎日", ...labels] : labels;
+                        taskName.textContent = visibleLabels.join("・") + "：" + todo.taskName;
+                        taskName.hidden = index >= visibleCount || (!expanded && index >= 3);
+                    }
+                    toggleButton.hidden = remainingCount <= 0;
+                    if (toggleButton.hidden) expanded = false;
+                    toggleButton.setAttribute("aria-expanded", String(expanded));
+                    toggleButton.textContent = expanded ? "閉じる" : `ほか ${remainingCount}件`;
                 }
+                toggleButton.addEventListener("click", () => {
+                    expanded = !expanded;
+                    updateTasks();
+                });
+                if (showRecurring && daily.length) toggle.addEventListener("change", updateTasks);
+                updateTasks();
             }
         }
 

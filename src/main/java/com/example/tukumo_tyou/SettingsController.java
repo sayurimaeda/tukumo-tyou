@@ -105,6 +105,7 @@ public class SettingsController {
         model.addAttribute("buttonStyles", ButtonStyle.values());
         model.addAttribute("themes", AppSettingsService.THEMES);
         model.addAttribute("companions", Companion.OPTIONS);
+        model.addAttribute("sealedCompanionImageUrl", AppSettingsService.SEALED_COMPANION_IMAGE_URL);
     }
 }
 
@@ -124,7 +125,11 @@ class PageSettings {
         model.addAttribute("appSettings", loaded.settings());
         Companion companion = Companion.find(loaded.settings().companionCode());
         model.addAttribute("selectedCompanion", companion);
-        model.addAttribute("needsCompanionReselection", loaded.settings().companionCode() != null && companion == null);
+        String companionCode = loaded.settings().companionCode();
+        boolean companionSealed = AppSettingsService.SEALED_COMPANION_CODE.equals(companionCode);
+        model.addAttribute("companionSealed", companionSealed);
+        model.addAttribute("sealedCompanionImageUrl", AppSettingsService.SEALED_COMPANION_IMAGE_URL);
+        model.addAttribute("needsCompanionReselection", companionCode != null && !companionSealed && companion == null);
         String path = request.getRequestURI().substring(request.getContextPath().length());
         String menuPage = path.startsWith("/todos") ? "/todos"
                 : path.startsWith("/templates") ? "/templates"

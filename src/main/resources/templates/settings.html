@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>設定 | つくも帖</title>
+    <title>しつらえ | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/settings.js}" defer></script>
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container settings-page">
-        <h1 class="page-title">設定</h1>
+        <h1 class="page-title">しつらえ</h1>
         <p class="flash" role="status" th:if="${settingsMessage}" th:text="${settingsMessage}"></p>
         <p class="flash error" role="alert" th:if="${settingsError}" th:text="${settingsError}"></p>
         <p th:if="${!loadedSettings.available}">
@@ -18,26 +18,27 @@
         </p>
         <form class="settings-form" th:action="@{/settings}" method="post">
             <div class="settings-basics">
-                <div class="settings-column">
-                    <fieldset>
-                        <legend>進捗管理方式</legend>
-                        <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
-                        <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
-                    </fieldset>
-                    <fieldset>
-                        <legend>表示モード</legend>
-                        <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
-                        <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
-                    </fieldset>
-                    <fieldset>
-                        <legend>表示の明るさ</legend>
-                        <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
-                        <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
-                    </fieldset>
-                </div>
-                <div class="settings-column">
-                    <fieldset class="workdays">
-                        <legend>勤務曜日</legend>
+                <fieldset class="settings-basic-card">
+                    <legend>進捗管理方式</legend>
+                    <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
+                    <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
+                </fieldset>
+                <fieldset class="settings-basic-card">
+                    <legend>表示モード</legend>
+                    <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
+                    <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
+                </fieldset>
+                <fieldset class="settings-basic-card">
+                    <legend>表示の明るさ</legend>
+                    <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
+                    <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
+                </fieldset>
+            </div>
+            <fieldset class="settings-workdays">
+                <legend>勤務曜日・祝日設定</legend>
+                <div class="workdays-layout">
+                    <section class="workdays-week" aria-labelledby="workdays-week-title">
+                        <h2 id="workdays-week-title">勤務曜日</h2>
                         <input type="hidden" name="workdays" value="-1">
                         <div class="workday-choices">
                             <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
@@ -46,32 +47,30 @@
                             </label>
                         </div>
                         <p id="workday-summary" aria-live="polite"></p>
-                        <fieldset><legend>祝日の勤務</legend><label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}">祝日も通常の勤務曜日に従う</label><label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}">祝日は休日にする</label></fieldset>
+                    </section>
+                    <fieldset class="workdays-holidays">
+                        <legend>祝日の勤務</legend>
+                        <label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}"> 祝日も通常の勤務曜日に従う</label>
+                        <label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}"> 祝日は休日にする</label>
                     </fieldset>
                 </div>
-            </div>
+            </fieldset>
             <fieldset class="settings-background settings-simple-background" th:hidden="${draft.displayMode != 'SIMPLE'}">
                 <legend>背景画像（シンプル）</legend>
+                <input type="hidden" id="simpleBackground" name="themeColor" th:value="${draft.themeColor}">
                 <div class="background-choices simple-background-choices">
                     <button class="background-choice" type="button" th:each="theme : ${themes}"
                             th:attr="data-simple-background-choice=${theme.value},aria-pressed=${theme.value == draft.themeColor}">
                         <span class="simple-background-preview" th:attr="data-theme=${theme.value}"
                               th:style="${'--accent: ' + theme.value}"></span>
-                        <span th:text="${'和紙・' + theme.label}"></span>
+                        <span th:text="${theme.label}"></span>
                     </button>
                 </div>
-                <label for="simpleBackground">背景を選択</label>
-                <select id="simpleBackground" name="themeColor" class="form-input">
-                    <option value="">既定の和紙</option>
-                    <option th:each="theme : ${themes}" th:value="${theme.value}" th:text="${'和紙・' + theme.label}"
-                            th:selected="${theme.value == draft.themeColor}"></option>
-                    <option th:if="${draft.themeColor != null and !#lists.contains(themes.![value], draft.themeColor)}"
-                            th:value="${draft.themeColor}" selected>保存済みの配色を維持</option>
-                </select>
                 <p>背景に合わせてアクセントカラーが切り替わります。ライト・ダークの明るさ設定も適用されます。</p>
             </fieldset>
             <fieldset class="settings-background settings-yokai-background" th:hidden="${draft.displayMode == 'SIMPLE'}">
                 <legend>背景画像</legend>
+                <input type="hidden" id="backgroundKey" name="backgroundKey" th:value="${draft.backgroundKey}">
                 <div class="background-choices">
                     <button class="background-choice" type="button" th:each="background : ${backgrounds}"
                             th:attr="data-background-choice=${background.key},aria-pressed=${background.key == draft.backgroundKey}">
@@ -79,35 +78,23 @@
                         <span th:text="${background.label}"></span>
                     </button>
                 </div>
-                <div class="background-controls">
-                    <div>
-                        <label for="backgroundKey">背景を選択</label>
-                        <select id="backgroundKey" name="backgroundKey" class="form-input">
-                            <option value="">背景画像なし</option>
-                            <option th:each="background : ${backgrounds}" th:value="${background.key}"
-                                    th:text="${background.label}" th:selected="${background.key == draft.backgroundKey}"></option>
-                        </select>
-                    </div>
-                </div>
             </fieldset>
             <fieldset class="settings-companion">
                 <legend>相棒妖怪</legend>
                 <p th:if="${needsCompanionReselection}" class="companion-reselection" role="status">以前の相棒設定は引き継いでいます。画像から相棒を選び直して保存してください。</p>
+                <input type="hidden" id="companionCode" name="companionCode" th:value="${draft.companionCode}">
                 <div class="background-choices companion-choices">
+                    <button type="button" class="background-choice companion-choice companion-sealed-choice"
+                            data-companion-choice="sealed" th:attr="aria-pressed=${companionSealed}">
+                        <img th:src="${sealedCompanionImageUrl}" alt="" class="companion-choice-image companion-sealed-image">
+                        <span class="choice-label">封印（相棒なし）</span>
+                    </button>
                     <button type="button" class="background-choice companion-choice" th:each="companion : ${companions}"
                             th:attr="data-companion-choice=${companion.id},aria-pressed=${companion.id == draft.companionCode}">
                         <img th:src="@{${companion.imageUrl}}" alt="" class="companion-choice-image">
                         <span class="choice-label" th:text="${companion.label}"></span>
                     </button>
                 </div>
-                <label for="companionCode">相棒を選択</label>
-                <select name="companionCode" id="companionCode" class="form-input">
-                    <option value="">未選択</option>
-                    <option th:each="companion : ${companions}" th:value="${companion.id}" th:text="${companion.label}"
-                            th:selected="${companion.id == draft.companionCode}"></option>
-                    <option th:if="${needsCompanionReselection}" th:value="${loadedSettings.settings.companionCode}"
-                            th:selected="${draft.companionCode == loadedSettings.settings.companionCode}">以前の設定（選び直してください）</option>
-                </select>
             </fieldset>
             <fieldset id="button-design">
                 <legend>ボタンデザイン</legend>
@@ -135,16 +122,40 @@
                     <div class="button-preview-row" aria-hidden="true">
                         <span class="menu-link">
                             <span th:replace="~{settings-menu :: menuIcon('todo', false)}"></span>
-                            <span class="menu-label">ToDo一覧</span>
+                            <span class="menu-label">お務め帖</span>
                         </span>
                         <span class="menu-link">
                             <span th:replace="~{settings-menu :: menuIcon('settings', false)}"></span>
-                            <span class="menu-label">設定</span>
+                            <span class="menu-label">しつらえ</span>
                         </span>
-                        <span class="btn">新規登録</span>
-                        <span class="btn sub">編集</span>
-                        <span class="btn danger">削除</span>
+                        <span class="btn">書き入れ</span>
+                        <span class="btn sub">書き直し</span>
+                        <span class="btn danger">忘れ処へ</span>
                     </div>
+                </div>
+            </fieldset>
+            <fieldset id="notice-settings" th:attr="data-settings-saved=${settingsMessage != null}">
+                <legend>お触れのしつらえ</legend>
+                <div class="notice-settings-options">
+                    <section aria-labelledby="morning-notice-title">
+                        <h2 id="morning-notice-title">朝のお触れ</h2>
+                        <label><input id="morning-notice-enabled" type="checkbox" checked> 通知を受ける</label>
+                        <label>通知時刻 <input class="form-input notice-time" id="morning-notice-time" type="time" value="07:00" required></label>
+                        <p>本日のお務めをお知らせします。</p>
+                    </section>
+                    <section aria-labelledby="evening-notice-title">
+                        <h2 id="evening-notice-title">夕のお触れ</h2>
+                        <label><input id="evening-notice-enabled" type="checkbox" checked> 通知を受ける</label>
+                        <label>通知時刻 <input class="form-input notice-time" id="evening-notice-time" type="time" value="16:30" required></label>
+                        <p>お務めの進捗や未完了・期限超過のお務めをお知らせします。</p>
+                    </section>
+                </div>
+                <div class="notice-permissions">
+                    <h2>ブラウザーの通知許可</h2>
+                    <p id="notice-permission-state" role="status"></p>
+                    <button class="btn sub notice-permission-button" id="notification-enable" type="button"><span aria-hidden="true">🔊︎</span> お触れの受け取りを許可する</button>
+                    <p>通知時刻は日本時間です。お触れはアプリを開いている間に届き、このブラウザーに設定を保存します。</p>
+                    <p id="notice-settings-message" role="status" hidden></p>
                 </div>
             </fieldset>
             <div class="settings-actions">

@@ -38,7 +38,7 @@ public class ProgressController {
     @PostMapping("/progress/status")
     public String status(@RequestParam BigInteger id, @RequestParam String status, @RequestParam(required = false) String filter, AppSettings appSettings, RedirectAttributes redirect) {
         if (!appSettings.acceptsProgress(status)) redirect.addFlashAttribute("message", "現在の進捗方式で選べない状態です。");
-        else if (todos.updateProgress(id, status) == 0) redirect.addFlashAttribute("message", "タスクを更新できませんでした。");
+        else if (todos.updateProgress(id, status) == 0) redirect.addFlashAttribute("message", "お務めを更新できませんでした。");
         else redirect.addFlashAttribute("message", "進捗を更新しました。");
         if (filter != null) redirect.addAttribute("status", appSettings.progressFilter(filter));
         return "redirect:/progress";

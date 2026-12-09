@@ -77,7 +77,10 @@
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
                deleted_at, created_at, updated_at, completed_at
         FROM todos <include refid="pageConditions"/>
-        ORDER BY due_date <choose><when test="order == 'desc'">DESC</when><otherwise>ASC</otherwise></choose>, todo_id ASC
+        ORDER BY is_daily ASC,
+                 CASE WHEN is_daily = FALSE THEN due_date END
+                 <choose><when test="order == 'desc'">DESC</when><otherwise>ASC</otherwise></choose>,
+                 todo_id ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 

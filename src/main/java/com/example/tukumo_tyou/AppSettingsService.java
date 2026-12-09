@@ -9,19 +9,21 @@ public class AppSettingsService {
 
     public record Background(String key, String label) {}
     public record Theme(String value, String label) {}
+    public static final String SEALED_COMPANION_CODE = "sealed";
+    public static final String SEALED_COMPANION_IMAGE_URL = "/images/companions/sealed/companion-sealed-scroll-512-with-seal.png";
     public static final List<Theme> THEMES = List.of(
-            new Theme("#cf7d3c", "オレンジ"), new Theme("#8874a6", "パープル"),
-            new Theme("#587c9f", "ブルー"), new Theme("#7c8564", "グリーン"),
-            new Theme("#c66f83", "ピンク"));
+            new Theme("#cf7d3c", "柿色（花唐草）"), new Theme("#8874a6", "藤鼠（菱文様）"),
+            new Theme("#587c9f", "藍鼠（青海波）"), new Theme("#7c8564", "利休鼠（流水文様）"),
+            new Theme("#c66f83", "灰桜（七宝）"));
     public record Loaded(AppSettings settings, boolean available, ButtonStyle buttonStyle,
                          boolean canSaveButtonStyle) {}
 
     public static final List<Background> BACKGROUNDS = List.of(
-            new Background("hyakki-orange", "百鬼・オレンジ"),
-            new Background("mist-purple", "霧・パープル"),
-            new Background("moon-blue", "月・ブルー"),
-            new Background("tsukumogami-green", "付喪神・グリーン"),
-            new Background("yokai-village-pink", "妖怪の村・ピンク"));
+            new Background("hyakki-orange", "百鬼・柿色"),
+            new Background("mist-purple", "霧・藤鼠"),
+            new Background("moon-blue", "月・藍鼠"),
+            new Background("tsukumogami-green", "付喪神・利休鼠"),
+            new Background("yokai-village-pink", "妖怪の村・灰桜"));
 
     private final AppSettingsMapper mapper;
 
@@ -57,6 +59,7 @@ public class AppSettingsService {
                     || candidate.themeColor().equals(current.themeColor()))
                 && (candidate.backgroundKey() == null || validBackground(candidate.backgroundKey()))
                 && (candidate.companionCode() == null
+                    || SEALED_COMPANION_CODE.equals(candidate.companionCode())
                     || Companion.find(candidate.companionCode()) != null
                     || candidate.companionCode().equals(current.companionCode()));
     }

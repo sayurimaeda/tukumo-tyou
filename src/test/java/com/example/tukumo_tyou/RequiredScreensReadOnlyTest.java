@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.Locale;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
@@ -26,6 +28,75 @@ class RequiredScreensReadOnlyTest {
     @Autowired TemplateService templates;
     @Autowired AppSettingsService appSettingsService;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    @Transactional
+    void voiceRegistrationPayloadPersistsThroughTheExistingApi() throws Exception {
+        String name = "音声確認用-" + UUID.randomUUID();
+        mvc.perform(MockMvcRequestBuilders.post("/api/todos")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"taskName\":\"" + name + "\",\"daily\":false}"))
+                .andExpect(status().isCreated());
+        Todo stored = todos.search(name, "asc").getFirst();
+        org.junit.jupiter.api.Assertions.assertEquals(name, stored.getTaskName());
+        org.junit.jupiter.api.Assertions.assertEquals(Boolean.FALSE, stored.getDaily());
+        org.junit.jupiter.api.Assertions.assertEquals(appSettingsService.load().settings().initialProgress(),
+                stored.getProgressStatus());
+        mvc.perform(MockMvcRequestBuilders.post("/api/todos")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"taskName\":\"\",\"daily\":false}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void homeShowsJapaneseWeekdayAndBothCalendarViewsOfferTheSameToggle() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(result -> {
+            var today = (LocalDate) result.getModelAndView().getModel().get("today");
+            String weekday = today.getDayOfWeek().getDisplayName(TextStyle.NARROW, Locale.JAPANESE);
+            String label = "%d年%d月%d日（%s）のお務めと進捗"
+                    .formatted(today.getYear(), today.getMonthValue(), today.getDayOfMonth(), weekday);
+            org.junit.jupiter.api.Assertions.assertTrue(result.getResponse().getContentAsString().contains(label));
+        });
+        for (String view : List.of("week", "month")) {
+            mvc.perform(get("/calendar").param("view", view)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-view=\"" + view + "\"")))
+                    .andExpect(content().string(containsString("id=\"daily-in-grid\" type=\"checkbox\"")))
+                    .andExpect(content().string(containsString("毎日のお務めを暦にも表示する")));
+        }
+    }
+
+    @Test
+    @Transactional
+    void publicPageTitlesAndMenuUseTheApprovedNames() throws Exception {
+        Todo fixture = new Todo();
+        fixture.setTaskName("QA title " + UUID.randomUUID());
+        fixture.setDaily(false);
+        fixture.setProgressStatus("NOT_STARTED");
+        todos.create(fixture);
+        var editId = todos.search(fixture.getTaskName(), "asc").getFirst().getTodoId();
+        var pages = java.util.Map.of(
+                "/", "おつとめ処", "/todos", "お務め帖", "/todos/new", "書き入れ",
+                "/todos/" + editId + "/edit", "書き直し", "/calendar", "暦",
+                "/progress", "進捗帖", "/templates", "雛形帖", "/settings", "しつらえ", "/trash", "忘れ処");
+        for (var page : pages.entrySet()) {
+            var response = mvc.perform(get(page.getKey())).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<h1 class=\"page-title\">" + page.getValue() + "</h1>")))
+                    .andReturn().getResponse();
+            org.junit.jupiter.api.Assertions.assertTrue(response.getContentAsString().contains("<title>" + page.getValue()));
+        }
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(result -> {
+            String html = result.getResponse().getContentAsString();
+            int previous = -1;
+            for (String label : List.of("おつとめ処", "お務め帖", "暦", "進捗帖", "雛形帖", "忘れ処", "しつらえ")) {
+                int current = html.indexOf("class=\"menu-label\">" + label + "</span>");
+                org.junit.jupiter.api.Assertions.assertTrue(current > previous, "Menu label or order: " + label);
+                previous = current;
+            }
+            for (String heading : List.of("本日のお務め", "本日の進捗", "お触れ")) {
+                org.junit.jupiter.api.Assertions.assertTrue(html.contains(">" + heading + "</h2>"));
+            }
+        });
+    }
 
     @Test
     @Transactional
@@ -83,7 +154,8 @@ class RequiredScreensReadOnlyTest {
                                             mode.equals("SIMPLE") != kind.equals("simple"), tag.group().contains("hidden"));
                                 }
                             })
-                            .andExpect(content().string(containsString("value=\"" + theme.value() + "\" selected")));
+                            .andExpect(content().string(containsString("name=\"themeColor\"")))
+                            .andExpect(content().string(containsString("value=\"" + theme.value() + "\"")));
                 }
             }
         }

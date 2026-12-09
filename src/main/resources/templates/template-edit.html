@@ -1,1 +1,38 @@
-<!DOCTYPE html><html lang="ja" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>テンプレート編集 | つくも帖</title><link rel="stylesheet" th:href="@{/css/style.css}"></head><body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}"><nav th:replace="~{settings-menu :: menu}"></nav><main class="container"><h1 class="page-title">テンプレート登録・編集</h1><section class="paper-card task-form-card"><p>1行につき1つのタスクを入力してください。毎日設定は同じ行数のチェック欄で指定します。</p><form method="post" action="/templates/save"><input type="hidden" name="id" th:value="${templateId}"><label class="form-label">テンプレート名<input class="form-input" name="name" maxlength="100" required th:value="${templateName}"></label><label class="form-label">タスク（1行に1件）<textarea class="form-input" name="items" rows="8" required th:text="${itemsText}"></textarea></label><label class="form-label">毎日タスク（各行にtrue/false）<textarea class="form-input" name="daily" rows="5" th:text="${dailyText}"></textarea></label><button class="btn" type="submit">保存する</button></form><a class="btn sub" href="/templates">戻る</a></section></main></body></html>
+﻿<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${#strings.isEmpty(templateId) ? '雛形の書き入れ | つくも帖' : '雛形の書き直し | つくも帖'}">雛形帖 | つくも帖</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/template-editor.js}" defer></script>
+</head>
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}">
+    <nav th:replace="~{settings-menu :: menu}"></nav>
+    <main class="container">
+        <h1 class="page-title" th:text="${#strings.isEmpty(templateId) ? '雛形の書き入れ' : '雛形の書き直し'}">雛形帖</h1>
+        <section class="paper-card task-form-card">
+            <p>1行につき1件のお務めを書き入れてください。毎日行うお務めには、毎日の設定を指定してください。</p>
+            <form id="template-editor" method="post" action="/templates/save">
+                <input type="hidden" name="id" th:value="${templateId}">
+                <label class="form-label">雛形名<input class="form-input" name="name" maxlength="100" required th:value="${templateName}"></label>
+                <fieldset class="template-items">
+                    <legend>お務め（1行に1件）</legend>
+                    <div id="template-rows">
+                        <div class="template-row" th:each="item : ${templateItems}">
+                            <label>お務め名<input class="form-input" data-template-task maxlength="255" th:value="${item.taskName}"></label>
+                            <label class="template-daily"><input type="checkbox" data-template-daily th:checked="${item.daily}"> 毎日のお務め</label>
+                        </div>
+                    </div>
+                    <button id="template-add-row" class="btn sub" type="button">行を追加</button>
+                </fieldset>
+                <input type="hidden" name="items">
+                <input type="hidden" name="daily">
+                <button id="template-save" class="btn" type="submit" disabled>保存する</button>
+                <noscript><p>雛形の書き入れにはJavaScriptが必要です。</p></noscript>
+            </form>
+            <a class="btn sub" href="/templates">雛形帖へ戻る</a>
+        </section>
+    </main>
+</body>
+</html>

@@ -9,8 +9,8 @@ import jakarta.validation.constraints.Size;
 
 /** APIから受け取るToDo入力データ。 */
 public record TodoRequest(
-        @NotBlank(message = "タスク名を入力してください")
-        @Size(max = 255, message = "タスク名は255文字以内で入力してください")
+        @NotBlank(message = "お務め名を入力してください")
+        @Size(max = 255, message = "お務め名は255文字以内で入力してください")
         String taskName,
         LocalDate scheduledDate,
         LocalDate dueDate,

@@ -3,7 +3,9 @@ package com.example.tukumo_tyou;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -18,6 +20,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
+
+    private static final DateTimeFormatter HOME_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy年M月d日（E）", Locale.JAPANESE);
+    private static final DateTimeFormatter SPOKEN_DUE_DATE = DateTimeFormatter.ofPattern("M月d日");
+    private static final DateTimeFormatter SPOKEN_DUE_DATE_WITH_YEAR =
+            DateTimeFormatter.ofPattern("yyyy年M月d日");
 
     private final TodoService todoService;
     private final com.example.tukumo_tyou.api.HolidayClient holidayClient;
@@ -50,22 +58,46 @@ public class HomeController {
         long inProgressCount = todayTodos.stream()
                 .filter(todo -> "IN_PROGRESS".equals(appSettings.visibleProgress(todo.getProgressStatus())))
                 .count();
-        long overdueCount = allTodos.stream()
-                .filter(todo -> todo.getDueDate() != null
-                        && todo.getDueDate().isBefore(today)
-                        && !"COMPLETED".equals(todo.getProgressStatus()))
-                .count();
+        List<Todo> overdue = allTodos.stream()
+                .filter(todo -> appSettings.matchesFilter(todo, "OVERDUE", today))
+                .toList();
 
         model.addAttribute("today", today);
+        model.addAttribute("todayLabel", today.format(HOME_DATE_FORMAT));
         model.addAttribute("todayTodos", todayTodos);
         model.addAttribute("todayTotal", todayTodos.size());
         model.addAttribute("completedCount", completedCount);
-        model.addAttribute("overdueCount", overdueCount);
+        model.addAttribute("overdueCount", overdue.size());
         model.addAttribute("inProgressCount", inProgressCount);
         model.addAttribute("incompleteCount", todayTodos.size() - completedCount);
+        model.addAttribute("progressSpeech", progressSpeech(
+                appSettings, today, todayTodos.size(), completedCount, inProgressCount, overdue));
         model.addAttribute("progressPercent", todayTodos.isEmpty()
                 ? 0 : Math.round(completedCount * 100.0 / todayTodos.size()));
         return "index";
+    }
+
+    private static String progressSpeech(AppSettings settings, LocalDate today, int total,
+                                         long completed, long inProgress, List<Todo> overdue) {
+        StringBuilder text = new StringBuilder("本日のお務めは").append(total).append("件です。")
+                .append("完了が").append(completed).append("件、");
+        if (settings.isTwoStep()) {
+            text.append("未完了が").append(total - completed).append("件です。");
+        } else {
+            text.append("進行中が").append(inProgress).append("件、未着手が")
+                    .append(total - completed - inProgress).append("件です。");
+        }
+        if (overdue.isEmpty()) {
+            return text.append("期限を過ぎているお務めはありません。").toString();
+        }
+        text.append("期限を過ぎているお務めが").append(overdue.size()).append("件あります。");
+        for (Todo todo : overdue) {
+            LocalDate due = todo.getDueDate();
+            DateTimeFormatter format = due.getYear() == today.getYear()
+                    ? SPOKEN_DUE_DATE : SPOKEN_DUE_DATE_WITH_YEAR;
+            text.append(todo.getTaskName()).append("の期限は").append(due.format(format)).append("です。");
+        }
+        return text.toString();
     }
 
     @GetMapping("/todos")
@@ -123,7 +155,7 @@ public class HomeController {
         if (updatedRows == 0) {
             redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
         } else {
-            redirectAttributes.addFlashAttribute("message", "削除しました");
+            redirectAttributes.addFlashAttribute("message", "忘れ処へ移しました。");
         }
         redirectAttributes.addAttribute("keyword", keyword);
         redirectAttributes.addAttribute("order", order);
