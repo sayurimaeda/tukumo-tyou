@@ -3,9 +3,11 @@ package com.example.tukumo_tyou.portfolio;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -21,6 +23,17 @@ public class PortfolioWebConfiguration {
     @ModelAttribute("portfolioReadOnly")
     boolean readOnly() {
         return true;
+    }
+
+    @Bean
+    InitializingBean verifyPortfolioDatabase(JdbcTemplate database) {
+        return () -> {
+            Boolean demo = database.queryForObject("""
+                    SELECT EXISTS (SELECT 1 FROM app_users WHERE user_id = 1
+                        AND username = 'portfolio_demo' AND enabled = FALSE)
+                    """, Boolean.class);
+            if (!Boolean.TRUE.equals(demo)) throw new IllegalStateException("The isolated demo owner is missing.");
+        };
     }
 
     @Bean

@@ -75,6 +75,7 @@ app_settings（アプリ全体の設定を1件保持する案）
 | `due_date` | DATE NULL | 期限。期限管理・遅延判定 FR-009、FR-015〜FR-016。 |
 | `is_daily` | BOOLEAN NOT NULL DEFAULT FALSE | 毎日行うタスクかどうか。自動登録は行わない。 |
 | `progress_status` | VARCHAR(20) | 進捗状態。FR-010〜FR-013。候補値は `COMPLETED`、`NOT_COMPLETED`、`NOT_STARTED`、`IN_PROGRESS`。 |
+| `pinned` | BOOLEAN NOT NULL DEFAULT FALSE | お務め帖の印。既存のお務めは印なしで開始する。 |
 | `deleted_at` | DATETIME NULL | ゴミ箱へ移動した日時。通常のToDoとゴミ箱の区別、復元、自動削除の期間起点。 |
 | `created_at` | DATETIME | 作成日時（運用上の記録として追加する提案）。 |
 | `updated_at` | DATETIME | 最終更新日時（運用上の記録として追加する提案）。 |
@@ -134,7 +135,7 @@ app_settings（アプリ全体の設定を1件保持する案）
 | FR-017〜FR-020 カレンダー | `todos.scheduled_date`、`due_date` |
 | FR-021〜FR-024 テンプレート・一括追加 | `todo_templates`、`todo_template_items` |
 | FR-036〜FR-042 表示設定・相棒妖怪 | `app_settings` の各設定カラム |
-| FR-025〜FR-035 音声・通知 | 音声操作・通知の履歴を保存する要件は確認できないため、専用テーブルは設けない案。読み上げ対象はタスク等から取得する。 |
+| FR-025〜FR-035 音声・通知 | 朝夕に生成したお触れを `notice_history` に保存する。音声認識履歴は保存しない。 |
 
 ## 8. CREATE TABLE 文（設計案・未実行）
 
@@ -147,6 +148,7 @@ CREATE TABLE todos (
     scheduled_date DATE NULL,
     due_date DATE NULL,
     is_daily BOOLEAN NOT NULL DEFAULT FALSE,
+    pinned BOOLEAN NOT NULL DEFAULT FALSE,
     progress_status VARCHAR(20) NOT NULL,
     deleted_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -216,14 +218,18 @@ CREATE TABLE app_settings (
 7. ゴミ箱から自動完全削除するまでの日数と、実行方法。
 8. 1件の設定行をどのタイミングで作成するか。
 9. PC・スマートフォン間で同じデータを使う場合の利用者識別・共有方法。現案はユーザーアカウントを持たない単一設定を前提にしている。
-10. 朝夕のお触れの有効・無効と時刻は、通知許可と同じ利用環境に合わせてブラウザーのローカルストレージに保存する。通知設定のDB列や通知履歴テーブルは追加しない。端末横断の同期や一覧用の履歴が必要になった場合は、保持期間・閲覧範囲・削除方法を決めてから設計する。
-11. APIのURL、データ形式、具体的な検索・絞り込み・並べ替え条件。
+10. 朝夕のお触れと声のしつらえは `app_settings.shared_preferences`（JSON）に共有保存する。NULLは未移行。朝夕の有効フラグと時刻、音声・口調モード、速度・高さを格納し、調整値のNULLは初期値を表す。
+11. `app_settings.settings_revision` は設定保存時に更新する版番号。旧ブラウザー設定の初回取り込みと通常保存で、表示した版を行ロック下で照合する。通知許可状態と端末の音声名はDBに保存しない。列の追加には [共有設定マイグレーション](migrations/add-shared-preferences.sql) を使う。
+12. `notice_history` の主キーは日本時間の通知日と種類（朝・夕）。最初の発生日時、本文、読み上げ用の情報と既読状態を共有する。個別消去時は本文と読み上げ用情報を消去し、同じ日の再登録を防ぐための行を残す。本日を含む直近30日分を表示し、次のお触れ保存時に期間外の行を削除する。適用するSQLは [お触れ履歴の追加](migrations/add-notice-history.sql)。お務めや設定を更新する処理は含まない。
+13. APIのURL、データ形式、具体的な検索・絞り込み・並べ替え条件。
+
+印の追加には [お務めの印の追加SQL](migrations/add-todo-pinned.sql) を使う。印の保存は `pinned` だけを変更し、通常の編集と進捗更新から独立させる。端末間共有の変更検出には印も含める。
 
 ## 10. この案で追加していない機能
 
-- 利用者アカウント、タスク共有、権限管理。
+- 異なる利用者間でのお務めの共同管理、権限の委任。
 - タスクの詳細・メモ・優先度・カテゴリ。既存画面資料では未確定または今回は追加しない項目として扱われている。
-- 通知履歴、音声認識履歴、分析履歴。
+- 音声認識履歴、分析履歴。
 - 繰り返し予定やテンプレート自動提案。
 
 ## 11. 正式採用について
@@ -240,3 +246,11 @@ CREATE TABLE app_settings (
 ### 相棒なし状態の保存（2026-12-09追記）
 
 相棒なしを明示的に選んだ場合、既存の `app_settings.companion_code`（VARCHAR(50) NULL）に `sealed` を保存する。列追加や移行は不要。NULLは未選択のまま、旧値A/B/C等も保持し、相棒へ自動変換しない。
+
+
+## 利用者認証・所有者の追加
+`app_users` は重複しない利用者名、表示名、パスワードのハッシュ、有効状態、認証情報の版を保持する。`persistent_logins` は端末を再認証するためのランダムなトークンを保持する。`todos`、`todo_templates`、`app_settings`、`notice_history` に所有者を追加する。雛形の明細は親の所有者に従う。設定は利用者ごとに1行、お触れの重複防止キーは所有者・日本時間の日付・朝夕の組み合わせとする。移行で所有者が空の既存行は、本人を確定するまでアプリが取得しない。
+
+
+## 地域と空模様の設定
+既存の `app_settings.shared_preferences` のJSONに `weather` を追加する。表示フラグ、暦フラグ、朝のお触れフラグ、地域の表示名と座標を利用者の所有行に保存し、既存の版番号で競合を防ぐ。旧JSONは表示と暦が有効、朝のお触れは無効、地域未設定として読み取る。スキーマと新規構築SQLの追加は不要。お触れの天気も既存の `notice_history.speech_facts` に保存する。

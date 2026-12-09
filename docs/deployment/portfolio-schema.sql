@@ -1,13 +1,32 @@
--- Run once on a newly provisioned, separate demo database. Never apply to the local database.
-USE tukumo_portfolio;
+-- Fresh database schema. Select the intended empty database in the MySQL client first.
+CREATE TABLE app_users (
+    user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    display_name VARCHAR(60) NOT NULL,
+    password_hash VARCHAR(160) NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    auth_version BIGINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE persistent_logins (
+    username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    series VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+    token VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    last_used TIMESTAMP NOT NULL,
+    INDEX idx_logins_last_used (last_used),
+    FOREIGN KEY (username) REFERENCES app_users(username) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 SET NAMES utf8mb4;
 
 CREATE TABLE todos (
+    owner_id BIGINT UNSIGNED NOT NULL,
     todo_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     task_name VARCHAR(255) NOT NULL,
     scheduled_date DATE NULL,
     due_date DATE NULL,
     is_daily BOOLEAN NOT NULL DEFAULT FALSE,
+    pinned BOOLEAN NOT NULL DEFAULT FALSE,
     progress_status VARCHAR(20) NOT NULL,
     deleted_at DATETIME NULL,
     completed_at DATETIME NULL DEFAULT NULL,
@@ -19,15 +38,18 @@ CREATE TABLE todos (
     INDEX idx_todos_scheduled_date (scheduled_date),
     INDEX idx_todos_due_date (due_date),
     INDEX idx_todos_progress_status (progress_status),
-    INDEX idx_todos_deleted_at (deleted_at)
+    INDEX idx_todos_owner_active (owner_id, deleted_at),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id)
 );
 
 CREATE TABLE todo_templates (
+    owner_id BIGINT UNSIGNED NOT NULL,
     template_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     template_name VARCHAR(100) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (template_id)
+    PRIMARY KEY (template_id),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id)
 );
 
 CREATE TABLE todo_template_items (
@@ -44,7 +66,8 @@ CREATE TABLE todo_template_items (
 );
 
 CREATE TABLE app_settings (
-    settings_id TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    settings_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    owner_id BIGINT UNSIGNED NOT NULL UNIQUE,
     progress_mode VARCHAR(20) NULL,
     display_mode VARCHAR(20) NULL,
     theme_color VARCHAR(50) NULL,
@@ -54,9 +77,11 @@ CREATE TABLE app_settings (
     workday_mask TINYINT UNSIGNED NOT NULL DEFAULT 127,
     holidays_off BOOLEAN NOT NULL DEFAULT FALSE,
     button_style VARCHAR(20) NOT NULL DEFAULT 'HITODAMA',
+    shared_preferences JSON NULL,
+    settings_revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (settings_id),
-    CONSTRAINT chk_app_settings_single_row CHECK (settings_id = 1),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id),
     CONSTRAINT chk_app_settings_progress_mode
         CHECK (progress_mode IS NULL OR progress_mode IN ('TWO_STEP', 'THREE_STEP')),
     CONSTRAINT chk_app_settings_display_mode
@@ -66,3 +91,29 @@ CREATE TABLE app_settings (
     CONSTRAINT chk_app_settings_workday_mask CHECK (workday_mask <= 127),
     CONSTRAINT chk_app_settings_button_style CHECK (button_style IN ('OFUDA', 'HITODAMA', 'STONE'))
 );
+
+CREATE TABLE notice_history (
+    notice_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    owner_id BIGINT UNSIGNED NOT NULL,
+    notice_date DATE NOT NULL,
+    kind VARCHAR(7) NOT NULL,
+    occurred_at DATETIME(3) NOT NULL,
+    content TEXT NULL,
+    speech_facts JSON NULL,
+    read_flag BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE KEY uk_notice_owner_date_kind (owner_id, notice_date, kind),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+DELIMITER //
+CREATE TRIGGER app_users_revoke_credentials
+BEFORE UPDATE ON app_users FOR EACH ROW
+BEGIN
+    IF BINARY NEW.password_hash <> BINARY OLD.password_hash OR NEW.enabled <> OLD.enabled
+       OR NEW.auth_version <> OLD.auth_version THEN
+        SET NEW.auth_version = OLD.auth_version + 1;
+        DELETE FROM persistent_logins WHERE username = OLD.username;
+    END IF;
+END//
+DELIMITER ;

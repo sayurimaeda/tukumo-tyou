@@ -15,9 +15,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Transactional
-class CompanionSettingsTest {
+class CompanionSettingsTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired AppSettingsService settings;
     @Autowired JdbcTemplate jdbc;
@@ -53,7 +53,7 @@ class CompanionSettingsTest {
         for(var c:Companion.OPTIONS){
             save(c.id(),302);
             assertEquals(c.id(),settings.load().settings().companionCode());
-            assertEquals(c.id(),jdbc.queryForObject("SELECT companion_code FROM app_settings WHERE settings_id=1",String.class));
+            assertEquals(c.id(),jdbc.queryForObject("SELECT companion_code FROM app_settings WHERE owner_id=?",String.class,AccountScope.id()));
             assertEquals(original.backgroundKey(),settings.load().settings().backgroundKey());
             assertEquals(original.workdayMask(),settings.load().settings().workdayMask());
             assertEquals(original.holidaysOff(),settings.load().settings().holidaysOff());
@@ -70,7 +70,7 @@ class CompanionSettingsTest {
     @Test
     void legacyChoiceIsNeverMappedAndNewGuideOrInventedValuesAreRejected() throws Exception {
         for(String legacy:List.of("A","B","C")){
-            jdbc.update("UPDATE app_settings SET companion_code=? WHERE settings_id=1",legacy);
+            jdbc.update("UPDATE app_settings SET companion_code=? WHERE owner_id=?",legacy,AccountScope.id());
             sql.clearCache();
             mvc.perform(get("/settings")).andExpect(status().isOk())
                     .andExpect(content().string(containsString("選び直して保存")))
@@ -96,7 +96,7 @@ class CompanionSettingsTest {
         save(AppSettingsService.SEALED_COMPANION_CODE,302);
         assertEquals(AppSettingsService.SEALED_COMPANION_CODE,settings.load().settings().companionCode());
         assertEquals(AppSettingsService.SEALED_COMPANION_CODE,
-                jdbc.queryForObject("SELECT companion_code FROM app_settings WHERE settings_id=1",String.class));
+                jdbc.queryForObject("SELECT companion_code FROM app_settings WHERE owner_id=?",String.class,AccountScope.id()));
         assertEquals(original.backgroundKey(),settings.load().settings().backgroundKey());
         assertEquals(original.themeColor(),settings.load().settings().themeColor());
         mvc.perform(get("/settings")).andExpect(status().isOk())
@@ -111,12 +111,12 @@ class CompanionSettingsTest {
                 .andExpect(content().string(not(containsString("home-companion"))))
                 .andExpect(content().string(not(containsString(sealedImage))))
                 .andExpect(content().string(not(containsString("封印（相棒なし）"))))
-                .andExpect(content().string(not(containsString("相棒を設定する"))))
+                .andExpect(content().string(not(containsString("相棒を選択する"))))
                 .andExpect(content().string(not(containsString("相棒を選び直してください"))));
         save("kappa", 302);
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("home-companion")))
-                .andExpect(content().string(containsString("相棒を設定する")));
+                .andExpect(content().string(containsString("相棒を選択する")));
         assertEquals(todos,jdbc.queryForObject("SELECT COUNT(*) FROM todos",Long.class));
     }
 

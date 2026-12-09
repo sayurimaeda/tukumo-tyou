@@ -2,6 +2,7 @@ package com.example.tukumo_tyou;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -19,38 +20,52 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Transactional
-class DisplayImprovementsTest {
+class DisplayImprovementsTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired TodoService todos;
     @Autowired TemplateService templates;
     @Autowired AppSettingsService settings;
 
     @Test
-    void groupsDailyTasksAndUsesOnlyExplicitOverdueDeadlines() throws Exception {
+    void groupsDailyTasksAndExcludesThemFromOverdueEvenWithSavedDates() throws Exception {
         String key = "QA-" + UUID.randomUUID();
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
         Todo daily = add(key + "-daily", true, null, "NOT_STARTED");
         Todo datedDaily = add(key + "-dated-daily", true, today.minusDays(3), "IN_PROGRESS");
+        Todo late = add(key + "-late", false, today.minusDays(3), "NOT_STARTED");
         Todo close = add(key + "-close", false, today.plusDays(1), "NOT_STARTED");
         Todo far = add(key + "-far", false, today.plusDays(2), "NOT_STARTED");
         add(key + "-completed-daily", true, today.minusDays(3), "COMPLETED");
+        add(key + "-completed-once", false, today.minusDays(3), "COMPLETED");
 
-        assertEquals(List.of(close, far, daily, datedDaily).stream().map(Todo::getTodoId).toList(),
+        assertEquals(List.of(late, close, far, daily, datedDaily).stream().map(Todo::getTodoId).toList(),
                 todos.searchPage(key, "asc", "INCOMPLETE", today, 1).todos().stream().map(Todo::getTodoId).toList());
-        assertEquals(List.of(far, close, daily, datedDaily).stream().map(Todo::getTodoId).toList(),
+        assertEquals(List.of(far, close, late, daily, datedDaily).stream().map(Todo::getTodoId).toList(),
                 todos.searchPage(key, "desc", "INCOMPLETE", today, 1).todos().stream().map(Todo::getTodoId).toList());
-        assertEquals(List.of(datedDaily.getTodoId()),
-                todos.searchPage(key, "asc", "OVERDUE", today, 1).todos().stream().map(Todo::getTodoId).toList());
+        var overduePage = todos.searchPage(key, "asc", "OVERDUE", today, 1);
+        assertEquals(1, overduePage.total());
+        assertEquals(List.of(late.getTodoId()), overduePage.todos().stream().map(Todo::getTodoId).toList());
 
         String html = mvc.perform(get("/todos").param("keyword", key).param("status", "ALL"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(row(html, daily.getTaskName()).contains("todo-tag-daily"));
         assertFalse(row(html, daily.getTaskName()).contains("期限超過"));
-        assertTrue(row(html, datedDaily.getTaskName()).contains("期限超過"));
-        assertTrue(row(html, datedDaily.getTaskName()).contains("todo-tag-daily"));
+        String datedDailyRow = row(html, datedDaily.getTaskName());
+        assertFalse(datedDailyRow.contains("期限超過"));
+        assertFalse(datedDailyRow.contains("is-overdue"));
+        assertFalse(datedDailyRow.contains(datedDaily.getDueDate().format(DateTimeFormatter.ofPattern("yyyy年MM月dd日"))));
+        assertTrue(datedDailyRow.contains("todo-tag-daily"));
+        assertTrue(row(html, late.getTaskName()).contains("期限超過"));
+        assertTrue(row(html, late.getTaskName()).contains("is-overdue"));
         assertFalse(row(html, key + "-completed-daily").contains("期限超過"));
+        assertEquals(today.minusDays(3), todos.findById(datedDaily.getTodoId()).getDueDate());
+
+        String progress = mvc.perform(get("/progress").param("status", "OVERDUE"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(progress.contains(late.getTaskName()));
+        assertFalse(progress.contains(datedDaily.getTaskName()));
     }
 
     @Test
@@ -88,7 +103,9 @@ class DisplayImprovementsTest {
                 .andExpect(status().is3xxRedirection());
         mvc.perform(post("/templates/{id}/add", id)).andExpect(status().is3xxRedirection());
         assertFalse(todos.search(key + "-one", "asc").getFirst().getDaily());
-        assertTrue(todos.search(key + "-two", "asc").getFirst().getDaily());
+        Todo daily = todos.search(key + "-two", "asc").getFirst();
+        assertTrue(daily.getDaily());
+        assertNull(daily.getDueDate());
     }
 
     @Test
@@ -104,9 +121,9 @@ class DisplayImprovementsTest {
                 .andExpect(status().is3xxRedirection()).andReturn();
         mvc.perform(get("/settings").flashAttrs(response.getFlashMap()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-settings-saved=\"true\"")));
+                .andExpect(content().string(containsString("設定を保存しました。")));
         mvc.perform(get("/settings")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-settings-saved=\"false\"")));
+                .andExpect(content().string(containsString("name=\"settingsRevision\"")));
     }
 
     private Todo add(String name, boolean daily, LocalDate due, String progress) {
@@ -117,6 +134,25 @@ class DisplayImprovementsTest {
         item.setProgressStatus(progress);
         assertEquals(1, todos.create(item));
         return item;
+    }
+
+    @Test
+    void voiceSettingsUseTheExistingFormAndSavedCompanionForSharedAudio() throws Exception {
+        mvc.perform(get("/settings")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"voice-settings\"")))
+                .andExpect(content().string(containsString("id=\"voice-mode\"")))
+                .andExpect(content().string(containsString("id=\"voice-tone\"")))
+                .andExpect(content().string(containsString("id=\"voice-rate\"")))
+                .andExpect(content().string(containsString("id=\"voice-pitch\"")))
+                .andExpect(content().string(containsString("id=\"voice-preview\"")));
+        mvc.perform(get("/settings").flashAttr("settingsMessage", "設定を保存しました。"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"voice-settings\"")));
+        var savedCompanion = settings.load().settings().companionCode();
+        if (savedCompanion != null) {
+            mvc.perform(get("/progress")).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-companion=\"" + savedCompanion + "\"")));
+        }
     }
 
     private static String row(String html, String taskName) {

@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface TodoMapper {
@@ -17,17 +18,26 @@ public interface TodoMapper {
                       @Param("from") LocalDate from,
                       @Param("to") LocalDate to);
 
-    List<Todo> searchPage(@Param("keyword") String keyword, @Param("order") String order,
+    List<Todo> searchList(@Param("keyword") String keyword, @Param("order") String order,
                           @Param("status") String status, @Param("today") LocalDate today,
-                          @Param("offset") int offset, @Param("limit") int limit);
+                          @Param("offset") Integer offset, @Param("limit") Integer limit);
     long countPage(@Param("keyword") String keyword, @Param("status") String status,
                    @Param("today") LocalDate today);
 
     Todo findById(BigInteger id);
 
+    @Select("""
+            SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
+                   deleted_at, created_at, updated_at, completed_at, pinned
+            FROM todos WHERE owner_id = #{ownerId} AND todo_id = #{id} FOR UPDATE
+            """)
+    Todo lockById(@Param("id") BigInteger id, @Param("ownerId") long ownerId);
+
     int insert(Todo todo);
 
     int update(@Param("todo") Todo todo, @Param("completedAt") java.time.LocalDateTime completedAt);
+
+    int setPinned(@Param("id") BigInteger id, @Param("pinned") boolean pinned);
 
     int moveToTrash(BigInteger id);
 

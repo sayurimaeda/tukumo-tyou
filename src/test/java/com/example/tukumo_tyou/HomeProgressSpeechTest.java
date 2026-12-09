@@ -27,13 +27,13 @@ class HomeProgressSpeechTest {
                 task("完了した期限切れ", "COMPLETED", due, null, false),
                 task("期限なしのお務め", "NOT_STARTED", null, today, false),
                 task("資材発注", "IN_PROGRESS", due, today, false),
-                task("点検報告書の提出", "NOT_STARTED", previousYear, null, true),
+                task("点検報告書の提出", "NOT_STARTED", previousYear, null, false),
+                task("過去の日付がある毎日のお務め", "NOT_STARTED", due, null, true),
                 task("済んだ本日のお務め", "COMPLETED", today, null, false),
                 task("明日期限のお務め", "IN_PROGRESS", today.plusDays(1), null, false)));
 
         for (String mode : List.of("TWO_STEP", "THREE_STEP")) {
-            // On a day off, recurring-only tasks do not count as today's tasks;
-            // their explicit overdue deadlines still count.
+            // A saved past date does not make a daily task overdue on a day off.
             var model = new ExtendedModelMap();
             home.home(model, new AppSettings(mode, "SIMPLE", "LIGHT", null, null, null, 0));
             String speech = (String) model.get("progressSpeech");
@@ -49,6 +49,7 @@ class HomeProgressSpeechTest {
             assertFalse(speech.contains("完了した期限切れ"));
             assertFalse(speech.contains("期限なしのお務め"));
             assertFalse(speech.contains("明日期限のお務め"));
+            assertFalse(speech.contains("過去の日付がある毎日のお務め"));
         }
     }
 

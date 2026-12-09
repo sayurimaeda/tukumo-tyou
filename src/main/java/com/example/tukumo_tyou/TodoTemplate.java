@@ -12,6 +12,17 @@ public class TodoTemplate {
     public TodoTemplate(Long templateId, String templateName, List<Item> items) {
         this.templateId = templateId; this.templateName = templateName; this.items = items;
     }
+
+    public String editToken() {
+        var values = new java.util.ArrayList<Object>();
+        values.add(templateId);
+        values.add(templateName);
+        for (Item item : items) {
+            values.add(item.getTaskName());
+            values.add(item.isDaily());
+        }
+        return EditToken.from(values.toArray());
+    }
     @Data
     public static class Item {
         private String taskName;

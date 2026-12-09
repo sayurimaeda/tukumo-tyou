@@ -62,7 +62,7 @@
                     </div>
                     <script th:src="@{/js/companion.js}" defer></script>
                 </th:block>
-                <a class="card-link" th:href="@{/settings}">相棒を設定する <span aria-hidden="true">→</span></a>
+                <a class="card-link" th:href="@{/settings}">相棒を選択する <span aria-hidden="true">→</span></a>
             </section>
 
             <section class="paper-card home-progress" aria-labelledby="today-progress-title">
@@ -90,7 +90,7 @@
                 <button class="btn sub" id="voice-start" type="button">音声操作を開始</button>
                 <div id="voice-confirm" hidden><p>認識した内容：<strong id="voice-text"></strong></p><button class="btn" id="voice-save" type="button">このお務めを登録</button></div>
                 <button class="btn sub" id="read-today" type="button">本日のお務めを読み上げる</button>
-                <button class="btn sub" id="read-progress" type="button" th:attr="data-speech-text=${progressSpeech}">進捗を読み上げる</button>
+                <button class="btn sub" id="read-progress" type="button" th:attr="data-speech-text=${progressSpeech},data-speech-facts=${speechFacts}">進捗を読み上げる</button>
                 <button class="btn sub" id="stop-reading" type="button">読み上げを停止</button>
             </section>
 
@@ -99,10 +99,24 @@
                 <p id="notice-schedule">朝7:00と夕刻16:30に、お務めについてお知らせします。</p>
                 <p>お触れは、アプリを開いている間に届きます。</p>
                 <a class="card-link" th:href="@{/settings#notice-settings}">お触れのしつらえ</a>
-                <div data-latest-notice hidden>
+                <div data-latest-notice hidden th:if="${portfolioReadOnly == true}">
                     <th:block th:replace="~{settings-menu :: latestNotice}"></th:block>
                 </div>
+                <div class="notice-history-summary" th:unless="${portfolioReadOnly == true}">
+                    <p id="notice-history-empty">現在、お触れはありません。</p>
+                    <div id="notice-history-latest" hidden>
+                        <p><strong id="notice-latest-kind"></strong> <time id="notice-latest-time"></time></p>
+                        <p id="notice-latest-content"></p>
+                    </div>
+                    <p class="notice-history-links">
+                        <span id="notice-unread-count">未読 0件</span>
+                        <a class="card-link" id="notice-history-open" href="#notice-history-dialog" aria-haspopup="dialog">お触れ一覧を見る</a>
+                    </p>
+                    <p id="notice-history-status" role="status" hidden></p>
+                    <div id="notice-latest-weather-source" hidden><small th:replace="~{weather :: attribution}"></small></div>
+                </div>
             </section>
+            <th:block th:unless="${portfolioReadOnly == true}"><section th:replace="~{weather :: home}"></section></th:block>
         </div>
         <section class="paper-card" aria-label="おとも妖怪の開発確認"
                  th:if="${companionSealed and param.companionDebug != null and param.companionDebug[0] == '1'}">
@@ -110,6 +124,39 @@
             <th:block th:replace="~{:: companionLab}"></th:block>
         </section>
     </main>
+    <dialog class="notice-dialog" id="notice-history-dialog" aria-labelledby="notice-history-title"
+            th:unless="${portfolioReadOnly == true}">
+        <div class="paper-card notice-dialog-card">
+            <header class="notice-dialog-header">
+                <h2 id="notice-history-title" tabindex="-1" autofocus>お触れ一覧</h2>
+                <button class="btn sub" id="notice-history-read-all" type="button" disabled>すべて既読にする</button>
+            </header>
+            <div class="notice-dialog-list">
+                <p id="notice-history-list-empty">現在、お触れはありません。</p>
+                <ol id="notice-history-list"></ol>
+            </div>
+            <footer class="notice-dialog-footer">
+                <div id="notice-list-weather-source" hidden><small th:replace="~{weather :: attribution}"></small></div>
+                <p id="notice-dialog-status" role="status" hidden></p>
+                <div class="notice-history-actions">
+                    <button class="btn sub" id="notice-history-stop" type="button" hidden>読み上げを停止</button>
+                    <form method="dialog"><button class="btn sub" type="submit">閉じる</button></form>
+                </div>
+            </footer>
+        </div>
+    </dialog>
+    <template id="notice-history-item" th:unless="${portfolioReadOnly == true}">
+        <li>
+            <p class="notice-item-heading"><strong data-notice-kind></strong> <time></time> <span data-notice-unread></span></p>
+            <p data-notice-content></p>
+            <div class="notice-history-actions">
+                <button class="btn sub" type="button" data-notice-read>確認する</button>
+                <button class="btn sub notice-permission-button" type="button" data-notice-play><span aria-hidden="true">🔊︎</span> 読み上げる</button>
+                <button class="btn sub" type="button" data-notice-delete>消す</button>
+            </div>
+        </li>
+    </template>
+    <script th:unless="${portfolioReadOnly == true}" th:src="@{/js/notice-history.js}" defer></script>
     <script th:src="@{/js/home-voice.js}" defer></script>
 </body>
 </html>

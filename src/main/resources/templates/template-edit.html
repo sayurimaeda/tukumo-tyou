@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -13,8 +13,10 @@
         <h1 class="page-title" th:text="${#strings.isEmpty(templateId) ? '雛形の書き入れ' : '雛形の書き直し'}">雛形帖</h1>
         <section class="paper-card task-form-card">
             <p>1行につき1件のお務めを書き入れてください。毎日行うお務めには、毎日の設定を指定してください。</p>
-            <form id="template-editor" method="post" action="/templates/save">
+            <p th:if="${editConflict}" role="alert">別の端末で更新されたため保存できませんでした。入力内容を控えてから、最新の雛形を開き直してください。 <a th:href="@{/templates/{id}/edit(id=${templateId})}">最新の雛形を開く</a></p>
+            <form id="template-editor" method="post" th:action="@{/templates/save}" th:attr="data-conflict=${editConflict == true}">
                 <input type="hidden" name="id" th:value="${templateId}">
+                <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <label class="form-label">雛形名<input class="form-input" name="name" maxlength="100" required th:value="${templateName}"></label>
                 <fieldset class="template-items">
                     <legend>お務め（1行に1件）</legend>

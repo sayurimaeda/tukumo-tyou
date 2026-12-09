@@ -41,9 +41,10 @@
       if (name) name.textContent = names[id];
     }
   }
-  const storedCharacter = localStorage.getItem('tsukumo-companion-preview');
+  const previewKey = SharedState.storageKey('tsukumo-companion-preview');
+  const storedCharacter = localStorage.getItem(previewKey);
   if (debugging && [...character.options].some(option => option.value === storedCharacter)) character.value = storedCharacter;
-  character.addEventListener('change', () => { localStorage.setItem('tsukumo-companion-preview', character.value); token++; refresh(); });
+  character.addEventListener('change', () => { localStorage.setItem(previewKey, character.value); token++; refresh(); });
   animation.addEventListener('change', () => { token++; image.src = staticPath(character.value); });
   document.querySelector('#companion-static').addEventListener('click', () => { token++; image.src = staticPath(character.value); });
   image.addEventListener('error', () => { image.hidden = true; });

@@ -3,6 +3,7 @@ package com.example.tukumo_tyou;
 import java.util.List;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AppSettingsService {
@@ -16,7 +17,20 @@ public class AppSettingsService {
             new Theme("#587c9f", "藍鼠（青海波）"), new Theme("#7c8564", "利休鼠（流水文様）"),
             new Theme("#c66f83", "灰桜（七宝）"));
     public record Loaded(AppSettings settings, boolean available, ButtonStyle buttonStyle,
-                         boolean canSaveButtonStyle) {}
+                         boolean canSaveButtonStyle, AppSettingsMapper.SharedRow shared) {}
+
+    public record SharedView(boolean available, String revision, boolean initialized,
+                             SharedPreferences preferences, String companionCode, int workdayMask,
+                             boolean holidaysOff, boolean twoStep) {}
+
+    public SharedView sharedView(Loaded loaded) {
+        var row = loaded.shared();
+        var settings = loaded.settings();
+        boolean initialized = row != null && row.preferencesJson() != null;
+        return new SharedView(loaded.available(), row == null ? "0" : Long.toString(row.revision()), initialized,
+                initialized ? SharedPreferences.parse(row.preferencesJson()) : SharedPreferences.DEFAULTS,
+                settings.companionCode(), settings.workdayMask(), settings.holidaysOff(), settings.isTwoStep());
+    }
 
     public static final List<Background> BACKGROUNDS = List.of(
             new Background("hyakki-orange", "百鬼・柿色"),
@@ -31,23 +45,25 @@ public class AppSettingsService {
         this.mapper = mapper;
     }
 
+    @Transactional(readOnly = true)
     public Loaded load() {
         try {
-            AppSettings stored = mapper.find();
+            AppSettings stored = mapper.find(AccountScope.id());
             boolean canSaveButtonStyle = mapper.hasButtonStyle();
-            ButtonStyle savedStyle = canSaveButtonStyle ? mapper.findButtonStyle() : null;
+            ButtonStyle savedStyle = canSaveButtonStyle ? mapper.findButtonStyle(AccountScope.id()) : null;
             ButtonStyle buttonStyle = savedStyle == null ? ButtonStyle.HITODAMA : savedStyle;
+            var shared = mapper.findShared(AccountScope.id());
             if (stored == null) {
-                return new Loaded(AppSettings.DEFAULTS, true, buttonStyle, canSaveButtonStyle);
+                return new Loaded(AppSettings.DEFAULTS, true, buttonStyle, canSaveButtonStyle, shared);
             }
             return new Loaded(new AppSettings(
                     stored.isTwoStep() ? "TWO_STEP" : "THREE_STEP",
                     "YOKAI".equals(stored.displayMode()) ? "YOKAI" : "SIMPLE",
                     "DARK".equals(stored.brightnessMode()) ? "DARK" : "LIGHT",
                     validBackground(stored.backgroundKey()) ? stored.backgroundKey() : null,
-                    stored.companionCode(), stored.themeColor(), stored.workdayMask(), stored.holidaysOff()), true, buttonStyle, canSaveButtonStyle);
+                    stored.companionCode(), stored.themeColor(), stored.workdayMask(), stored.holidaysOff()), true, buttonStyle, canSaveButtonStyle, shared);
         } catch (DataAccessException e) {
-            return new Loaded(AppSettings.DEFAULTS, false, ButtonStyle.HITODAMA, false);
+            return new Loaded(AppSettings.DEFAULTS, false, ButtonStyle.HITODAMA, false, null);
         }
     }
 
@@ -65,7 +81,21 @@ public class AppSettingsService {
     }
 
     public void save(AppSettings settings, ButtonStyle buttonStyle, Loaded loaded) {
-        mapper.save(settings, loaded.canSaveButtonStyle() ? buttonStyle : null);
+        mapper.save(settings, loaded.canSaveButtonStyle() ? buttonStyle : null, AccountScope.id());
+    }
+
+    @Transactional
+    public boolean saveShared(AppSettings settings, ButtonStyle buttonStyle, Loaded loaded,
+                              String expectedRevision, SharedPreferences preferences, boolean initialOnly) {
+        var current = mapper.lockShared(AccountScope.id());
+        String revision = current == null ? "0" : Long.toString(current.revision());
+        if (!revision.equals(expectedRevision)
+                || (initialOnly && current != null && current.preferencesJson() != null)) {
+            return false;
+        }
+        save(settings, buttonStyle, loaded);
+        if (preferences != null) mapper.saveShared(SharedPreferences.json(preferences), AccountScope.id());
+        return true;
     }
 
     private static boolean validBackground(String value) {

@@ -2,6 +2,8 @@
 
 利用者の承認後に準備する公開先と、ローカルで用意した閲覧用デモの運用手順。既存のローカルMySQLとデータは公開対象から除外する。
 
+現時点は開発・テスト・運用で追加費用0円を優先し、公開先は講師への相談結果待ちとする。有料契約、無料期間後や上限超過時に自動課金される構成、外部デプロイ、DB製品の変更は保留。無料サービスを実際に採用する前に、無料枠・上限・自動課金の有無を公式情報で確認する。下記は比較と承認後の手順として保持する。認証情報とGit履歴の公開前対応は、利用者の承認後に進める。
+
 ## 公開先の比較
 
 料金は公式ページ確認時の米ドル表示。税、帯域、選択するリージョンやサービスの追加費用を含めない。
@@ -14,7 +16,7 @@
 | スリープ | 無料Webは15分無通信で休止し、復帰は約1分。採用担当者の待ち時間を避けるなら有料Webを検討 | 無料サービスはアイドル時に休止。枠を使い切ると停止するため、面接期間中の可用性は要計測。Hobbyは常時稼働を選択できる |
 | HTTPS・音声 | 標準HTTPS URLを利用。ブラウザー・マイク許可・言語対応は端末側で確認 | 標準HTTPS URLを利用。同じ条件で音声の実機確認が必要 |
 
-講師提案のRenderを優先する。Spring Boot、MySQL、MyBatisの変更は不要。閲覧のしやすさを優先した推奨構成はWebの `0.5c-512mb`（旧Starter）と非公開MySQL。予算・保守責任の承認後に進める。GitHub Pages単体ではサーバー処理・DBを動かせない。
+講師提案のRenderを使う場合は Spring Boot、MySQL、MyBatis の構成を維持できる。Webの `0.5c-512mb`（旧Starter）と非公開MySQLは有料の比較案。GitHub Pages単体ではサーバー処理・DBを動かせない。
 
 公式情報：[Render Web Services](https://render.com/docs/web-services)、[Render無料枠](https://render.com/docs/free)、[Render MySQL](https://render.com/hosting/mysql)、[Render料金](https://render.com/pricing)、[Railway Dockerfile](https://docs.railway.com/builds/dockerfiles)、[Railway MySQL](https://docs.railway.com/databases/mysql)、[Railway無料枠](https://docs.railway.com/pricing/free-plan)、[Railway料金](https://docs.railway.com/pricing)、[Railway HTTPS](https://docs.railway.com/networking/public-networking)。
 
@@ -36,7 +38,7 @@
 ## 閲覧用デモの準備と接続
 
 1. 承認後、同一リージョンにWebサービスと非公開MySQL 8を別々に作る。DBへの公開TCPプロキシや公開ポートを設けない。新規のDB名は `tukumo_portfolio` とし、文字セットは `utf8mb4` を選ぶ。
-2. 管理者権限を使う作業者が、接続ホストと `SELECT DATABASE()` を確認した新規デモDBに [スキーマ](portfolio-schema.sql) と [架空データ](portfolio-seed.sql) を一度だけ適用する。スキーマには既存の4本の差分SQLに相当する列を含む。同じ列を追加する差分SQLは新規デモDBに重ねて実行しない。既存デモDBを更新するときは、バックアップを取得して実在列を確認した後、未適用分だけを順番に適用する。ローカルDBからコピーしない。
+2. 管理者権限を使う作業者が、接続ホストと `SELECT DATABASE()` を確認した新規デモDBに [スキーマ](portfolio-schema.sql) と [架空データ](portfolio-seed.sql) を一度だけ適用する。スキーマにはお務めの印 `todos.pinned` など、閲覧に必要な列を含む。同じ列を追加する差分SQLは新規デモDBに重ねて実行しない。既存デモDBを更新するときは、バックアップを取得して実在列を確認した後、未適用分だけを順番に適用する。ローカルDBからコピーしない。
 3. アプリ専用ユーザーにはデモDBへの `SELECT` だけを付与する。管理者用パスワード、ローカル認証値、共有トークンをWebサービスに設定しない。Webサービスの実行時シークレットとして `PORTFOLIO_DB_HOST`、`PORTFOLIO_DB_USERNAME`、`PORTFOLIO_DB_PASSWORD`、必要に応じて `PORTFOLIO_DB_PORT` を指定する。Dockerfileの既定どおり `SPRING_PROFILES_ACTIVE=portfolio` を明示する。DB接続はTLS必須を既定とし、信頼できるCAと証明書名を構成できる場合は `PORTFOLIO_DB_SSL_MODE=VERIFY_IDENTITY` にする。
 4. 公開を承認したソースからルートのDockerfileを使ってWebサービスを作る。初回は自動デプロイを無効にし、ヘルスチェックは `/healthz` にする。アプリはプラットフォームの `PORT` で待ち受ける。ヘルスチェックはサンプル設定行の取得可否を200／503で判定し、DBエラー詳細を返さない。ヘルスチェックだけでは全テーブルの整合性を保証しない。
 5. 公開前の検証用環境で、HTTPSと証明書、`/healthz`、9画面、読み取りAPI、端末の音声を確認する。更新系API、設定保存、削除・完全削除は403、MCPは無効、DBポートは外部非公開であることを確認する。PCとスマートフォンで初回アクセス、画像、表示速度を確認後、URLを共有する。
@@ -54,3 +56,11 @@
 ## ローカルでの検証結果
 
 Mavenの関連テストとパッケージ作成、Dockerイメージのビルドが成功した。DBに接続できないローカル環境で、512MB制限のコンテナが非rootで起動し、設定保存が403、MCPが404、ヘルスチェックが503になることを確認した。別のローカル検証でも登録API・完全削除が403になることを確認した。公開用MySQLでのスキーマ適用・復元・正常時の接続確認、HTTPSの実機試験は公開先を承認した後に行う。
+
+
+## 利用者認証と閲覧デモの分離
+通常環境の移行と認証設定は [利用者認証の運用手順](account-security.md) を参照する。新規デモは `portfolio-schema.sql` と `portfolio-seed.sql` を分離DBに実行し、そのDBだけにSELECT権限を持つ利用者で起動する。デモではログイン・登録・書き込み・CSV・MCPを公開しない。
+
+
+## 空模様の外部接続
+非商用の学習・ポートフォリオ環境では、バックエンドからOpen-Meteoの公開予報・地域検索URLへHTTPSで接続する。認証鍵や有料契約は不要。閲覧デモに個人の地域を表示しない。会社での商用運用は無料条件の対象外であるため、別途構成と利用条件を確認する。

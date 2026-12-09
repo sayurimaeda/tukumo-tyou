@@ -11,12 +11,24 @@ import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
 import org.apache.ibatis.session.Configuration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 class ButtonStyleSettingsTest {
+    @BeforeEach
+    void scope() {
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                new AccountScope.Principal(1, "qa", "", true, 0), null, java.util.List.of()));
+    }
+
+    @AfterEach
+    void clearScope() { SecurityContextHolder.clearContext(); }
 
     @Test
     void legacyDatabaseKeepsHitodamaAndRejectsAnUnsavableChange() {
@@ -29,7 +41,7 @@ class ButtonStyleSettingsTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertEquals("settings", submit(service, loaded, ButtonStyle.OFUDA, response));
         assertEquals(409, response.getStatus());
-        verify(mapper, never()).save(any(), any());
+        verify(mapper, never()).save(any(), any(), org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test
@@ -40,8 +52,8 @@ class ButtonStyleSettingsTest {
 
         assertEquals("redirect:/settings", submit(service, service.load(), ButtonStyle.STONE,
                 new MockHttpServletResponse()));
-        verify(mapper).save(AppSettings.DEFAULTS, ButtonStyle.STONE);
-        when(mapper.findButtonStyle()).thenReturn(ButtonStyle.STONE);
+        verify(mapper).save(AppSettings.DEFAULTS, ButtonStyle.STONE, 1L);
+        when(mapper.findButtonStyle(1L)).thenReturn(ButtonStyle.STONE);
         assertEquals(ButtonStyle.STONE, service.load().buttonStyle());
     }
 

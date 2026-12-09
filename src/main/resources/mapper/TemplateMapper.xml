@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.tukumo_tyou.TemplateMapper">
+ <sql id="owner"><bind name="ownerId" value="@com.example.tukumo_tyou.AccountScope@id()"/></sql>
  <resultMap id="template" type="com.example.tukumo_tyou.TodoTemplate">
   <id property="templateId" column="template_id"/>
   <result property="templateName" column="template_name"/>
@@ -10,20 +11,35 @@
   </collection>
  </resultMap>
  <select id="findAll" resultMap="template">
+  <include refid="owner"/>
+
   SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
   FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
+  WHERE t.owner_id = #{ownerId}
   ORDER BY t.template_id,i.sort_order
  </select>
  <select id="findById" resultMap="template">
+  <include refid="owner"/>
+
   SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
   FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
-  WHERE t.template_id=#{id} ORDER BY i.sort_order
+  WHERE t.owner_id = #{ownerId} AND t.template_id=#{id} ORDER BY i.sort_order
  </select>
  <insert id="insert" parameterType="com.example.tukumo_tyou.TodoTemplate" useGeneratedKeys="true" keyProperty="templateId" keyColumn="template_id">
-  INSERT INTO todo_templates(template_name) VALUES(#{templateName})
+  <include refid="owner"/>
+
+  INSERT INTO todo_templates(owner_id,template_name) VALUES(#{ownerId},#{templateName})
  </insert>
- <update id="update">UPDATE todo_templates SET template_name=#{templateName} WHERE template_id=#{templateId}</update>
- <delete id="delete">DELETE FROM todo_templates WHERE template_id=#{id}</delete>
- <delete id="deleteItems">DELETE FROM todo_template_items WHERE template_id=#{id}</delete>
- <insert id="insertItem">INSERT INTO todo_template_items(template_id,task_name,is_daily,sort_order) VALUES(#{templateId},#{item.taskName},#{item.daily},#{order})</insert>
+ <update id="update">
+  <include refid="owner"/>
+UPDATE todo_templates SET template_name=#{templateName} WHERE owner_id = #{ownerId} AND template_id=#{templateId}</update>
+ <delete id="delete">
+  <include refid="owner"/>
+DELETE FROM todo_templates WHERE owner_id = #{ownerId} AND template_id=#{id}</delete>
+ <delete id="deleteItems">
+  <include refid="owner"/>
+DELETE i FROM todo_template_items i JOIN todo_templates t ON t.template_id = i.template_id WHERE t.owner_id = #{ownerId} AND t.template_id = #{id}</delete>
+ <insert id="insertItem">
+  <include refid="owner"/>
+INSERT INTO todo_template_items(template_id,task_name,is_daily,sort_order) SELECT t.template_id, #{item.taskName}, #{item.daily}, #{order} FROM todo_templates t WHERE t.owner_id = #{ownerId} AND t.template_id = #{templateId}</insert>
 </mapper>

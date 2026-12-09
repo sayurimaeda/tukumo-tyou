@@ -36,6 +36,10 @@
                 <label><input id="daily-in-grid" type="checkbox"> 毎日のお務めを暦にも表示する</label>
             </section>
             <p id="calendar-task-error" role="status" hidden>お務めを取得できませんでした。</p>
+            <div id="calendar-weather-note" th:unless="${portfolioReadOnly == true}" hidden>
+                <p id="calendar-weather-status" role="status"></p>
+                <small th:replace="~{weather :: attribution}"></small>
+            </div>
             <div class="calendar-grid" role="grid">
                 <div class="calendar-weekday" role="columnheader" th:each="weekday : ${weekdays}" th:text="${weekday}">日</div>
                 <div class="calendar-cell"
@@ -120,13 +124,13 @@
                     const taskName = document.createElement("a");
                     taskName.classList.add("calendar-todo");
                     taskName.href = `/todos/${todo.todoId}/edit`;
-                    if (todo.dueDate && todo.dueDate < today && todo.progressStatus !== "COMPLETED") {
+                    if (!todo.daily && todo.dueDate && todo.dueDate < today && todo.progressStatus !== "COMPLETED") {
                         taskName.classList.add("is-overdue");
                     }
                     const labels = [];
                     if (todo.scheduledDate === date) labels.push("予定");
                     if (todo.dueDate === date) labels.push("期限");
-                    dateCell.appendChild(taskName);
+                    dateCell.insertBefore(taskName, dateCell.querySelector(".calendar-weather"));
                     return { todo, taskName, labels };
                 });
                 if (!taskElements.length) continue;
@@ -134,16 +138,16 @@
                 const toggleButton = document.createElement("button");
                 toggleButton.type = "button";
                 toggleButton.classList.add("calendar-more-button");
-                dateCell.appendChild(toggleButton);
+                dateCell.insertBefore(toggleButton, dateCell.querySelector(".calendar-weather"));
                 let expanded = false;
                 function updateTasks() {
                     const includeDaily = showRecurring && toggle.checked;
                     const visibleCount = includeDaily ? taskElements.length : datedTodos.length;
-                    const remainingCount = visibleCount - 3;
+                    const remainingCount = weekly ? 0 : visibleCount - 3;
                     for (const [index, { todo, taskName, labels }] of taskElements.entries()) {
                         const visibleLabels = includeDaily && todo.daily ? ["毎日", ...labels] : labels;
                         taskName.textContent = visibleLabels.join("・") + "：" + todo.taskName;
-                        taskName.hidden = index >= visibleCount || (!expanded && index >= 3);
+                        taskName.hidden = index >= visibleCount || (!weekly && !expanded && index >= 3);
                     }
                     toggleButton.hidden = remainingCount <= 0;
                     if (toggleButton.hidden) expanded = false;

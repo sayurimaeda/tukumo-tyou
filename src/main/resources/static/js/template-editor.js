@@ -33,4 +33,4 @@ templateEditor.addEventListener("submit", event => {
     templateEditor.elements.daily.value = rows.map(row => row.daily).join("\n");
 });
 
-templateSave.disabled = false;
+templateSave.disabled = templateEditor.dataset.conflict === "true";

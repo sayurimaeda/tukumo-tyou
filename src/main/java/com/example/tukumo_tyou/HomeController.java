@@ -72,9 +72,21 @@ public class HomeController {
         model.addAttribute("incompleteCount", todayTodos.size() - completedCount);
         model.addAttribute("progressSpeech", progressSpeech(
                 appSettings, today, todayTodos.size(), completedCount, inProgressCount, overdue));
+        model.addAttribute("speechFacts", SharedPreferences.json(new SpeechFacts(
+                today.toString(), todayTodos.size(), completedCount, inProgressCount, appSettings.isTwoStep(),
+                todayTodos.stream().map(SpeechTask::from).toList(), overdue.stream().map(SpeechTask::from).toList())));
         model.addAttribute("progressPercent", todayTodos.isEmpty()
                 ? 0 : Math.round(completedCount * 100.0 / todayTodos.size()));
         return "index";
+    }
+
+    private record SpeechFacts(String today, int total, long completed, long inProgress, boolean twoStep,
+                               List<SpeechTask> tasks, List<SpeechTask> overdue) {}
+    private record SpeechTask(String taskName, boolean daily, String dueDate) {
+        static SpeechTask from(Todo task) {
+            return new SpeechTask(task.getTaskName(), Boolean.TRUE.equals(task.getDaily()),
+                    task.getDueDate() == null ? null : task.getDueDate().toString());
+        }
     }
 
     private static String progressSpeech(AppSettings settings, LocalDate today, int total,
@@ -106,21 +118,35 @@ public class HomeController {
                         @RequestParam(required = false) String status,
                         @RequestParam(defaultValue = "1") int page,
                         @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model) {
-        keyword = keyword == null ? "" : keyword;
-        order = normalizeOrder(order);
-        String filter = status == null || status.isBlank() ? "INCOMPLETE" : settings.progressFilter(status);
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
-        TodoService.TodoPage result = todoService.searchPage(keyword, order, filter, today, page);
-        model.addAttribute("filter", filter);
+        var query = TodoService.ListQuery.from(keyword, order, status, settings);
+        TodoService.TodoPage result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), page);
+        model.addAttribute("filter", query.status());
         model.addAttribute("todos", result.todos());
         model.addAttribute("totalCount", result.total());
         model.addAttribute("currentPage", result.page());
         model.addAttribute("totalPages", result.totalPages());
         model.addAttribute("firstItem", result.total() == 0 ? 0 : (result.page() - 1) * 10 + 1);
         model.addAttribute("lastItem", Math.min(result.total(), result.page() * 10L));
-        model.addAttribute("keyword", keyword);
-        model.addAttribute("order", order);
+        model.addAttribute("keyword", query.keyword());
+        model.addAttribute("order", query.order());
         return "todos";
+    }
+
+    @PostMapping("/todos/{id}/pin")
+    public String setPinned(@PathVariable BigInteger id, @RequestParam boolean pinned,
+                            @RequestParam(required = false) String keyword,
+                            @RequestParam(required = false) String order,
+                            @RequestParam(required = false) String status,
+                            @RequestParam(defaultValue = "1") int page,
+                            @ModelAttribute(value = "appSettings", binding = false) AppSettings settings,
+                            RedirectAttributes redirect) {
+        var query = TodoService.ListQuery.from(keyword, order, status, settings);
+        todoService.setPinned(id, pinned);
+        redirect.addAttribute("keyword", query.keyword());
+        redirect.addAttribute("order", query.order());
+        redirect.addAttribute("status", query.status());
+        redirect.addAttribute("page", page);
+        return "redirect:/todos";
     }
 
     @GetMapping("/todos/{id}/delete")
@@ -174,6 +200,7 @@ public class HomeController {
             redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
             return "redirect:/todos";
         }
+        model.addAttribute("editRevision", todo.editToken());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", false);
         return "edit";
@@ -182,8 +209,10 @@ public class HomeController {
     @PostMapping("/todos/{id}/confirm")
     public String confirmEdit(@PathVariable BigInteger id, @Valid @ModelAttribute Todo todo,
                               BindingResult bindingResult, Model model,
+                              @RequestParam(required = false) String editRevision,
                               @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
         todo.setTodoId(id);
+        model.addAttribute("editRevision", editRevision);
         if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
             bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
         }
@@ -198,8 +227,10 @@ public class HomeController {
     }
 
     @PostMapping("/todos/{id}/edit")
-    public String rewriteEdit(@PathVariable BigInteger id, @ModelAttribute Todo todo, Model model) {
+    public String rewriteEdit(@PathVariable BigInteger id, @ModelAttribute Todo todo, Model model,
+                              @RequestParam(required = false) String editRevision) {
         todo.setTodoId(id);
+        model.addAttribute("editRevision", editRevision);
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", false);
         return "edit";
@@ -208,9 +239,11 @@ public class HomeController {
     @PostMapping("/todos/{id}")
     public String updateTodo(@PathVariable BigInteger id, @Valid @ModelAttribute Todo todo,
                              BindingResult bindingResult,
+                             @RequestParam(required = false) String editRevision,
                              @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings,
-                             Model model, RedirectAttributes redirectAttributes) {
+                             Model model, RedirectAttributes redirectAttributes, jakarta.servlet.http.HttpServletResponse response) {
         todo.setTodoId(id);
+        model.addAttribute("editRevision", editRevision);
         if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
             bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
         }
@@ -218,11 +251,13 @@ public class HomeController {
             model.addAttribute("confirming", false);
             return "edit";
         }
-        Todo stored = todoService.findById(id);
-        if (stored != null && todo.getProgressStatus().equals(appSettings.visibleProgress(stored.getProgressStatus()))) {
-            todo.setProgressStatus(stored.getProgressStatus());
+        int updatedRows = todoService.updateFromForm(todo, editRevision, appSettings, false);
+        if (updatedRows == TodoService.STALE) {
+            response.setStatus(409);
+            model.addAttribute("editConflict", true);
+            model.addAttribute("confirming", false);
+            return "edit";
         }
-        int updatedRows = todoService.update(todo);
         if (updatedRows == 0) {
             redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
             return "redirect:/todos";

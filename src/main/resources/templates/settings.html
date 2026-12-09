@@ -134,7 +134,7 @@
                     </div>
                 </div>
             </fieldset>
-            <fieldset id="notice-settings" th:attr="data-settings-saved=${settingsMessage != null}">
+            <fieldset id="notice-settings">
                 <legend>お触れのしつらえ</legend>
                 <div class="notice-settings-options">
                     <section aria-labelledby="morning-notice-title">
@@ -154,14 +154,80 @@
                     <h2>ブラウザーの通知許可</h2>
                     <p id="notice-permission-state" role="status"></p>
                     <button class="btn sub notice-permission-button" id="notification-enable" type="button"><span aria-hidden="true">🔊︎</span> お触れの受け取りを許可する</button>
-                    <p>通知時刻は日本時間です。お触れはアプリを開いている間に届き、このブラウザーに設定を保存します。</p>
-                    <p id="notice-settings-message" role="status" hidden></p>
+                    <p>通知時刻は日本時間です。お触れはアプリを開いている間に届きます。ブラウザーの通知許可は端末ごとに設定します。</p>
                 </div>
             </fieldset>
+            <fieldset id="voice-settings">
+                <legend>声のしつらえ</legend>
+                <div class="voice-settings-options">
+                    <div>
+                        <label for="voice-mode">読み上げ音声</label>
+                        <select class="form-input" id="voice-mode">
+                            <option value="companion">相棒に合わせる</option>
+                            <option value="standard">標準音声</option>
+                        </select>
+                        <label for="voice-tone">話し方</label>
+                        <select class="form-input" id="voice-tone">
+                            <option value="companion">相棒の口調</option>
+                            <option value="standard">標準の口調</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="voice-rate">読み上げ速度 <output id="voice-rate-value" for="voice-rate">1.00倍</output></label>
+                        <input id="voice-rate" type="range" min="0.75" max="1.25" step="0.05" value="1">
+                        <label for="voice-pitch">声の高さ <output id="voice-pitch-value" for="voice-pitch">1.00倍</output></label>
+                        <input id="voice-pitch" type="range" min="0.75" max="1.25" step="0.05" value="1">
+                    </div>
+                </div>
+                <p>相棒なしの場合は標準が初期値です。使える声は端末によって異なります。</p>
+                <div class="voice-settings-actions">
+                    <button class="btn sub notice-permission-button" id="voice-preview" type="button"><span aria-hidden="true">🔊︎</span> 声を試す</button>
+                    <button class="btn sub" id="voice-preview-stop" type="button">試聴を停止</button>
+                    <button class="btn sub" id="voice-reset" type="button">速度・高さを初期値に戻す</button>
+                </div>
+                <p id="voice-settings-message" role="status" hidden></p>
+            </fieldset>
+            <fieldset id="weather-settings" th:unless="${portfolioReadOnly == true}">
+                <legend>空模様のしつらえ</legend>
+                <div class="weather-settings-options">
+                    <div>
+                        <label><input id="weather-enabled" type="checkbox"> 空模様を表示する</label>
+                        <label><input id="weather-calendar" type="checkbox"> 暦に天気予報を表示する</label>
+                        <label><input id="weather-morning" type="checkbox"> 朝のお触れに天気予報を含める</label>
+                    </div>
+                    <div>
+                        <label for="weather-location">現場の地域を検索（市区町村名など、2文字以上）</label>
+                        <div class="weather-actions">
+                            <input id="weather-location" class="form-input" maxlength="60">
+                            <button id="weather-search" type="button" class="btn sub">地域を検索</button>
+                        </div>
+                        <select id="weather-results" class="form-input" aria-label="現場の地域の候補" hidden></select>
+                        <p id="weather-selected" aria-live="polite"></p>
+                        <button id="weather-clear" type="button" class="btn sub" hidden>地域を解除</button>
+                        <p id="weather-settings-message" role="status"></p>
+                        <small>地域検索は <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>・<a href="https://www.geonames.org/">GeoNames</a> を使用します。</small>
+                    </div>
+                </div>
+            </fieldset>
+            <div id="shared-settings-draft" th:attr="data-preferences=${draftSharedJson},data-submitted=${submittedSharedDraft == true}">
+                <input type="hidden" name="settingsRevision" th:value="${draftSharingRevision}">
+                <input type="hidden" name="initialOnly" th:value="${draftInitialOnly}">
+                <input type="hidden" name="sharedPreferences">
+                <div id="shared-settings-import" class="paper-card" hidden>
+                    <p>このブラウザーに以前のお触れまたは声の設定があります。共有に使う設定は、採用したい端末で選んでください。</p>
+                    <p id="shared-settings-import-summary"></p>
+                    <button type="button" id="shared-settings-import-button" class="btn sub">このブラウザーの設定を読み込む</button>
+                    <p id="shared-settings-import-feedback" role="status"></p>
+                </div>
+            </div>
             <div class="settings-actions">
                 <button type="submit" class="btn" th:disabled="${!loadedSettings.available}">設定を保存</button>
             </div>
         </form>
+        <form class="settings-actions" method="post" th:action="@{/logout}" th:unless="${portfolioReadOnly == true}">
+            <button class="btn sub" type="submit">ログアウト</button>
+        </form>
     </main>
+    <script th:src="@{/js/voice-settings.js}" defer></script>
 </body>
 </html>

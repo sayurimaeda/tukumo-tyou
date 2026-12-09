@@ -64,5 +64,6 @@ function updateCompanionChoices() {
 companionChoices.forEach(button => button.addEventListener('click', () => {
     companionValue.value = button.dataset.companionChoice;
     updateCompanionChoices();
+    companionValue.dispatchEvent(new Event("change"));
 }));
 updateCompanionChoices();

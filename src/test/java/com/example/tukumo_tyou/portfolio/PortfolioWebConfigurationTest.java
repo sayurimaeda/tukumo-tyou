@@ -26,7 +26,8 @@ class PortfolioWebConfigurationTest {
             assertNotNull(chain.getRequest());
         }
         for (String path : new String[]{"/api/todos", "/settings", "/progress/status",
-                "/templates/save", "/trash/1/delete", "/mcp"}) {
+                "/templates/save", "/trash/1/delete", "/todos/1/pin", "/mcp", "/api/notice-history", "/api/notice-history/read",
+                "/api/notice-history/2026-12-09/morning", "/api/notice-history/2026-12-09/morning/read"}) {
             for (String method : new String[]{"POST", "PUT", "PATCH", "DELETE"}) {
                 var chain = new MockFilterChain();
                 var response = new MockHttpServletResponse();
@@ -43,7 +44,7 @@ class PortfolioWebConfigurationTest {
         assertThrows(IllegalStateException.class, () -> new PortfolioWebConfiguration(""));
         var db = mock(JdbcTemplate.class);
         var controller = new PortfolioReadinessController(db);
-        when(db.queryForObject("SELECT settings_id FROM app_settings WHERE settings_id = 1", Integer.class))
+        when(db.queryForObject("SELECT 1 FROM app_settings WHERE owner_id = 1", Integer.class))
                 .thenReturn(1).thenThrow(new DataAccessResourceFailureException("internal detail"));
         assertEquals(200, controller.readiness().getStatusCode().value());
         var unavailable = controller.readiness();

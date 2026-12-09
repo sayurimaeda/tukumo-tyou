@@ -137,7 +137,7 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
 .page-kicker, .section-kicker { margin: 0 0 .25rem; color: var(--accent); font-size: .75rem; font-weight: 750; letter-spacing: .14em; }
 .page-description { margin: -.75rem 0 0; color: var(--ink); opacity: .78; }
 .paper-card,
-:is(.settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays) {
+:is(.settings-form > fieldset, .settings-basics > fieldset) {
     position: relative;
     min-width: 0;
     padding: clamp(18px, 2.1vw, 30px);
@@ -151,7 +151,7 @@ body[data-display="YOKAI"][data-brightness="DARK"] {
     box-shadow: 0 1px 3px #21181712;
 }
 /* Bound paper pages: the gutter and fine rule follow the selected ink. */
-body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays) {
+body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset) {
     border-radius: 2px 7px 5px 2px;
     border-inline-start: 3px double color-mix(in srgb, var(--accent) 65%, var(--rule));
     background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 1rem),
@@ -162,7 +162,7 @@ body[data-display="SIMPLE"] :is(.paper-card, .settings-form > fieldset, .setting
 }
 
 /* The sheet turns around two horizontal rollers. Only the ends project. */
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays) {
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset) {
     --roll-edge: color-mix(in srgb, var(--ink) 30%, transparent);
     margin-inline: .35rem;
     padding: clamp(1rem, 1.8vw, 1.55rem) clamp(.9rem, 2vw, 1.65rem);
@@ -176,8 +176,8 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings
     border-radius: 5px 5px 12px 10px / 6px 6px 3px 4px;
     box-shadow: inset 0 1px 2px var(--roll-edge), 0 4px 6px #21151038;
 }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays)::before,
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays)::after {
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset)::before,
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset)::after {
     content: "";
     position: absolute;
     inset-inline: -5px;
@@ -189,8 +189,8 @@ body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings
     box-shadow: 0 1px 1px #21151055;
     pointer-events: none;
 }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays)::before { top: -4px; }
-body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset, .settings-workdays .workdays-holidays)::after { bottom: -4px; }
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset)::before { top: -4px; }
+body[data-display="YOKAI"] :is(.paper-card, .settings-form > fieldset, .settings-basics > fieldset)::after { bottom: -4px; }
 .container > .paper-card + .paper-card { margin-block-start: 1.15rem; }
 .container > :is(.page-description, .todo-empty, [role="status"]):not(:empty) {
     width: fit-content; max-width: 100%; margin: 0 0 1rem; padding: .22rem .65rem;
@@ -310,10 +310,61 @@ html:has(.delete-confirmation[open]) { overflow: hidden; }
 .notice-time { display: inline-block; width: min(100%, 10rem); }
 .notice-permissions { padding-top: .65rem; margin-top: .65rem; border-top: 1px solid var(--rule); }
 .notice-permission-button { display: inline-flex; align-items: center; gap: .4em; }
+.voice-settings-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem 1.2rem; }
+.voice-settings-options label { margin: .25rem 0 .1rem; }
+.voice-settings-options output { margin-inline-start: .4em; font-size: .9em; }
+.voice-settings-options input[type="range"] { inline-size: 100%; min-block-size: 32px; accent-color: var(--accent); }
+.voice-settings-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .sidebar-notice { margin-top: .75rem; padding: .65rem; }
 .home-notice [data-latest-notice] { border-top: 1px solid var(--rule); margin-top: .5rem; overflow-wrap: anywhere; }
+.notice-history-summary { border-top: 1px solid var(--rule); margin-top: .65rem; overflow-wrap: anywhere; }
+.notice-history-summary p { margin: .45rem 0; }
+#notice-latest-content {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+.notice-history-links, .notice-history-actions, .notice-dialog-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .4rem .75rem;
+}
+.notice-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: .5rem;
+    width: min(40rem, calc(100% - 1rem));
+    max-height: calc(100dvh - 1rem);
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    overflow: visible;
+}
+.notice-dialog::backdrop { background: #21181788; }
+body:has(.notice-dialog:modal) { overflow: hidden; }
+.notice-dialog-card {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+    gap: .65rem;
+    overflow-wrap: anywhere;
+}
+.notice-dialog-header { justify-content: space-between; }
+.notice-dialog-header h2, .notice-dialog-footer p { margin: 0; }
+.notice-dialog-list { min-height: 0; overflow: auto; border-block: 1px solid var(--rule); }
+.notice-dialog-list ol { margin: 0; padding: 0; list-style: none; }
+.notice-dialog-list li { padding: .55rem 0; }
+.notice-dialog-list li + li { border-top: 1px solid var(--rule); }
+.notice-dialog-list li p { margin: .3rem 0; }
+.notice-item-heading time, .notice-history-summary time { font-size: .9em; }
+.notice-item-heading [data-notice-unread] { font-weight: 700; }
+.notice-dialog-footer .notice-history-actions { justify-content: flex-end; }
 @media (min-width: 768px) {
     .notice-settings-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .voice-settings-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
     .template-row { grid-template-columns: minmax(0, 1fr); }
@@ -530,6 +581,31 @@ body[data-brightness="DARK"] .overdue-badge img { filter: brightness(0) invert(1
 .todo-actions { display: flex; flex-wrap: wrap; gap: .35rem; min-width: max-content; }
 .todo-actions .btn { min-width: 4.5rem; padding-inline: .55rem; font-size: .875rem; }
 .todo-name { overflow-wrap: anywhere; }
+.todo-create-action { display: flex; flex-wrap: wrap; gap: .4rem; }
+.todo-pin { display: inline-flex; margin-inline: .3em; vertical-align: middle; }
+.todo-pin-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .28em;
+    min-height: 2rem;
+    padding: .2em .45em;
+    border: 1px solid color-mix(in srgb, currentColor 48%, transparent);
+    border-radius: .22em;
+    background: var(--paper);
+    color: var(--heading);
+    font: inherit;
+    font-size: .85rem;
+    cursor: pointer;
+}
+.todo-pin-button svg {
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+.todo-pin-button.is-pinned svg { fill: currentColor; }
+.todo-pin-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .todo-order { display: flex; flex-wrap: wrap; }
 .todo-card-label { display: none; }
 
@@ -563,7 +639,8 @@ body[data-brightness="DARK"] .overdue-badge img { filter: brightness(0) invert(1
 .settings-workdays .workdays-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
 .settings-workdays .workdays-week { min-width: 0; }
 .settings-workdays .workdays-week h2 { margin: 0 0 .45rem; }
-.settings-workdays .workdays-holidays { min-width: 0; margin: 0; padding: .45rem .75rem .7rem; }
+.settings-workdays .workdays-holidays { min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings-workdays .workdays-holidays legend { margin: 0 0 .45rem; padding: 0; }
 .settings-workdays .workdays-holidays label { display: block; padding-block: .3rem; }
 .settings-workdays #workday-summary { margin: .45rem 0 0; color: var(--heading); font-weight: 700; }
 .settings-form :is(legend, h2) { color: var(--heading); font-size: 1.15rem; font-weight: 750; }
@@ -790,6 +867,7 @@ body {
     .todo-actions { min-width: 0; margin-top: .2rem; }
     .todo-table { table-layout: auto; }
     .todo-actions .btn { min-height: 44px; }
+    .todo-pin-button { min-height: 44px; }
     .settings-actions .btn { width: 100%; }
     .button-choice-icons .menu-icon { width: 40px; }
     .calendar-navigation { align-items: flex-start; gap: .65rem; }
@@ -935,3 +1013,22 @@ body[data-display="SIMPLE"][data-theme="#8874a6"], body[data-display="YOKAI"][da
 body[data-display="SIMPLE"][data-theme="#587c9f"], body[data-display="YOKAI"][data-background="moon-blue"] { --accent:#587c9f; }
 body[data-display="SIMPLE"][data-theme="#7c8564"], body[data-display="YOKAI"][data-background="tsukumogami-green"] { --accent:#7c8564; }
 body[data-display="SIMPLE"][data-theme="#c66f83"], body[data-display="YOKAI"][data-background="yokai-village-pink"] { --accent:#c66f83; }
+body > main.account-page { grid-column: 1 / -1; width: min(100%, 33rem); margin-inline: auto; }
+.account-form { display: grid; gap: .85rem; }
+.account-form > label { display: block; }
+.account-form .btn { justify-self: start; }
+.home-weather { grid-column: 1 / -1; }
+.home-weather p, #calendar-weather-note p { margin: .4rem 0; }
+.weather-settings-options { display: grid; gap: 1rem; }
+.weather-settings-options label { display: block; margin-block: .35rem; }
+.weather-settings-options > div { min-width: 0; }
+.weather-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.weather-actions input { flex: 1 1 12rem; min-width: 0; }
+.weather-week { margin-block: .7rem; }
+.weather-week summary { cursor: pointer; }
+#weather-days { padding-inline-start: 1.3rem; }
+#weather-days li { padding-block: .16rem; }
+.calendar-weather { display: block; margin-top: .25rem; font-size: .8em; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+    .weather-settings-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

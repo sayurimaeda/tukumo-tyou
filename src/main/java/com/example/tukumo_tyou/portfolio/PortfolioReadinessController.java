@@ -20,7 +20,7 @@ public class PortfolioReadinessController {
     ResponseEntity<Void> readiness() {
         try {
             Integer row = database.queryForObject(
-                    "SELECT settings_id FROM app_settings WHERE settings_id = 1", Integer.class);
+                    "SELECT 1 FROM app_settings WHERE owner_id = 1", Integer.class);
             return Integer.valueOf(1).equals(row) ? ResponseEntity.ok().build()
                     : ResponseEntity.status(503).build();
         } catch (DataAccessException exception) {

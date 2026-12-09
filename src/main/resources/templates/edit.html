@@ -11,8 +11,10 @@
     <main class="container task-form-page">
         <h1 class="page-title">書き直し</h1>
         <section class="paper-card task-form-card">
+        <p th:if="${editConflict}" role="alert">別の端末で更新されたため保存できませんでした。入力内容を控えてから、最新のお務めを開き直してください。 <a th:href="@{/todos/{id}/edit(id=${todo.todoId})}">最新のお務めを開く</a></p>
 
         <form th:if="${!confirming}" th:action="@{/todos/{id}/confirm(id=${todo.todoId})}" th:object="${todo}" method="post">
+            <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
             <div class="form-row">
                 <label class="form-label" for="taskName">お務め名</label>
                 <input class="form-input" id="taskName" type="text" th:field="*{taskName}">
@@ -20,7 +22,8 @@
             </div>
             <div class="form-row">
                 <label class="form-label" for="dueDate">期限</label>
-                <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}">
+                <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}" aria-describedby="daily-deadline-help">
+                <small id="daily-deadline-help">毎日のお務めは期限超過の対象外です。</small>
             </div>
             <div class="form-row">
                 <label class="form-label" for="scheduledDate">日付</label>
@@ -44,7 +47,7 @@
                 </select>
                 <p class="error" th:if="${#fields.hasErrors('progressStatus')}" th:errors="*{progressStatus}"></p>
             </div>
-            <p><button class="btn" type="submit">確認する</button></p>
+            <p><button class="btn" type="submit" th:disabled="${editConflict == true}">確認する</button></p>
             <p><a class="btn sub" href="/todos">お務め帖へ</a></p>
         </form>
 
@@ -59,6 +62,7 @@
             </p>
 
             <form th:action="@{/todos/{id}(id=${todo.todoId})}" th:object="${todo}" method="post">
+                <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <input type="hidden" th:field="*{taskName}">
                 <input type="hidden" th:field="*{scheduledDate}">
                 <input type="hidden" th:field="*{dueDate}">
@@ -67,6 +71,7 @@
                 <button class="btn" type="submit">保存する</button>
             </form>
             <form th:action="@{/todos/{id}/edit(id=${todo.todoId})}" th:object="${todo}" method="post">
+                <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <input type="hidden" th:field="*{taskName}">
                 <input type="hidden" th:field="*{scheduledDate}">
                 <input type="hidden" th:field="*{dueDate}">

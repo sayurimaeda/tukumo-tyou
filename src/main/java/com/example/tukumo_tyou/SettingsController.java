@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import tools.jackson.core.JacksonException;
 
 @Controller
 public class SettingsController {
@@ -39,6 +40,9 @@ public class SettingsController {
                        @RequestParam(required = false) Integer[] workdays,
                        @RequestParam(defaultValue = "false") boolean holidaysOff,
                        @RequestParam(required = false) String themeColor,
+                       @RequestParam(required = false) String settingsRevision,
+                       @RequestParam(required = false) String sharedPreferences,
+                       @RequestParam(defaultValue = "false") boolean initialOnly,
                        @ModelAttribute(value = "loadedSettings", binding = false) AppSettingsService.Loaded loaded,
                        Model model, HttpServletResponse response, RedirectAttributes redirect) {
         // Missing on older forms. The current form always sends the -1 marker.
@@ -60,6 +64,23 @@ public class SettingsController {
         model.addAttribute("draft", draft);
         ButtonStyle selected = buttonStyle == null ? loaded.buttonStyle() : buttonStyle;
         model.addAttribute("draftButtonStyle", selected);
+        SharedPreferences preferences = null;
+        if (settingsRevision != null) {
+            model.addAttribute("draftSharingRevision", settingsRevision);
+            model.addAttribute("draftInitialOnly", initialOnly);
+        }
+        if (sharedPreferences != null && !sharedPreferences.isBlank()) {
+            try {
+                if (settingsRevision == null) throw new IllegalArgumentException("A revision is required");
+                preferences = SharedPreferences.parse(sharedPreferences, settings.sharedView(loaded).preferences().weather());
+                model.addAttribute("draftSharedJson", SharedPreferences.json(preferences));
+                model.addAttribute("submittedSharedDraft", true);
+            } catch (IllegalArgumentException | JacksonException e) {
+                response.setStatus(400);
+                model.addAttribute("settingsError", "お触れ、声、空模様の設定値を確認してください。");
+                return "settings";
+            }
+        }
         if (!loaded.available()) {
             response.setStatus(503);
             model.addAttribute("settingsError", "設定を保存できませんでした。設定用データベースを確認してください。");
@@ -76,7 +97,13 @@ public class SettingsController {
             return "settings";
         }
         try {
-            settings.save(draft, selected, loaded);
+            if (settingsRevision == null) {
+                settings.save(draft, selected, loaded);
+            } else if (!settings.saveShared(draft, selected, loaded, settingsRevision, preferences, initialOnly)) {
+                response.setStatus(409);
+                model.addAttribute("settingsError", "別の端末で設定が更新されました。最新の設定を開き直してから、変更を入力してください。");
+                return "settings";
+            }
         } catch (DataAccessException e) {
             response.setStatus(503);
             model.addAttribute("settingsError", "設定を保存できませんでした。時間をおいて再度お試しください。");
@@ -92,7 +119,8 @@ public class SettingsController {
                        AppSettingsService.Loaded loaded, Model model, HttpServletResponse response,
                        RedirectAttributes redirect) {
         return save(progressMode, displayMode, brightnessMode, backgroundKey, companionCode, buttonStyle,
-                workdays, loaded.settings().holidaysOff(), themeColor, loaded, model, response, redirect);
+                workdays, loaded.settings().holidaysOff(), themeColor, null, null, false,
+                loaded, model, response, redirect);
     }
 
     private static String emptyToNull(String value) {
@@ -113,9 +141,11 @@ public class SettingsController {
 class PageSettings {
 
     private final AppSettingsService settings;
+    private final SharedPageState pages;
 
-    PageSettings(AppSettingsService settings) {
+    PageSettings(AppSettingsService settings, SharedPageState pages) {
         this.settings = settings;
+        this.pages = pages;
     }
 
     @ModelAttribute
@@ -130,7 +160,16 @@ class PageSettings {
         model.addAttribute("companionSealed", companionSealed);
         model.addAttribute("sealedCompanionImageUrl", AppSettingsService.SEALED_COMPANION_IMAGE_URL);
         model.addAttribute("needsCompanionReselection", companionCode != null && !companionSealed && companion == null);
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String path = request.getRequestURI().substring(request.getContextPath().length()).split(";", 2)[0];
+        var sharing = settings.sharedView(loaded);
+        model.addAttribute("accountScope", Long.toString(AccountScope.id()));
+        model.addAttribute("sharedStateJson", SharedPreferences.json(sharing));
+        model.addAttribute("draftSharedJson", SharedPreferences.json(sharing.preferences()));
+        model.addAttribute("draftSharingRevision", sharing.revision());
+        model.addAttribute("draftInitialOnly", !sharing.initialized());
+        String scope = pages.scope(path);
+        model.addAttribute("sharedPageScope", scope);
+        model.addAttribute("sharedPageVersion", pages.version(scope));
         String menuPage = path.startsWith("/todos") ? "/todos"
                 : path.startsWith("/templates") ? "/templates"
                 : path.startsWith("/trash") ? "/trash" : path;

@@ -38,7 +38,8 @@ public record AppSettings(String progressMode, String displayMode, String bright
 
     public boolean matchesFilter(Todo todo, String filter, java.time.LocalDate today) {
         if ("OVERDUE".equals(filter)) {
-            return todo.getDueDate() != null && todo.getDueDate().isBefore(today)
+            return !Boolean.TRUE.equals(todo.getDaily())
+                    && todo.getDueDate() != null && todo.getDueDate().isBefore(today)
                     && !"COMPLETED".equals(todo.getProgressStatus());
         }
         if ("INCOMPLETE".equals(filter)) return !"COMPLETED".equals(todo.getProgressStatus());

@@ -20,7 +20,8 @@
             </div>
             <div class="form-row">
                 <label class="form-label" for="dueDate">期限</label>
-                <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}">
+                <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}" aria-describedby="daily-deadline-help">
+                <small id="daily-deadline-help">毎日のお務めは期限超過の対象外です。</small>
             </div>
             <div class="form-row">
                 <label class="form-label" for="daily">頻度</label>

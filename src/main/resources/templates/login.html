@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ログイン | つくも帖</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body data-display="SIMPLE" data-brightness="LIGHT">
+<main class="container account-page">
+    <h1 class="page-title">つくも帖</h1>
+    <section class="paper-card" aria-labelledby="login-title">
+        <h2 id="login-title">ログイン</h2>
+        <p role="alert" th:if="${param.error != null}">利用者名またはパスワードを確認してください。</p>
+        <p role="status" th:if="${param.registered != null}">登録しました。利用者名とパスワードでログインしてください。</p>
+        <p role="status" th:if="${param.logout != null}">ログアウトしました。</p>
+        <form class="account-form" method="post" th:action="@{/login}">
+            <label>利用者名<input class="form-input" name="username" autocomplete="username" required maxlength="32"></label>
+            <label>パスワード<input class="form-input" name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
+            <label><input type="checkbox" name="remember-me"> この端末でログインを保持する</label>
+            <button class="btn" type="submit">ログイン</button>
+        </form>
+        <p><a class="card-link" th:href="@{/register}">利用者登録</a></p>
+    </section>
+</main>
+</body>
+</html>

@@ -20,9 +20,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Transactional
-class TodoFeedbackTest {
+class TodoFeedbackTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired TodoService service;
 
@@ -77,7 +77,7 @@ class TodoFeedbackTest {
     @ParameterizedTest
     @ValueSource(strings = {"TWO_STEP", "THREE_STEP"})
     void defaultListAndApiReflectModeAndStatusTransitions(String mode) throws Exception {
-        jdbc.update("UPDATE app_settings SET progress_mode=? WHERE settings_id=1", mode);
+        jdbc.update("UPDATE app_settings SET progress_mode=? WHERE owner_id=?", mode, AccountScope.id());
         String key = UUID.randomUUID().toString();
         String initial = mode.equals("TWO_STEP") ? "NOT_COMPLETED" : "NOT_STARTED";
         Todo open = createFixture(key + "-open", initial);

@@ -3,7 +3,9 @@
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.tukumo_tyou.TodoMapper">
+    <sql id="owner"><bind name="ownerId" value="@com.example.tukumo_tyou.AccountScope@id()"/></sql>
     <select id="findAll" resultType="com.example.tukumo_tyou.Todo">
+        <include refid="owner"/>
         SELECT
             todo_id,
             task_name,
@@ -14,12 +16,13 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at
+            , completed_at, pinned
         FROM todos
-        WHERE deleted_at IS NULL
+        WHERE owner_id = #{ownerId} AND deleted_at IS NULL
     </select>
 
     <select id="search" resultType="com.example.tukumo_tyou.Todo">
+        <include refid="owner"/>
         SELECT
             todo_id,
             task_name,
@@ -30,9 +33,9 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at
+            , completed_at, pinned
         FROM todos
-        WHERE deleted_at IS NULL
+        WHERE owner_id = #{ownerId} AND deleted_at IS NULL
         <if test="keyword != null and keyword != ''">
             AND task_name LIKE CONCAT('%', #{keyword}, '%')
         </if>
@@ -59,10 +62,10 @@
     </select>
 
     <sql id="pageConditions">
-        WHERE deleted_at IS NULL
+        WHERE owner_id = #{ownerId} AND deleted_at IS NULL
         <if test="keyword != null and keyword != ''">AND task_name LIKE CONCAT('%', #{keyword}, '%')</if>
         <choose>
-            <when test="status == 'OVERDUE'">AND due_date IS NOT NULL AND due_date &lt; #{today} AND progress_status != 'COMPLETED'</when>
+            <when test="status == 'OVERDUE'">AND is_daily = FALSE AND due_date &lt; #{today} AND progress_status != 'COMPLETED'</when>
             <when test="status == 'INCOMPLETE'">AND progress_status != 'COMPLETED'</when>
             <when test="status == 'NOT_STARTED'">AND progress_status IN ('NOT_STARTED', 'NOT_COMPLETED')</when>
             <when test="status == 'IN_PROGRESS'">AND progress_status = 'IN_PROGRESS'</when>
@@ -71,20 +74,23 @@
         </choose>
     </sql>
     <select id="countPage" resultType="long">
+        <include refid="owner"/>
         SELECT COUNT(*) FROM todos <include refid="pageConditions"/>
     </select>
-    <select id="searchPage" resultType="com.example.tukumo_tyou.Todo">
+    <select id="searchList" resultType="com.example.tukumo_tyou.Todo">
+        <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
-               deleted_at, created_at, updated_at, completed_at
+               deleted_at, created_at, updated_at, completed_at, pinned
         FROM todos <include refid="pageConditions"/>
-        ORDER BY is_daily ASC,
+        ORDER BY pinned DESC, is_daily ASC,
                  CASE WHEN is_daily = FALSE THEN due_date END
                  <choose><when test="order == 'desc'">DESC</when><otherwise>ASC</otherwise></choose>,
                  todo_id ASC
-        LIMIT #{limit} OFFSET #{offset}
+        <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
     </select>
 
     <select id="findById" parameterType="java.math.BigInteger" resultType="com.example.tukumo_tyou.Todo">
+        <include refid="owner"/>
         SELECT
             todo_id,
             task_name,
@@ -95,21 +101,24 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at
+            , completed_at, pinned
         FROM todos
-        WHERE todo_id = #{id}
+        WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
     </select>
 
     <insert id="insert" parameterType="com.example.tukumo_tyou.Todo"
             useGeneratedKeys="true" keyProperty="todoId" keyColumn="todo_id">
+        <include refid="owner"/>
         INSERT INTO todos (
+            owner_id,
             task_name,
             scheduled_date,
             due_date,
             is_daily,
             progress_status
         ) VALUES (
+            #{ownerId},
             #{taskName},
             #{scheduledDate},
             #{dueDate},
@@ -119,6 +128,7 @@
     </insert>
 
     <update id="update">
+        <include refid="owner"/>
         UPDATE todos
         SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
             due_date = #{todo.dueDate}, is_daily = #{todo.daily},
@@ -126,41 +136,53 @@
                                 WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
                                 ELSE completed_at END,
             progress_status = #{todo.progressStatus}
-        WHERE todo_id = #{todo.todoId}
+        WHERE owner_id = #{ownerId} AND todo_id = #{todo.todoId}
           AND deleted_at IS NULL
     </update>
 
+    <update id="setPinned">
+        <include refid="owner"/>
+        UPDATE todos SET pinned = #{pinned}, updated_at = updated_at
+        WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NULL
+    </update>
+
     <update id="moveToTrash" parameterType="java.math.BigInteger">
+        <include refid="owner"/>
         UPDATE todos
         SET deleted_at = CURRENT_TIMESTAMP
-        WHERE todo_id = #{id}
+        WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
     </update>
     <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
+        <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
-               progress_status, deleted_at, created_at, updated_at, completed_at
-        FROM todos WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC
+               progress_status, deleted_at, created_at, updated_at, completed_at, pinned
+        FROM todos WHERE owner_id = #{ownerId} AND deleted_at IS NOT NULL ORDER BY deleted_at DESC
     </select>
     <update id="restore" parameterType="java.math.BigInteger">
-        UPDATE todos SET deleted_at = NULL WHERE todo_id = #{id} AND deleted_at IS NOT NULL
+        <include refid="owner"/>
+        UPDATE todos SET deleted_at = NULL WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
     </update>
     <delete id="permanentlyDelete" parameterType="java.math.BigInteger">
-        DELETE FROM todos WHERE todo_id = #{id} AND deleted_at IS NOT NULL
+        <include refid="owner"/>
+        DELETE FROM todos WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
     </delete>
     <update id="updateTrash">
+        <include refid="owner"/>
         UPDATE todos SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
             due_date = #{todo.dueDate}, is_daily = #{todo.daily},
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
                                 ELSE completed_at END,
             progress_status = #{todo.progressStatus}
-        WHERE todo_id = #{todo.todoId} AND deleted_at IS NOT NULL
+        WHERE owner_id = #{ownerId} AND todo_id = #{todo.todoId} AND deleted_at IS NOT NULL
     </update>
     <update id="updateProgress">
+        <include refid="owner"/>
         UPDATE todos SET
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{status} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{status} = 'COMPLETED' THEN #{completedAt}
                                 ELSE completed_at END,
-            progress_status = #{status} WHERE todo_id = #{id} AND deleted_at IS NULL
+            progress_status = #{status} WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NULL
     </update>
 </mapper>

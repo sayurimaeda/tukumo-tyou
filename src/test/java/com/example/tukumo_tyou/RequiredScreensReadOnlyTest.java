@@ -21,8 +21,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @SpringBootTest
-@AutoConfigureMockMvc
-class RequiredScreensReadOnlyTest {
+@AutoConfigureMockMvc(addFilters = false)
+class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired TodoService todos;
     @Autowired TemplateService templates;
@@ -120,7 +120,7 @@ class RequiredScreensReadOnlyTest {
     private void assertEqualsHoliday(boolean expected) {
         org.junit.jupiter.api.Assertions.assertEquals(expected, appSettingsService.load().settings().holidaysOff());
         org.junit.jupiter.api.Assertions.assertEquals(expected,
-                jdbc.queryForObject("SELECT holidays_off FROM app_settings WHERE settings_id = 1", Boolean.class));
+                jdbc.queryForObject("SELECT holidays_off FROM app_settings WHERE owner_id = ?", Boolean.class, AccountScope.id()));
     }
 
     @Test

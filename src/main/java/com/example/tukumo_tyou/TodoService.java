@@ -8,10 +8,12 @@ import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
 public class TodoService {
+    public static final int STALE = -1;
 
     private final TodoMapper todoMapper;
 
@@ -29,12 +31,28 @@ public class TodoService {
 
     public record TodoPage(List<Todo> todos, long total, int page, int totalPages) {}
 
+    record ListQuery(String keyword, String order, String status, LocalDate today) {
+        static ListQuery from(String keyword, String order, String status, AppSettings settings) {
+            return new ListQuery(keyword == null ? "" : keyword, "desc".equalsIgnoreCase(order) ? "desc" : "asc",
+                    status == null || status.isBlank() ? "INCOMPLETE" : settings.progressFilter(status),
+                    LocalDate.now(ZoneId.of("Asia/Tokyo")));
+        }
+    }
+
     public TodoPage searchPage(String keyword, String order, String status, LocalDate today, int requestedPage) {
         long total = todoMapper.countPage(keyword, status, today);
         int totalPages = (int) Math.max(1, (total + 9) / 10);
         int page = Math.max(1, Math.min(requestedPage, totalPages));
-        List<Todo> rows = todoMapper.searchPage(keyword, order, status, today, (page - 1) * 10, 10);
+        List<Todo> rows = todoMapper.searchList(keyword, order, status, today, (page - 1) * 10, 10);
         return new TodoPage(rows, total, page, totalPages);
+    }
+
+    List<Todo> searchForExport(ListQuery query) {
+        return todoMapper.searchList(query.keyword(), query.order(), query.status(), query.today(), null, null);
+    }
+
+    void setPinned(BigInteger id, boolean pinned) {
+        todoMapper.setPinned(id, pinned);
     }
 
     private LocalDateTime tokyoNow() { return LocalDateTime.now(ZoneId.of("Asia/Tokyo")); }
@@ -72,4 +90,24 @@ public class TodoService {
     public int permanentlyDelete(BigInteger id) { return todoMapper.permanentlyDelete(id); }
     public int updateTrash(Todo todo) { return todoMapper.updateTrash(todo, tokyoNow()); }
     public int updateProgress(BigInteger id, String status) { return todoMapper.updateProgress(id, status, tokyoNow()); }
+
+    @Transactional
+    public int updateFromForm(Todo draft, String revision, AppSettings settings, boolean trash) {
+        Todo current = todoMapper.lockById(draft.getTodoId(), AccountScope.id());
+        if (current == null || (current.getDeletedAt() != null) != trash) return revision == null ? 0 : STALE;
+        if (revision != null && !revision.equals(current.editToken())) return STALE;
+        if (!trash && draft.getProgressStatus().equals(settings.visibleProgress(current.getProgressStatus()))) {
+            draft.setProgressStatus(current.getProgressStatus());
+        }
+        return trash ? updateTrash(draft) : update(draft);
+    }
+
+    @Transactional
+    public int updateProgress(BigInteger id, String status, String revision) {
+        if (revision != null) {
+            Todo current = todoMapper.lockById(id, AccountScope.id());
+            if (current == null || !revision.equals(current.editToken())) return STALE;
+        }
+        return updateProgress(id, status);
+    }
 }

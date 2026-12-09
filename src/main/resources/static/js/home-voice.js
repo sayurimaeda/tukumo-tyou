@@ -12,20 +12,23 @@ function reportVoice(text) {
     voiceMessage.textContent = text;
 }
 
-function readToday() {
-    const names = [...document.querySelectorAll(".today-task-name")].map(item => item.textContent);
-    return names.length ? `本日のお務めは、${names.join("、")}です。` : "本日のお務めはありません。";
-}
+const todayFacts = JSON.parse(readProgress.dataset.speechFacts);
+const progressFacts = { ...todayFacts, tasks: [] };
 
 function applyTranscript(transcript) {
-    if (/進捗/.test(transcript)) {
+    const weatherCommand = transcript.trim();
+    if (/^(今週の|週間の?)(天気|空模様)/.test(weatherCommand)) {
+        void WeatherReport.play(true, reportVoice);
+    } else if (/^(今日の(天気|空模様)|天気予報を教えて)/.test(weatherCommand)) {
+        void WeatherReport.play(false, reportVoice);
+    } else if (/進捗/.test(transcript)) {
         const text = readProgress.dataset.speechText;
         reportVoice(text);
-        JapaneseSpeech.play(text, reportVoice);
+        JapaneseSpeech.play(progressFacts, reportVoice, { context: "progress" });
     } else if (/予定|今日のタスク|本日のお務め/.test(transcript)) {
-        const text = readToday();
+        const text = SpeechText.render(todayFacts, "today", null, "standard");
         reportVoice(text);
-        JapaneseSpeech.play(text, reportVoice);
+        JapaneseSpeech.play(todayFacts, reportVoice, { context: "today" });
     } else {
         recognizedTask = transcript.replace(/^(タスクを登録|タスク登録|登録して)\s*/, "").trim();
         if (!recognizedTask) {
@@ -125,9 +128,9 @@ voiceStart.addEventListener("click", () => {
     }
 });
 
-document.getElementById("read-today").addEventListener("click", () => JapaneseSpeech.play(readToday(), reportVoice));
-readProgress.addEventListener("click", () => JapaneseSpeech.play(readProgress.dataset.speechText, reportVoice));
-document.getElementById("stop-reading").addEventListener("click", () => JapaneseSpeech.stop());
+document.getElementById("read-today").addEventListener("click", () => JapaneseSpeech.play(todayFacts, reportVoice, { context: "today" }));
+readProgress.addEventListener("click", () => JapaneseSpeech.play(progressFacts, reportVoice, { context: "progress" }));
+document.getElementById("stop-reading").addEventListener("click", WeatherReport.stop);
 voiceSave.addEventListener("click", async () => {
     if (voiceSave.disabled) return;
     if (!recognizedTask || recognizedTask.length > 255) {
@@ -138,7 +141,7 @@ voiceSave.addEventListener("click", async () => {
     voiceStart.disabled = true;
     try {
         const response = await fetch("/api/todos", {
-            method: "POST", headers: { "Content-Type": "application/json" },
+            method: "POST", headers: SharedState.csrfHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ taskName: recognizedTask, daily: false })
         });
         if (response.ok) {

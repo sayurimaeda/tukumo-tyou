@@ -24,11 +24,15 @@ public class TemplateController {
     @GetMapping("/templates/{id}/edit") public String edit(@PathVariable Long id, Model model, RedirectAttributes redirect) {
         TodoTemplate value = service.find(id); if (value == null) { redirect.addFlashAttribute("message", "雛形がありません。"); return "redirect:/templates"; }
         model.addAttribute("templateId", id); model.addAttribute("templateName", value.getTemplateName());
+        model.addAttribute("editRevision", value.editToken());
         model.addAttribute("templateItems", value.getItems().isEmpty()
                 ? List.of(new TodoTemplate.Item("", false)) : value.getItems());
         return "template-edit";
     }
-    @PostMapping("/templates/save") public String save(@RequestParam(required=false) Long id, @RequestParam String name, @RequestParam String items, @RequestParam(required=false) String daily, RedirectAttributes redirect) {
+    @PostMapping("/templates/save") public String save(@RequestParam(required=false) Long id, @RequestParam String name,
+            @RequestParam String items, @RequestParam(required=false) String daily,
+            @RequestParam(required=false) String editRevision, Model model, RedirectAttributes redirect,
+            jakarta.servlet.http.HttpServletResponse response) {
         String[] lines = items.split("\\R", -1);
         String[] flags = daily == null ? new String[0] : daily.split("\\R", -1);
         List<TodoTemplate.Item> values = new ArrayList<>();
@@ -43,7 +47,16 @@ public class TemplateController {
             redirect.addFlashAttribute("message", "雛形名と255文字以内のお務めを1件以上入力してください。");
             return "redirect:/templates";
         }
-        service.save(new TodoTemplate(id, name.trim(), values)); redirect.addFlashAttribute("message", "雛形を保存しました。"); return "redirect:/templates";
+        if (!service.saveFromForm(new TodoTemplate(id, name.trim(), values), editRevision)) {
+            response.setStatus(409);
+            model.addAttribute("templateId", id);
+            model.addAttribute("templateName", name);
+            model.addAttribute("templateItems", values);
+            model.addAttribute("editRevision", editRevision);
+            model.addAttribute("editConflict", true);
+            return "template-edit";
+        }
+        redirect.addFlashAttribute("message", "雛形を保存しました。"); return "redirect:/templates";
     }
     @PostMapping("/templates/{id}/delete") public String delete(@PathVariable Long id, RedirectAttributes redirect) { service.delete(id); redirect.addFlashAttribute("message", "雛形を削除しました。"); return "redirect:/templates"; }
     @PostMapping("/templates/{id}/add") public String add(@PathVariable Long id, AppSettings settings, RedirectAttributes redirect) { service.addTodos(id,settings); redirect.addFlashAttribute("message", "雛形のお務めをお務め帖に追加しました。日付は未設定です。"); return "redirect:/todos"; }

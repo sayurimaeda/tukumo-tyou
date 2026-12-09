@@ -20,6 +20,15 @@ public class TemplateService {
         for (int i = 0; i < value.getItems().size(); i++) mapper.insertItem(id, value.getItems().get(i), i);
     }
     @Transactional
+    public boolean saveFromForm(TodoTemplate value, String revision) {
+        if (value.getTemplateId() != null) {
+            Long id = mapper.lockById(value.getTemplateId(), AccountScope.id());
+            if (id == null || (revision != null && !revision.equals(mapper.findById(id).editToken()))) return false;
+        }
+        save(value);
+        return true;
+    }
+    @Transactional
     public void delete(Long id) { mapper.deleteItems(id); mapper.delete(id); }
     @Transactional
     public void addTodos(Long id, AppSettings settings) {
