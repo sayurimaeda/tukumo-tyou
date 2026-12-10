@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>書き直し</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-</head>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container task-form-page">

@@ -80,7 +80,7 @@ voiceStart.addEventListener("click", () => {
         return;
     }
 
-    JapaneseSpeech.stop();
+    WeatherReport.stop();
     recognizedTask = "";
     voiceText.textContent = "";
     voiceConfirm.hidden = true;
@@ -128,8 +128,14 @@ voiceStart.addEventListener("click", () => {
     }
 });
 
-document.getElementById("read-today").addEventListener("click", () => JapaneseSpeech.play(todayFacts, reportVoice, { context: "today" }));
-readProgress.addEventListener("click", () => JapaneseSpeech.play(progressFacts, reportVoice, { context: "progress" }));
+document.getElementById("read-today").addEventListener("click", () => {
+    WeatherReport.stop();
+    JapaneseSpeech.play(todayFacts, reportVoice, { context: "today" });
+});
+readProgress.addEventListener("click", () => {
+    WeatherReport.stop();
+    JapaneseSpeech.play(progressFacts, reportVoice, { context: "progress" });
+});
 document.getElementById("stop-reading").addEventListener("click", WeatherReport.stop);
 voiceSave.addEventListener("click", async () => {
     if (voiceSave.disabled) return;

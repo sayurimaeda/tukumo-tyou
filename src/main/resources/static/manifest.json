@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "つくも帖",
+  "short_name": "つくも帖",
+  "description": "声で使えるお務め管理",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6efe3",
+  "theme_color": "#69443a",
+  "icons": [
+    {
+      "src": "/images/companions/sealed/companion-sealed-scroll-192-with-seal.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/companions/sealed/companion-sealed-scroll-512-with-seal.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

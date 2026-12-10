@@ -60,7 +60,8 @@ class AccountSecurity {
         });
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/mcp", "/mcp/**", "/sse", "/sse/**").denyAll()
-                        .requestMatchers("/login", "/register", "/css/**", "/images/**", "/error").permitAll()
+                        .requestMatchers("/login", "/register", "/css/**", "/images/**", "/js/pwa.js",
+                                "/manifest.json", "/sw.js", "/offline.html", "/error").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", true))
                 .rememberMe(config -> config.key(key).rememberMeServices(remember))

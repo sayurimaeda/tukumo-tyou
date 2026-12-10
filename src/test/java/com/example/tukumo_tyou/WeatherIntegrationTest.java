@@ -14,7 +14,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -44,11 +43,47 @@ class WeatherIntegrationTest extends ScopedRegressionTest {
         verify(provider).forecast(43.06, 141.35, today);
         createAccountScope();
         mvc.perform(get("/api/weather")).andExpect(jsonPath("$.status").value("unconfigured"));
+        select(SAPPORO);
+        mvc.perform(get("/api/weather")).andExpect(jsonPath("$.region").value(SAPPORO.name()));
+        verify(provider, times(1)).forecast(43.06, 141.35, today);
         select(TOKYO);
         when(provider.forecast(35.68, 139.76, today)).thenReturn(forecast());
         mvc.perform(get("/api/weather")).andExpect(jsonPath("$.region").value(TOKYO.name()));
         SecurityContextHolder.getContext().setAuthentication(owner);
         mvc.perform(get("/api/weather")).andExpect(jsonPath("$.region").value(SAPPORO.name()));
+    }
+
+    @Test
+    void retainsSelectedRegionWhenDisabledAndRejectsAnOlderSettingsRevision() throws Exception {
+        select(TOKYO);
+        var loaded = settings.load();
+        var saved = settings.sharedView(loaded);
+        var original = saved.preferences();
+        var disabled = new SharedPreferences(original.morning(), original.evening(), original.voice(),
+                new SharedPreferences.Weather(false, false, false, TOKYO));
+        assertTrue(settings.saveShared(loaded.settings(), loaded.buttonStyle(), loaded, saved.revision(), disabled, false));
+        assertFalse(settings.saveShared(loaded.settings(), loaded.buttonStyle(), loaded, saved.revision(), original, false));
+        assertEquals(disabled.weather(), settings.sharedView(settings.load()).preferences().weather());
+        mvc.perform(get("/api/weather")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("disabled"))
+                .andExpect(jsonPath("$.region").doesNotExist());
+        verifyNoInteractions(provider);
+    }
+
+    @Test
+    void servesSevenCalendarCellsFromSundayAcrossYearBoundary() throws Exception {
+        String html = mvc.perform(get("/calendar").param("view", "week").param("date", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(html.contains("data-view=\"week\""));
+        assertTrue(html.contains("data-from=\"2026-12-27\""));
+        assertTrue(html.contains("data-to=\"2027-01-02\""));
+        assertEquals(7, java.util.regex.Pattern.compile("data-date=\"[0-9-]+\"").matcher(html).results().count());
+        int sunday = html.indexOf("role=\"columnheader\">日</div>");
+        assertTrue(sunday >= 0 && html.indexOf("role=\"columnheader\">土</div>") > sunday);
+        assertTrue(html.contains("date=2026-12-20"));
+        assertTrue(html.contains("date=2027-01-03"));
+        verifyNoInteractions(provider);
     }
 
     @Test

@@ -17,20 +17,22 @@ const WeatherReport = (() => {
         unavailable
     };
     const choice = () => SharedState.get().preferences.weather;
+    const todayKey = () => tokyoDate.format(new Date());
+    const siteKey = settings => JSON.stringify([todayKey(), settings?.site]);
     let pending;
 
     async function load() {
         const settings = choice();
         if (byId("portfolio-notice-preview") || !settings?.enabled) return {status: "disabled"};
         if (!settings.site) return {status: "unconfigured"};
-        const key = JSON.stringify(settings.site);
+        const key = siteKey(settings);
         if (pending?.key === key) return pending.request;
         const request = (async () => {
             try {
                 const response = await fetch("/api/weather", {cache: "no-store", signal: AbortSignal.timeout(6500)});
                 if (!response.ok) return {status: "unavailable"};
                 const result = await response.json();
-                return JSON.stringify(choice()?.site) === key && choice()?.enabled ? result : {status: "unavailable"};
+                return siteKey(choice()) === key && choice()?.enabled ? result : {status: "unavailable"};
             } catch {
                 return {status: "unavailable"};
             }
@@ -53,7 +55,7 @@ const WeatherReport = (() => {
         ].filter(Boolean).join(" / ");
     }
 
-    function today(report, date = tokyoDate.format(new Date())) {
+    function today(report, date = todayKey()) {
         const day = report?.forecast?.days.find(item => item.date === date);
         return day ? {region: report.region, day, humidity: report.forecast.current?.humidity ?? null} : null;
     }
@@ -69,7 +71,7 @@ const WeatherReport = (() => {
             days: data.forecast?.days ?? [],
             region: data.region,
             status: data.status,
-            today: tokyoDate.format(new Date())
+            today: todayKey()
         };
         const context = weekly ? "weather-week" : "weather";
         const state = SharedState.get();
@@ -82,10 +84,19 @@ const WeatherReport = (() => {
         JapaneseSpeech.stop();
     }
 
-    async function showHome() {
+    let viewRevision = 0;
+
+    async function showHome(revision, changed) {
         const card = byId("weather-title")?.closest("section");
         if (!card) return;
+        if (changed) {
+            card.hidden = !choice()?.enabled;
+            byId("weather-home-report").hidden = true;
+            byId("weather-configure").hidden = true;
+            byId("weather-home-message").textContent = card.hidden ? "" : "空模様を取得しています。";
+        }
         const data = await load();
+        if (revision !== viewRevision) return;
         card.hidden = data.status === "disabled";
         byId("weather-home-report").hidden = data.status !== "ready";
         byId("weather-configure").hidden = data.status !== "unconfigured";
@@ -112,18 +123,19 @@ const WeatherReport = (() => {
         }));
     }
 
-    async function showCalendar() {
+    async function showCalendar(revision) {
         const note = byId("calendar-weather-note");
         const calendar = note?.closest(".calendar");
         if (!calendar) return;
         calendar.querySelectorAll(".calendar-weather").forEach(item => item.remove());
         note.hidden = true;
         if (!choice()?.enabled || !choice().calendar) return;
-        const current = tokyoDate.format(new Date());
+        const current = todayKey();
         const finalDay = new Date(current + "T00:00:00+09:00");
         finalDay.setUTCDate(finalDay.getUTCDate() + 6);
         if (calendar.dataset.to < current || calendar.dataset.from > tokyoDate.format(finalDay)) return;
         const data = await load();
+        if (revision !== viewRevision) return;
         note.hidden = data.status === "disabled";
         byId("calendar-weather-status").textContent = statusText[data.status] ?? ("空模様　" + data.region);
         if (data.status === "unconfigured") {
@@ -187,7 +199,9 @@ const WeatherReport = (() => {
             results.hidden = true;
             message.textContent = "地域を検索しています。";
             try {
-                const response = await fetch("/api/weather/locations?" + new URLSearchParams({q}), {cache: "no-store"});
+                const response = await fetch("/api/weather/locations?" + new URLSearchParams({q}), {
+                    cache: "no-store", signal: AbortSignal.timeout(9500)
+                });
                 if (!response.ok) throw new Error("Location lookup failed");
                 sites = await response.json();
                 results.replaceChildren(new Option("現場の地域を選ぶ", ""),
@@ -216,15 +230,25 @@ const WeatherReport = (() => {
     byId("weather-stop")?.addEventListener("click", stop);
     if (byId("weather-title") || byId("calendar-weather-note")) {
         let refreshed = 0;
+        let previousKey;
         function refreshViews() {
-            if (document.hidden || Date.now() - refreshed < 30 * 60 * 1000) return;
-            refreshed = Date.now();
-            void showHome();
-            void showCalendar();
+            if (document.hidden) return;
+            const settings = choice();
+            const key = JSON.stringify([siteKey(settings), settings?.enabled, settings?.calendar]);
+            const changed = key !== previousKey;
+            const now = Date.now();
+            if (!changed && now - refreshed < 30 * 60 * 1000) return;
+            previousKey = key;
+            refreshed = now;
+            const revision = ++viewRevision;
+            if (changed) readRequest++;
+            void showHome(revision, changed);
+            void showCalendar(revision);
         }
         refreshViews();
         window.setInterval(refreshViews, 30 * 60 * 1000);
         document.addEventListener("visibilitychange", refreshViews);
+        document.addEventListener("shared-state-change", refreshViews);
     }
     return { load, today, play, stop };
 })();

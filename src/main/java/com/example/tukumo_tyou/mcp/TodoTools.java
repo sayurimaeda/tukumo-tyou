@@ -3,6 +3,9 @@ package com.example.tukumo_tyou.mcp;
 import java.math.BigInteger;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +14,8 @@ import java.util.Set;
 
 import com.example.tukumo_tyou.Todo;
 import com.example.tukumo_tyou.TodoService;
+import com.example.tukumo_tyou.AppSettingsService;
+import com.example.tukumo_tyou.AccountScope;
 import com.example.tukumo_tyou.api.HolidayClient;
 import com.example.tukumo_tyou.api.TodoDto;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -22,10 +27,55 @@ public class TodoTools {
 
     private final TodoService todoService;
     private final HolidayClient holidayClient;
+    private final AppSettingsService settingsService;
 
-    public TodoTools(TodoService todoService, HolidayClient holidayClient) {
+    public TodoTools(TodoService todoService, HolidayClient holidayClient, AppSettingsService settingsService) {
         this.todoService = todoService;
         this.holidayClient = holidayClient;
+        this.settingsService = settingsService;
+    }
+
+    public record WeekSummary(LocalDate from, LocalDate to, int total, Map<String, Long> byProgress,
+                              long overdue) {}
+
+    @McpTool(name = "summarize_week", description = "指定した期間のお務めの総件数、進捗状態別件数、期限超過件数を返す読み取り専用の集計。個別一覧はlist_todosを使用。両日省略時は日本時間の今週（日曜～土曜）。片日だけの省略は未定義のため拒否。")
+    public WeekSummary summarizeWeek(
+            @McpToolParam(description = "開始日（YYYY-MM-DD、終了日とともに省略可）", required = false) String from,
+            @McpToolParam(description = "終了日（YYYY-MM-DD、開始日とともに省略可）", required = false) String to) {
+        AccountScope.id();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        LocalDate start;
+        LocalDate end;
+        if (from == null && to == null) {
+            start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+            end = start.plusDays(6);
+        } else if (from == null || to == null) {
+            throw new IllegalArgumentException("開始日と終了日は両方指定するか、両方省略してください");
+        } else {
+            try {
+                start = LocalDate.parse(from);
+                end = LocalDate.parse(to);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException("日付はYYYY-MM-DD形式で指定してください", e);
+            }
+        }
+        if (start.isAfter(end)) throw new IllegalArgumentException("開始日は終了日以前にしてください");
+        var settings = settingsService.load().settings();
+        var todos = todoService.search(null, "asc", start, end);
+        Map<String, Long> byProgress = new java.util.LinkedHashMap<>();
+        if (settings.isTwoStep()) byProgress.put("NOT_COMPLETED", 0L);
+        else {
+            byProgress.put("NOT_STARTED", 0L);
+            byProgress.put("IN_PROGRESS", 0L);
+        }
+        byProgress.put("COMPLETED", 0L);
+        long overdue = 0;
+        for (Todo todo : todos) {
+            String progress = settings.visibleProgress(todo.getProgressStatus());
+            byProgress.merge(progress, 1L, Long::sum);
+            if (settings.matchesFilter(todo, "OVERDUE", today)) overdue++;
+        }
+        return new WeekSummary(start, end, todos.size(), Map.copyOf(byProgress), overdue);
     }
 
     @McpTool(name = "list_todos", description = "やることの一覧を返す（期間で絞れる）")

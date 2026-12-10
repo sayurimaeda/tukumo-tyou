@@ -71,7 +71,6 @@
             : "朝夕のお触れは現在お休み中です。";
     }
 
-    let latestNotice = "";
     let latestFacts;
     let latestKind;
     const previewOnly = Boolean(document.getElementById("portfolio-notice-preview"));
@@ -148,39 +147,40 @@
             : todos.filter(todo => todo.progressStatus !== "COMPLETED" &&
                 (!todo.daily || working || explicitToday(todo)));
         const names = relevant.slice(0, 5).map(todo => todo.taskName).join("、");
-        latestFacts = { today, total: relevant.length, twoStep: state.twoStep,
+        const facts = { today, total: relevant.length, twoStep: state.twoStep,
             inProgress: relevant.filter(task => task.progressStatus === "IN_PROGRESS").length,
             tasks: relevant.slice(0, 5), overdue: relevant.filter(overdue) };
+        let content;
         if (kind === "morning") {
-            latestNotice = `本日のお務めは${relevant.length}件です。${names}`;
+            content = `本日のお務めは${relevant.length}件です。${names}`;
             if (!previewOnly && state.preferences.weather?.morning) {
                 const snapshot = WeatherReport.today(await WeatherReport.load(), today);
                 if (snapshot) {
-                    latestFacts.weather = {region: snapshot.region, day: snapshot.day};
-                    latestNotice += " " + SpeechText.render({weather: latestFacts.weather}, "weather", null, "standard");
+                    facts.weather = {region: snapshot.region, day: snapshot.day};
+                    content += " " + SpeechText.render({weather: facts.weather}, "weather", null, "standard");
                 }
             }
         } else {
-            latestNotice = `未完了のお務めは${relevant.length}件です。`;
+            content = `未完了のお務めは${relevant.length}件です。`;
             if (!state.twoStep) {
-                const inProgress = relevant.filter(todo => todo.progressStatus === "IN_PROGRESS").length;
-                latestNotice += `進行中が${inProgress}件、未着手が${relevant.length - inProgress}件です。`;
+                content += `進行中が${facts.inProgress}件、未着手が${relevant.length - facts.inProgress}件です。`;
             }
-            latestNotice += `期限超過は${relevant.filter(overdue).length}件です。${names}`;
+            content += `期限超過は${facts.overdue.length}件です。${names}`;
         }
+        latestFacts = facts;
         latestKind = kind;
         const source = document.getElementById("notification-weather-source");
-        if (source) source.hidden = !latestFacts.weather;
-        publishMessage(latestNotice);
+        if (source) source.hidden = !facts.weather;
+        publishMessage(content);
         if (!previewOnly) {
-            pendingHistory.set(kind, {kind, content: latestNotice, facts: latestFacts});
+            pendingHistory.set(kind, {kind, content, facts});
             void saveHistory(today);
         }
         if (read) read.hidden = false;
         if (stop) stop.hidden = false;
         if ("Notification" in window && Notification.permission === "granted") {
             // Some mobile browsers do not construct notifications in a page.
-            try { new Notification("つくも帖", { body: latestNotice }); } catch { /* In-page notice remains available. */ }
+            try { new Notification("つくも帖", { body: content }); } catch { /* In-page notice remains available. */ }
         }
     }
 

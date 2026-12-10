@@ -1,5 +1,27 @@
 ﻿@baseUrl = http://localhost:8080
 
+@weatherVerificationUrl = http://localhost:8083
+
+### 第4段階：PWA Manifest（公開静的資源、認証不要）
+GET {{weatherVerificationUrl}}/manifest.json
+Accept: application/json
+
+### 第4段階：Service Worker（公開静的資源、認証不要）
+GET {{weatherVerificationUrl}}/sw.js
+
+# MCPは通常起動で無効。summarize_weekはMCP道具でありREST APIではない。
+# /api/todos の completedAt は完了日時。通常一覧と個別取得は忘れ処を除外する。
+
+### 第3段階：ログインした利用者の現場予報
+# 検証用アプリの認証済みセッションで使用する。認証情報をこのファイルに保存しない。
+# 200: ready / disabled / unconfigured。503: unavailable。未認証: 401。
+GET {{weatherVerificationUrl}}/api/weather
+Accept: application/json
+
+### 第3段階：地域候補（qは2〜60文字）
+GET {{weatherVerificationUrl}}/api/weather/locations?q=%E6%9C%AD%E5%B9%8C%E5%B8%82
+Accept: application/json
+
 ### 1. ToDoをテスト登録
 # GET・PUT・DELETEでは、この登録リクエストの応答に含まれる todoId を参照します。
 # @name createTodo
