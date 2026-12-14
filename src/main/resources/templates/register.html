@@ -1,29 +1,44 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>利用者登録 | つくも帖</title>
+    <title>新たな契約 | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
-<body data-display="SIMPLE" data-brightness="LIGHT">
+    <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a">
+    <link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png">
+    <script src="/js/pwa.js" defer></script><script src="/js/account-form.js" defer></script>
+</head>
+<body class="account-body" data-display="SIMPLE" data-brightness="LIGHT">
 <main class="container account-page">
-    <h1 class="page-title">つくも帖</h1>
-    <section class="paper-card" aria-labelledby="registration-title">
-        <h2 id="registration-title">利用者登録</h2>
-        <p role="alert" th:if="${registrationError}" th:text="${registrationError}"></p>
-        <form class="account-form" method="post" th:action="@{/register}">
-            <label>利用者名<input class="form-input" name="username" th:value="${username}" autocomplete="username"
-                                 required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}"></label>
-            <label>表示名<input class="form-input" name="displayName" th:value="${displayName}" autocomplete="nickname" required maxlength="60"></label>
-            <label>パスワード<input class="form-input" name="password" type="password" autocomplete="new-password"
-                                    required minlength="12" maxlength="72" aria-describedby="password-guide"></label>
-            <small id="password-guide">12文字以上、UTF-8で72バイト以下。</small>
-            <label>パスワード（確認）<input class="form-input" name="confirmation" type="password" autocomplete="new-password"
-                                          required minlength="12" maxlength="72"></label>
-            <button class="btn" type="submit">登録する</button>
+    <header class="account-heading">
+        <p class="page-kicker">つくも帖</p>
+        <h1 class="page-title">新たな契約</h1>
+        <p>契約者名は帳面に入るためのID、呼び名は画面でお呼びする名前です。メールアドレスの登録は不要です。</p>
+    </header>
+    <section class="paper-card account-card" aria-labelledby="registration-title">
+        <p class="account-seal" aria-hidden="true">契</p>
+        <h2 id="registration-title">帳面に名を記す</h2>
+        <p class="account-message" role="alert" th:if="${registrationError}" th:text="${registrationError}"></p>
+        <form class="account-form" method="post" th:action="@{/register}" data-account-form>
+            <label for="username">契約者名（ログインID）</label>
+            <input class="form-input" id="username" name="username" th:value="${username}" autocomplete="username"
+                   required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" aria-describedby="username-guide">
+            <small id="username-guide">半角英数字で始まる3〜32文字。英字の大文字・小文字は区別せず、メールアドレスではありません。</small>
+            <label for="displayName">呼び名</label>
+            <input class="form-input" id="displayName" name="displayName" th:value="${displayName}" autocomplete="nickname" required maxlength="60" aria-describedby="display-guide">
+            <small id="display-guide">画面で表示する名前です。ログイン時には契約者名を使います。</small>
+            <label for="password">合言葉（パスワード）</label>
+            <input class="form-input" id="password" name="password" type="password" autocomplete="new-password"
+                   required data-utf8-max="72" aria-describedby="password-guide">
+            <small id="password-guide">12文字以上、UTF-8で72バイト以下。契約者名とは異なる合言葉にしてください。</small>
+            <label for="confirmation">合言葉の確認</label>
+            <input class="form-input" id="confirmation" name="confirmation" type="password" autocomplete="new-password"
+                   required data-utf8-max="72" aria-describedby="confirmation-guide">
+            <small id="confirmation-guide">入力間違いを防ぐため、同じ合言葉をもう一度入力してください。</small>
+            <button class="btn account-submit" type="submit">契約を結ぶ</button>
         </form>
-        <p><a class="card-link" th:href="@{/login}">ログインへ戻る</a></p>
+        <p class="account-switch">すでに契約済みの方は <a class="card-link" th:href="@{/login}">契約者の認証へ</a></p>
     </section>
 </main>
 </body>

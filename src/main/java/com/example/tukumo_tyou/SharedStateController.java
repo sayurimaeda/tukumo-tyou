@@ -62,10 +62,14 @@ class SharedPageState {
 
 @Mapper
 interface SharedPageMapper {
+    @org.apache.ibatis.annotations.Options(useCache=false,flushCache=org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE)
     @Select("""
-            SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(JSON_ARRAY(todo_id, task_name, scheduled_date,
-                due_date, is_daily, progress_status, completed_at, deleted_at, updated_at, pinned))), 0))
-            FROM todos WHERE owner_id = #{ownerId}
+            SELECT CONCAT(
+              (SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(JSON_ARRAY(todo_id, task_name, detail_memo, scheduled_date,
+                due_date, is_daily, progress_status, completed_at, deleted_at, updated_at, pinned, change_version,starts_at,ends_at))), 0))
+               FROM todos WHERE owner_id = #{ownerId}), ':',
+              (SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(CRC32(JSON_ARRAY(rule_id,task_name,detail_memo,rule_mode,weekday_mask,month_day,start_date,end_date,active,respect_work,missing_day,rule_version))),0))
+               FROM todo_repeat_rule WHERE owner_id = #{ownerId}))
             """)
     String todosVersion(long ownerId);
 

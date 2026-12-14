@@ -114,6 +114,7 @@ class Stage4IntegrationTest extends ScopedRegressionTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/api/"))));
         mvc.perform(get("/offline.html")).andExpect(status().isOk());
         mvc.perform(get("/js/pwa.js")).andExpect(status().isOk());
+        mvc.perform(get("/js/account-form.js")).andExpect(status().isOk());
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         mvc.perform(get("/")).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/api/todos")).andExpect(status().isUnauthorized());

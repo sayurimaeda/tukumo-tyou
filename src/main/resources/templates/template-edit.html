@@ -12,6 +12,7 @@
     <main class="container">
         <h1 class="page-title" th:text="${#strings.isEmpty(templateId) ? '雛形の書き入れ' : '雛形の書き直し'}">雛形帖</h1>
         <section class="paper-card task-form-card">
+            <p role="status" th:if="${duplicating}">複製元は変更されません。名前と内容を確認して新しい雛形として保存してください。</p>
             <p>1行につき1件のお務めを書き入れてください。毎日行うお務めには、毎日の設定を指定してください。</p>
             <p th:if="${editConflict}" role="alert">別の端末で更新されたため保存できませんでした。入力内容を控えてから、最新の雛形を開き直してください。 <a th:href="@{/templates/{id}/edit(id=${templateId})}">最新の雛形を開く</a></p>
             <form id="template-editor" method="post" th:action="@{/templates/save}" th:attr="data-conflict=${editConflict == true}">

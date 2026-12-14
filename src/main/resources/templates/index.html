@@ -12,8 +12,19 @@
         <header class="page-header">
             <p class="page-kicker">つくも帖</p>
             <h1 class="page-title">おつとめ処</h1>
+            <p role="status" th:if="${message}" th:text="${message}"></p>
             <p class="page-description" th:text="${todayLabel} + 'のお務めと進捗'"></p>
         </header>
+
+        <section class="paper-card onboarding-card" th:if="${appSettings.companionCode == null}" aria-labelledby="onboarding-title">
+            <img class="onboarding-guide-art" src="/images/kasumi-guide.png" alt="案内役の鴉墨">
+            <p class="page-kicker">案内役・鴉墨</p>
+            <h2 id="onboarding-title">つくも帖へようこそ</h2>
+            <p>お務め帖で予定を記し、進捗帖で進み具合を確かめられます。音声操作では、認識した内容を確認してから登録してください。</p>
+            <p>このホームで相棒妖怪を4体から選ぶか、相棒を選ばず「封印」にできます。鴉墨は案内役で、相棒の選択肢には含まれません。</p>
+            <form method="post" th:action="@{/onboarding/companion}" th:unless="${portfolioReadOnly==true}"><input type="hidden" name="revision" th:value="${draftSharingRevision}"><fieldset><legend>初めての相棒選択</legend><label th:each="choice:${onboardingCompanions}"><input type="radio" name="companionCode" th:value="${choice.id}" required><span th:text="${choice.label}"></span></label><label><input type="radio" name="companionCode" value="sealed" required>封印（相棒なし）</label></fieldset><button class="btn" type="submit">相棒を選ぶ・封印する</button></form>
+            <a class="btn sub" href="/settings">しつらえで詳しく設定</a>
+        </section>
 
         <div class="home-layout" th:classappend="${companionSealed} ? 'home-layout-without-companion' : ''">
             <section class="paper-card home-todos" aria-labelledby="today-todos-title">
@@ -27,7 +38,7 @@
                 <ul class="today-list" th:unless="${#lists.isEmpty(todayTodos)}">
                     <li th:each="todo : ${todayTodos}" th:classappend="${todo.progressStatus == 'COMPLETED' ? ' is-complete' : ''}">
                         <span class="task-state-mark" aria-hidden="true" th:text="${todo.progressStatus == 'COMPLETED' ? '✓' : '・'}"></span>
-                        <span class="today-task-name" th:text="${todo.taskName}"></span>
+                        <span class="today-task-name" th:text="${todo.taskName}"></span><small th:if="${todo.startsAt!=null}" th:text="|${todo.startsAt}〜${todo.endsAt}（日本時間）|"></small>
                         <span class="status-pill" th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
                     </li>
                 </ul>
@@ -88,8 +99,28 @@
                 <h2 id="voice-title" th:text="${selectedCompanion != null ? 'お務め指示' : '声のおつとめ'}">声のおつとめ</h2>
                 <p id="voice-message" role="status" aria-live="polite">音声操作は対応ブラウザで利用できます。登録内容は保存前に確認してください。</p>
                 <button class="btn sub" id="voice-start" type="button">音声操作を開始</button>
-                <div id="voice-confirm" hidden><p>認識した内容：<strong id="voice-text"></strong></p><button class="btn" id="voice-save" type="button">このお務めを登録</button></div>
+                <details class="voice-command-help">
+                    <summary>使える音声コマンドを見る</summary>
+                    <ul>
+                        <li>登録：「タスクを登録 資材を確認する」など。認識後に名前を修正して、登録ボタンで確定できます。</li>
+                        <li>本日の確認：「本日のお務め」「今日のタスク」「予定を教えて」</li>
+                        <li>進捗の確認：「進捗を教えて」</li>
+                        <li>天気予報：「今日の天気」「今日の空模様」「天気予報を教えて」</li>
+                        <li>週間予報：「今週の天気」「週間の天気」</li>
+                        <li>追加の確認用試作：「明日のお務め」「今週のお務め」「来週のお務め」「2026-12-20のお務め」「期限超過のお務め」「期限が近いお務め」（3日先まで）</li>
+                        <li>「登録済みのお務めのない勤務日」（今日から7日間。実際の空き時間とは異なります）</li>
+                        <li>進捗変更の確認用試作：「資材確認を完了」「資材確認を進行中にする」など。対象名・変更先を確認してボタンで実行します。同名が複数ある場合は変更しません。</li>
+                    </ul>
+                    <p>予定・進捗・天気・追加コマンドに当てはまらない発話は、お務め名の登録候補になります。追加操作は正式採用前の試作です。</p>
+                </details>
+                <div id="voice-confirm" hidden>
+                    <label for="voice-text">認識したお務め名（修正できます）</label>
+                    <input class="form-input" id="voice-text" type="text" maxlength="255" aria-describedby="voice-edit-help">
+                    <p id="voice-edit-help">名前を確認・修正してから登録してください。空欄では登録できません。</p>
+                    <button class="btn" id="voice-save" type="button">このお務めを登録</button>
+                </div>
                 <button class="btn sub" id="read-today" type="button">本日のお務めを読み上げる</button>
+                <div id="voice-update-confirm" hidden><p id="voice-update-description"></p><button class="btn" id="voice-update-apply" type="button">対象と認識内容を確認して進捗変更</button><button class="btn sub" id="voice-update-cancel" type="button">取り消す</button></div>
                 <button class="btn sub" id="read-progress" type="button" th:attr="data-speech-text=${progressSpeech},data-speech-facts=${speechFacts}">進捗を読み上げる</button>
                 <button class="btn sub" id="stop-reading" type="button">読み上げを停止</button>
             </section>

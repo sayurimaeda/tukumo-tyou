@@ -48,6 +48,8 @@ const SpeechText = (() => {
     function render(facts, context, companion, mode) {
         const style = mode === "companion" && Object.hasOwn(styles, companion) ? styles[companion] : standard;
         if (context === "preview") return style.preview;
+        const schedule=t=>t.startsAt&&t.endsAt?'、実施予定は'+t.startsAt.replace('T',' ')+ 'から'+t.endsAt.replace('T',' ')+'、日本時間':'';
+        if(context==='query')return facts.queryTitle+'は'+facts.total+(facts.unit??'件')+style.end+(facts.tasks??[]).map(t=>t.taskName+schedule(t)+style.end).join('')+style.close;
         if (context === "weather" || context === "weather-week") {
             if (context === "weather" && facts.weather) return weatherLine(facts.weather, style);
             if (context === "weather-week" && facts.days.length) return facts.region + "の週間予報" + style.end
@@ -80,11 +82,16 @@ const SpeechText = (() => {
         }
         for (const task of facts.tasks ?? []) {
             const details = [];
+            if(task.startsAt&&task.endsAt)details.push('実施予定は'+task.startsAt.replace('T',' ')+'から'+task.endsAt.replace('T',' ')+'、日本時間');
             if (task.daily) details.push("毎日のお務め");
             else if (task.dueDate) details.push("期限は" + dateText(task.dueDate, facts.today));
             sentences.push(task.taskName + (details.length ? "、" + details.join("、") : "") + style.end);
         }
         if (context === "morning" && facts.weather) sentences.push(weatherLine(facts.weather, style));
+        for(const extra of facts.noticeExtras??[]){
+            sentences.push(extra.label+'は'+extra.count+'件'+style.end);
+            for(const task of extra.tasks??[])sentences.push(task.taskName+style.end);
+        }
         const close = !facts.total && context !== "evening" && !facts.overdue?.length
             ? style.noTasks : context === "progress" && facts.total > 0 && facts.completed === facts.total && !facts.overdue.length
                 ? style.finished : null;

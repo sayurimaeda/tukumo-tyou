@@ -6,7 +6,11 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-public record SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather) {
+public record SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather, NoticeOptions noticeOptions) {
+    public SharedPreferences { if(noticeOptions==null)noticeOptions=NOTICE_DEFAULTS; }
+    public record NoticeOptions(boolean tomorrow,boolean near,boolean overdue,int days) {}
+    public static final NoticeOptions NOTICE_DEFAULTS=new NoticeOptions(false,false,false,3);
+    public SharedPreferences(Notice morning,Notice evening,Voice voice,Weather weather){this(morning,evening,voice,weather,NOTICE_DEFAULTS);}
     public record Notice(boolean enabled, String time) {}
     public record Voice(String voiceMode, String toneMode, BigDecimal rate, BigDecimal pitch) {}
     public record Site(String name, double latitude, double longitude) {}
@@ -34,7 +38,15 @@ public record SharedPreferences(Notice morning, Notice evening, Voice voice, Wea
         return new SharedPreferences(notice(root.path("morning")), notice(root.path("evening")),
                 new Voice(mode(voice.path("voiceMode")), mode(voice.path("toneMode")),
                         adjustment(voice.path("rate")), adjustment(voice.path("pitch"))),
-                root.path("weather").isMissingNode() ? fallbackWeather : weather(root.path("weather")));
+                root.path("weather").isMissingNode() ? fallbackWeather : weather(root.path("weather")),
+                options(root.path("noticeOptions")));
+    }
+
+    private static NoticeOptions options(JsonNode node) {
+        if(node.isMissingNode())return NOTICE_DEFAULTS;
+        if(!node.path("tomorrow").isBoolean()||!node.path("near").isBoolean()||!node.path("overdue").isBoolean()
+                ||!node.path("days").isInt()||!java.util.List.of(1,3,7).contains(node.path("days").asInt()))throw new IllegalArgumentException("Invalid notice options");
+        return new NoticeOptions(node.path("tomorrow").asBoolean(),node.path("near").asBoolean(),node.path("overdue").asBoolean(),node.path("days").asInt());
     }
 
     static String json(Object value) {

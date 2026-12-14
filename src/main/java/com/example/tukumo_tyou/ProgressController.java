@@ -18,6 +18,8 @@ public class ProgressController {
 
     @GetMapping("/progress")
     public String progress(@RequestParam(required = false) String status, Model model,
+                           @RequestParam(defaultValue="week") String review,
+                           @RequestParam(required=false) LocalDate anchor,
                            AppSettings appSettings) {
         List<Todo> all = todos.search("", "asc");
         long completed = all.stream().filter(t -> "COMPLETED".equals(t.getProgressStatus())).count();
@@ -32,8 +34,24 @@ public class ProgressController {
         model.addAttribute("notStartedCount", notStarted); model.addAttribute("overdueTodos", overdue);
         model.addAttribute("total", all.size());
         model.addAttribute("progressPercent", all.isEmpty() ? 0 : Math.round(completed * 100.0 / all.size()));
+        LocalDate base=anchor==null?today:anchor;
+        LocalDate from="month".equals(review)?base.withDayOfMonth(1):base.minusDays(base.getDayOfWeek().getValue()%7);
+        LocalDate to="month".equals(review)?from.plusMonths(1).minusDays(1):from.plusDays(6);
+        List<Todo> period=todos.search("","asc",from,to);
+        model.addAttribute("reviewFrom",from);model.addAttribute("reviewTo",to);model.addAttribute("reviewMode",review);
+        model.addAttribute("reviewTotal",period.size());
+        model.addAttribute("reviewCompleted",period.stream().filter(t->"COMPLETED".equals(t.getProgressStatus())).count());
+        model.addAttribute("reviewInProgress",period.stream().filter(t->"IN_PROGRESS".equals(appSettings.visibleProgress(t.getProgressStatus()))).count());
+        model.addAttribute("reviewOverdue",period.stream().filter(t->appSettings.matchesFilter(t,"OVERDUE",today)).count());
+        var days=new java.util.ArrayList<CompletionDay>();
+        for(LocalDate date=from;!date.isAfter(to);date=date.plusDays(1)){
+            final LocalDate target=date;
+            days.add(new CompletionDay(date,all.stream().filter(t->t.getCompletedAt()!=null&&t.getCompletedAt().toLocalDate().equals(target)).count()));
+        }
+        model.addAttribute("completionDays",days);
         return "progress";
     }
+    public record CompletionDay(LocalDate date,long count) {}
 
     @PostMapping("/progress/status")
     public String status(@RequestParam BigInteger id, @RequestParam String status,

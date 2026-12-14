@@ -60,7 +60,7 @@ class AccountSecurity {
         });
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/mcp", "/mcp/**", "/sse", "/sse/**").denyAll()
-                        .requestMatchers("/login", "/register", "/css/**", "/images/**", "/js/pwa.js",
+                        .requestMatchers("/login", "/register", "/css/**", "/images/**", "/js/pwa.js", "/js/account-form.js",
                                 "/manifest.json", "/sw.js", "/offline.html", "/error").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", true))

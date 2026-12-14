@@ -16,7 +16,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
         FROM todos
         WHERE owner_id = #{ownerId} AND deleted_at IS NULL
     </select>
@@ -33,7 +33,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
         FROM todos
         WHERE owner_id = #{ownerId} AND deleted_at IS NULL
         <if test="keyword != null and keyword != ''">
@@ -42,13 +42,13 @@
         <choose>
             <when test="from != null and to != null">
                 AND (is_daily = TRUE OR due_date BETWEEN #{from} AND #{to}
-                     OR scheduled_date BETWEEN #{from} AND #{to})
+                     OR scheduled_date BETWEEN #{from} AND #{to} OR (starts_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY) AND ends_at &gt; #{from}))
             </when>
             <when test="from != null">
-                AND (is_daily = TRUE OR due_date &gt;= #{from} OR scheduled_date &gt;= #{from})
+                AND (is_daily = TRUE OR due_date &gt;= #{from} OR scheduled_date &gt;= #{from} OR ends_at &gt; #{from})
             </when>
             <when test="to != null">
-                AND (is_daily = TRUE OR due_date &lt;= #{to} OR scheduled_date &lt;= #{to})
+                AND (is_daily = TRUE OR due_date &lt;= #{to} OR scheduled_date &lt;= #{to} OR starts_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY))
             </when>
         </choose>
         <choose>
@@ -80,7 +80,7 @@
     <select id="searchList" resultType="com.example.tukumo_tyou.Todo">
         <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
-               deleted_at, created_at, updated_at, completed_at, pinned
+               deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
         FROM todos <include refid="pageConditions"/>
         ORDER BY pinned DESC, is_daily ASC,
                  CASE WHEN is_daily = FALSE THEN due_date END
@@ -101,7 +101,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
         FROM todos
         WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
@@ -112,14 +112,14 @@
         <include refid="owner"/>
         INSERT INTO todos (
             owner_id,
-            task_name,
+            task_name, detail_memo, starts_at, ends_at,
             scheduled_date,
             due_date,
             is_daily,
             progress_status
         ) VALUES (
             #{ownerId},
-            #{taskName},
+            #{taskName}, #{detailMemo}, #{startsAt}, #{endsAt},
             #{scheduledDate},
             #{dueDate},
             COALESCE(#{daily}, FALSE),
@@ -130,7 +130,7 @@
     <update id="update">
         <include refid="owner"/>
         UPDATE todos
-        SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
+        SET starts_at=#{todo.startsAt}, ends_at=#{todo.endsAt}, change_version = change_version + 1, task_name = #{todo.taskName}, detail_memo = #{todo.detailMemo}, scheduled_date = #{todo.scheduledDate},
             due_date = #{todo.dueDate}, is_daily = #{todo.daily},
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
@@ -142,26 +142,26 @@
 
     <update id="setPinned">
         <include refid="owner"/>
-        UPDATE todos SET pinned = #{pinned}, updated_at = updated_at
+        UPDATE todos SET change_version = change_version + 1, pinned = #{pinned}, updated_at = updated_at
         WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NULL
     </update>
 
     <update id="moveToTrash" parameterType="java.math.BigInteger">
         <include refid="owner"/>
         UPDATE todos
-        SET deleted_at = CURRENT_TIMESTAMP
+        SET change_version = change_version + 1, deleted_at = CURRENT_TIMESTAMP
         WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
     </update>
     <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
         <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
-               progress_status, deleted_at, created_at, updated_at, completed_at, pinned
+               progress_status, deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
         FROM todos WHERE owner_id = #{ownerId} AND deleted_at IS NOT NULL ORDER BY deleted_at DESC
     </select>
     <update id="restore" parameterType="java.math.BigInteger">
         <include refid="owner"/>
-        UPDATE todos SET deleted_at = NULL WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
+        UPDATE todos SET change_version = change_version + 1, deleted_at = NULL WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
     </update>
     <delete id="permanentlyDelete" parameterType="java.math.BigInteger">
         <include refid="owner"/>
@@ -169,7 +169,7 @@
     </delete>
     <update id="updateTrash">
         <include refid="owner"/>
-        UPDATE todos SET task_name = #{todo.taskName}, scheduled_date = #{todo.scheduledDate},
+        UPDATE todos SET starts_at=#{todo.startsAt}, ends_at=#{todo.endsAt}, change_version = change_version + 1, task_name = #{todo.taskName}, detail_memo = #{todo.detailMemo}, scheduled_date = #{todo.scheduledDate},
             due_date = #{todo.dueDate}, is_daily = #{todo.daily},
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
@@ -179,7 +179,7 @@
     </update>
     <update id="updateProgress">
         <include refid="owner"/>
-        UPDATE todos SET
+        UPDATE todos SET change_version = change_version + 1,
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{status} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{status} = 'COMPLETED' THEN #{completedAt}
                                 ELSE completed_at END,

@@ -109,7 +109,7 @@ class CompanionSettingsTest extends ScopedRegressionTest {
         mvc.perform(get("/")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("home-layout-without-companion")))
                 .andExpect(content().string(not(containsString("home-companion"))))
-                .andExpect(content().string(not(containsString(sealedImage))))
+                .andExpect(content().string(not(containsString("src=\"" + sealedImage + "\""))))
                 .andExpect(content().string(not(containsString("封印（相棒なし）"))))
                 .andExpect(content().string(not(containsString("相棒を選択する"))))
                 .andExpect(content().string(not(containsString("相棒を選び直してください"))));

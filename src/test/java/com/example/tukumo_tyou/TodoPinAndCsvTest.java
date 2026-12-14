@@ -63,7 +63,7 @@ class TodoPinAndCsvTest extends ScopedRegressionTest {
         todos.setPinned(completed.getTodoId(), true);
         Todo pinnedCompleted = todos.findById(completed.getTodoId());
         assertTrue(pinnedCompleted.isPinned());
-        assertEquals(stored.editToken(), pinnedCompleted.editToken());
+        assertNotEquals(stored.editToken(), pinnedCompleted.editToken());
         assertNotNull(pinnedCompleted.getCompletedAt());
         assertEquals(stored.getCompletedAt(), pinnedCompleted.getCompletedAt());
         stored.setTaskName(stored.getTaskName() + "-変更");

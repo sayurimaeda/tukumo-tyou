@@ -137,7 +137,7 @@ public class SettingsController {
     }
 }
 
-@ControllerAdvice(assignableTypes = {HomeController.class, CalendarController.class, SettingsController.class, ProgressController.class, TrashController.class, TemplateController.class})
+@ControllerAdvice(assignableTypes = {HomeController.class, CalendarController.class, SettingsController.class, ProgressController.class, TrashController.class, TemplateController.class, FeatureController.class, DataTransferController.class, RepeatController.class})
 class PageSettings {
 
     private final AppSettingsService settings;

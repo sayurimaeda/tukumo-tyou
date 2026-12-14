@@ -29,15 +29,16 @@ public class TrashController {
         model.addAttribute("todo", todo); model.addAttribute("confirming", false); return "trash-edit";
     }
 
-    @PostMapping("/trash/{id}/confirm") public String confirm(@PathVariable BigInteger id, Todo todo, Model model,
+    @PostMapping("/trash/{id}/confirm") public String confirm(@PathVariable BigInteger id, @jakarta.validation.Valid Todo todo, org.springframework.validation.BindingResult errors, Model model,
                           @RequestParam(required = false) String editRevision) {
         model.addAttribute("editRevision", editRevision);
-        todo.setTodoId(id); model.addAttribute("todo", todo); model.addAttribute("confirming", true); return "trash-edit";
+        todo.setTodoId(id); model.addAttribute("todo", todo); model.addAttribute("confirming", !errors.hasErrors()); return "trash-edit";
     }
-    @PostMapping("/trash/{id}/save") public String save(@PathVariable BigInteger id, Todo todo, Model model,
+    @PostMapping("/trash/{id}/save") public String save(@PathVariable BigInteger id, @jakarta.validation.Valid Todo todo, org.springframework.validation.BindingResult errors, Model model,
             @RequestParam(required = false) String editRevision, RedirectAttributes redirect,
             jakarta.servlet.http.HttpServletResponse response) {
         todo.setTodoId(id);
+        if(errors.hasErrors()){response.setStatus(400);model.addAttribute("editRevision",editRevision);model.addAttribute("confirming",false);return "trash-edit";}
         int updated = todos.updateFromForm(todo, editRevision, null, true);
         if (updated == TodoService.STALE) {
             response.setStatus(409);

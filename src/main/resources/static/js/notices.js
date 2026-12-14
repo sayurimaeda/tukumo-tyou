@@ -139,14 +139,16 @@
                 holiday = Object.hasOwn(await response.json(), today);
             } catch { /* Retain weekday behavior if the holiday service is unavailable. */ }
         }
-        const working = weekdaysWork && !holiday;
-        const explicitToday = todo => todo.scheduledDate === today || todo.dueDate === today;
+        const working = state.dayOverrides?.[today] ?? (weekdaysWork && !holiday);
+        const explicitToday = todo => todo.scheduledDate === today || todo.dueDate === today || (todo.startsAt&&todo.endsAt&&todo.startsAt.slice(0,10)<=today&&Date.parse(todo.endsAt+'+09:00')>Date.parse(today+'T00:00:00+09:00'));
         const overdue = todo => Boolean(!todo.daily && todo.dueDate && todo.dueDate < today && todo.progressStatus !== "COMPLETED");
         const relevant = kind === "morning"
             ? todos.filter(todo => (todo.daily && working) || explicitToday(todo))
             : todos.filter(todo => todo.progressStatus !== "COMPLETED" &&
                 (!todo.daily || working || explicitToday(todo)));
-        const names = relevant.slice(0, 5).map(todo => todo.taskName).join("、");
+        const options=state.preferences.noticeOptions??{};
+        const extraOn=options.tomorrow||options.near||options.overdue;
+        const names = relevant.slice(0, extraOn?3:5).map(todo => todo.taskName).join("、");
         const facts = { today, total: relevant.length, twoStep: state.twoStep,
             inProgress: relevant.filter(task => task.progressStatus === "IN_PROGRESS").length,
             tasks: relevant.slice(0, 5), overdue: relevant.filter(overdue) };
@@ -167,6 +169,15 @@
             }
             content += `期限超過は${facts.overdue.length}件です。${names}`;
         }
+        const plusDays=days=>{const date=new Date(today+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);};
+        const tomorrow=plusDays(1),near=plusDays(options.days??3);
+        const extras=[];
+        const add=(enabled,label,filter)=>{if(enabled){const matches=todos.filter(t=>t.progressStatus!=='COMPLETED'&&filter(t));extras.push({label,count:matches.length,tasks:matches.slice(0,1)});}};
+        // Daily tasks have no independent per-day completion history; include only explicit dated tasks here.
+        add(options.tomorrow,'翌日のお務め',t=>!t.daily&&(t.scheduledDate===tomorrow||t.dueDate===tomorrow));
+        add(options.near,'期限が近いお務め',t=>!t.daily&&t.dueDate&&t.dueDate>=today&&t.dueDate<=near);
+        add(options.overdue,'期限超過のお務め',overdue);
+        if(extras.length){facts.noticeExtras=extras;content+=' '+extras.map(e=>`${e.label}は${e.count}件です。${e.tasks.map(t=>t.taskName).join('、')}`).join(' ');}
         latestFacts = facts;
         latestKind = kind;
         const source = document.getElementById("notification-weather-source");

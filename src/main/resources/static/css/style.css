@@ -1,4 +1,22 @@
 * { box-sizing: border-box; }
+@media (max-width:767px) {
+    .home-page { display:flex; flex-direction:column; }
+    .home-page > .page-header { order:0; }
+    .home-page > .home-layout { order:1; }
+    .home-page > .onboarding-card { order:2; }
+}
+.memo-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; }
+.todo-message { white-space: pre-line; }
+.feature-tools { margin-block: 1rem; }
+.feature-tools form { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
+.feature-tools input, .feature-tools select, .feature-tools textarea { max-width: 100%; }
+.feature-tools label { display: grid; gap: .3rem; }
+.feature-tools fieldset { min-width: 0; }
+.feature-tools input, .feature-tools select, .feature-tools button { min-height: 2.75rem; }
+.feature-tools input[type="checkbox"], .bulk-choice input { min-height: 1.25rem; width: 1.25rem; }
+.bulk-choice[hidden] { display: none; }
+.feature-tools pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bulk-choice { min-height: 2.75rem; display: flex; align-items: center; gap: .4rem; }
 
 body {
     --paper: #f7eedb;
@@ -837,7 +855,7 @@ body {
     .home-voice { grid-area: voice; }
     .home-notice { grid-area: notice; }
     .home-voice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-    .home-voice > :is(h2, #voice-message, #voice-confirm, #voice-start) { grid-column: 1 / -1; }
+    .home-voice > :is(h2, #voice-message, #voice-confirm, #voice-start, .voice-command-help, #voice-update-confirm) { grid-column: 1 / -1; }
     .home-voice > .btn { width: 100%; min-height: 48px; }
     .paper-card { padding: 18px; }
     .todo-controls { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
@@ -1013,10 +1031,32 @@ body[data-display="SIMPLE"][data-theme="#8874a6"], body[data-display="YOKAI"][da
 body[data-display="SIMPLE"][data-theme="#587c9f"], body[data-display="YOKAI"][data-background="moon-blue"] { --accent:#587c9f; }
 body[data-display="SIMPLE"][data-theme="#7c8564"], body[data-display="YOKAI"][data-background="tsukumogami-green"] { --accent:#7c8564; }
 body[data-display="SIMPLE"][data-theme="#c66f83"], body[data-display="YOKAI"][data-background="yokai-village-pink"] { --accent:#c66f83; }
-body > main.account-page { grid-column: 1 / -1; width: min(100%, 33rem); margin-inline: auto; }
-.account-form { display: grid; gap: .85rem; }
-.account-form > label { display: block; }
-.account-form .btn { justify-self: start; }
+body > main.account-page { grid-column: 1 / -1; width: min(100%, 38rem); margin-inline: auto; padding-inline: clamp(.75rem, 3vw, 1.5rem); }
+.account-heading { max-width: 42rem; margin: 0 auto 1.2rem; text-align: center; }
+.account-heading > p:last-child { max-width: 38rem; margin-inline: auto; }
+.account-card { position: relative; overflow: hidden; padding: clamp(1.1rem, 4vw, 2.2rem); border: 1px solid color-mix(in srgb, var(--accent, #69443a) 42%, #d2b99a); box-shadow: 0 8px 24px #38251b20, inset 0 0 0 5px #fff2; }
+.account-card::before { content: ""; position: absolute; inset: .45rem; border: 1px solid color-mix(in srgb, var(--accent, #69443a) 24%, transparent); pointer-events: none; }
+.account-card > * { position: relative; }
+.account-card h2 { margin-top: 0; text-align: center; }
+.account-seal { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; margin: 0 auto .5rem; border: 1px solid currentColor; border-radius: 50%; color: var(--accent, #69443a); font-weight: 800; }
+.account-form { display: grid; gap: .45rem; max-width: 31rem; margin-inline: auto; }
+.account-form > label { display: block; margin-top: .55rem; font-weight: 700; }
+.account-form .form-input { width: 100%; min-width: 0; min-height: 2.9rem; }
+.account-form small { display: block; color: var(--muted, #62554b); line-height: 1.55; overflow-wrap: anywhere; }
+.account-form .account-check { display: flex; align-items: center; gap: .55rem; }
+.account-form .account-check input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.account-form .account-submit { justify-self: stretch; width: 100%; min-height: 3rem; margin-top: .7rem; color: #fff; background: #583a31; border-color: #583a31; font-weight: 750; }
+.account-form .account-submit:hover, .account-form .account-submit:focus-visible { background: #3f2923; }
+.account-message { padding: .7rem .85rem; border-inline-start: 4px solid var(--accent, #69443a); background: #fff8e9; }
+.account-switch { margin: 1.3rem 0 0; text-align: center; }
+.account-switch a { display: inline-block; padding: .35rem; }
+.onboarding-card { grid-column: 1 / -1; border-inline-start: 5px solid var(--accent, #69443a); }
+.onboarding-card p { max-width: 65ch; }
+.onboarding-guide-art { float: inline-start; width: clamp(4rem, 13vw, 7rem); max-height: 8rem; object-fit: contain; margin: 0 .9rem .4rem 0; }
+@media (max-width: 420px) {
+    body > main.account-page { padding-inline: .35rem; }
+    .account-card { padding: 1.1rem .9rem; }
+}
 .home-weather { grid-column: 1 / -1; }
 .home-weather p, #calendar-weather-note p { margin: .4rem 0; }
 .weather-settings-options { display: grid; gap: 1rem; }
@@ -1036,3 +1076,12 @@ body > main.account-page { grid-column: 1 / -1; width: min(100%, 33rem); margin-
 #connection-notice:not([hidden]) { position:fixed; z-index:10000; inset:auto 0 0; display:flex; gap:.75rem; align-items:center; justify-content:center; flex-wrap:wrap; padding:.75rem 1rem; background:#432d27; color:#fff; box-shadow:0 -2px 10px #0005; font:600 1rem/1.5 system-ui,sans-serif; }
 #connection-notice button { background:#fff; color:#30231f; border:2px solid #fff; border-radius:.4rem; padding:.35rem .7rem; cursor:pointer; font:inherit; }
 #connection-notice button[hidden] { display:none; }
+
+.repeat-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; width:100%; }
+.repeat-rules > li { margin-block:1rem; padding-block:.6rem; border-bottom:1px solid var(--rule); }
+
+#operation-history { overflow-wrap:anywhere; }
+.onboarding-card form { clear:both; }
+.onboarding-card fieldset { display:flex; flex-wrap:wrap; gap:.8rem; }
+.onboarding-card label { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; }
+@media(max-width:767px){.home-voice #voice-update-confirm .btn { min-height:48px; width:100%; margin-block:.25rem; }}

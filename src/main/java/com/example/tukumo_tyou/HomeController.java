@@ -29,6 +29,13 @@ public class HomeController {
 
     private final TodoService todoService;
     private final com.example.tukumo_tyou.api.HolidayClient holidayClient;
+    @org.springframework.beans.factory.annotation.Autowired
+    private OperationJournal operationJournal;
+    @org.springframework.beans.factory.annotation.Autowired
+    private RepeatService repeatService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private jakarta.servlet.http.HttpServletRequest featureRequest;
+    @org.springframework.beans.factory.annotation.Autowired private SchedulingService scheduling;
     public HomeController(TodoService todoService, com.example.tukumo_tyou.api.HolidayClient holidayClient) {
         this.todoService = todoService;
         this.holidayClient = holidayClient;
@@ -39,7 +46,7 @@ public class HomeController {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
         List<Todo> allTodos = todoService.search("", "asc");
         boolean holiday = false;
-        if (appSettings.holidaysOff() && appSettings.worksOn(today)) {
+        if (appSettings.holidaysOff() && appSettings.worksOn(today)&&!appSettings.dayOverrides().containsKey(today.toString())) {
             try {
                 holiday = holidayClient.getHolidays(today, today).containsKey(today.toString());
             } catch (org.springframework.web.client.RestClientException ignored) {
@@ -50,7 +57,7 @@ public class HomeController {
         List<Todo> todayTodos = allTodos.stream()
                 .filter(todo -> (Boolean.TRUE.equals(todo.getDaily()) && working)
                         || today.equals(todo.getScheduledDate())
-                        || today.equals(todo.getDueDate()))
+                        || today.equals(todo.getDueDate())||todo.occursOn(today))
                 .toList();
         long completedCount = todayTodos.stream()
                 .filter(todo -> "COMPLETED".equals(todo.getProgressStatus()))
@@ -63,6 +70,7 @@ public class HomeController {
                 .toList();
 
         model.addAttribute("today", today);
+        model.addAttribute("onboardingCompanions",Companion.OPTIONS);
         model.addAttribute("todayLabel", today.format(HOME_DATE_FORMAT));
         model.addAttribute("todayTodos", todayTodos);
         model.addAttribute("todayTotal", todayTodos.size());
@@ -82,10 +90,10 @@ public class HomeController {
 
     private record SpeechFacts(String today, int total, long completed, long inProgress, boolean twoStep,
                                List<SpeechTask> tasks, List<SpeechTask> overdue) {}
-    private record SpeechTask(String taskName, boolean daily, String dueDate) {
+    private record SpeechTask(String taskName, boolean daily, String dueDate,String startsAt,String endsAt) {
         static SpeechTask from(Todo task) {
             return new SpeechTask(task.getTaskName(), Boolean.TRUE.equals(task.getDaily()),
-                    task.getDueDate() == null ? null : task.getDueDate().toString());
+                    task.getDueDate() == null ? null : task.getDueDate().toString(),task.getStartsAt()==null?null:task.getStartsAt().toString(),task.getEndsAt()==null?null:task.getEndsAt().toString());
         }
     }
 
@@ -122,6 +130,17 @@ public class HomeController {
         TodoService.TodoPage result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), page);
         model.addAttribute("filter", query.status());
         model.addAttribute("todos", result.todos());
+        if(operationJournal!=null){
+            var historyKinds=List.of("CREATE","EDIT","PROGRESS","DUE","PIN","TRASH","RESTORE","UNDO");
+            model.addAttribute("historyKinds",historyKinds);
+            model.addAttribute("historyLabels",historyKinds.stream().collect(java.util.stream.Collectors.toMap(k->k,OperationJournal::label)));
+            try{String kind=featureRequest.getParameter("historyKind"),from=featureRequest.getParameter("historyFrom"),to=featureRequest.getParameter("historyTo");
+                model.addAttribute("historyKind",kind);model.addAttribute("historyFrom",from);model.addAttribute("historyTo",to);
+                model.addAttribute("operationHistory",operationJournal.recent(kind,from==null||from.isBlank()?null:LocalDate.parse(from),to==null||to.isBlank()?null:LocalDate.parse(to)));
+            }catch(IllegalArgumentException|java.time.DateTimeException ex){model.addAttribute("operationHistory",List.of());model.addAttribute("historyError","履歴の種類・日付範囲を確認してください。");}
+        }
+        if(repeatService!=null)model.addAttribute("repeatRules",repeatService.rules());
+        model.addAttribute("newRepeatRule",new RepeatService.Rule(0,"","","WEEK",2,1,LocalDate.now(ZoneId.of("Asia/Tokyo")),null,true));
         model.addAttribute("totalCount", result.total());
         model.addAttribute("currentPage", result.page());
         model.addAttribute("totalPages", result.totalPages());
@@ -223,6 +242,7 @@ public class HomeController {
         }
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", true);
+        addScheduleConfirmation(todo,model);
         return "edit";
     }
 
@@ -251,7 +271,9 @@ public class HomeController {
             model.addAttribute("confirming", false);
             return "edit";
         }
-        int updatedRows = todoService.updateFromForm(todo, editRevision, appSettings, false);
+        int updatedRows;
+        try{updatedRows=todoService.updateScheduled(todo,editRevision,appSettings,"true".equals(featureRequest.getParameter("acknowledgeOverlap")),featureRequest.getParameter("overlapRevision"));}
+        catch(SchedulingService.ConfirmationRequired ex){response.setStatus(409);model.addAttribute("confirming",true);model.addAttribute("scheduleError",ex.getMessage());addScheduleConfirmation(todo,model);return "edit";}
         if (updatedRows == TodoService.STALE) {
             response.setStatus(409);
             model.addAttribute("editConflict", true);
@@ -267,13 +289,15 @@ public class HomeController {
     }
 
     @PostMapping("/todos")
-    public String saveTodo(@ModelAttribute Todo todo, RedirectAttributes redirectAttributes,
+    public String saveTodo(@Valid @ModelAttribute Todo todo,BindingResult bindingResult, RedirectAttributes redirectAttributes,Model model,jakarta.servlet.http.HttpServletResponse response,
                            @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
+        if(bindingResult.hasErrors()){response.setStatus(400);model.addAttribute("confirming",false);return "create";}
         if (todo.getDaily() == null) {
             todo.setDaily(false);
         }
         todo.setProgressStatus(appSettings.initialProgress());
-        todoService.create(todo);
+        try{todoService.createScheduled(todo,"true".equals(featureRequest.getParameter("acknowledgeOverlap")),featureRequest.getParameter("overlapRevision"));}
+        catch(SchedulingService.ConfirmationRequired ex){response.setStatus(409);model.addAttribute("confirming",true);model.addAttribute("scheduleError",ex.getMessage());addScheduleConfirmation(todo,model);return "create";}
         redirectAttributes.addFlashAttribute("message", "登録しました");
         return "redirect:/todos";
     }
@@ -286,6 +310,27 @@ public class HomeController {
         todo.setProgressStatus(appSettings.initialProgress());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", false);
+        return "create";
+    }
+
+    @GetMapping("/todos/{id}/duplicate")
+    public String duplicate(@PathVariable BigInteger id, Model model, RedirectAttributes redirect,
+                            @ModelAttribute(value = "appSettings", binding = false) AppSettings settings) {
+        Todo source = todoService.findById(id);
+        if (source == null) {
+            redirect.addFlashAttribute("message", "複製するお務めが見つかりませんでした。");
+            return "redirect:/todos";
+        }
+        Todo draft = new Todo();
+        draft.setTaskName(source.getTaskName());
+        draft.setDetailMemo(source.getDetailMemo());
+        draft.setStartsAt(source.getStartsAt());draft.setEndsAt(source.getEndsAt());
+        draft.setDueDate(source.getDueDate());
+        draft.setDaily(source.getDaily());
+        draft.setProgressStatus(settings.initialProgress());
+        model.addAttribute("todo", draft);
+        model.addAttribute("confirming", false);
+        model.addAttribute("duplicating", true);
         return "create";
     }
 
@@ -303,6 +348,7 @@ public class HomeController {
         todo.setProgressStatus(appSettings.initialProgress());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", true);
+        addScheduleConfirmation(todo,model);
         return "create";
     }
 
@@ -316,4 +362,5 @@ public class HomeController {
         model.addAttribute("confirming", false);
         return "create";
     }
+    private void addScheduleConfirmation(Todo todo,Model model){if(scheduling!=null){var conflicts=scheduling.conflicts(todo);model.addAttribute("scheduleConflicts",conflicts);model.addAttribute("overlapRevision",scheduling.revision(todo,conflicts));}}
 }

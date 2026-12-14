@@ -96,7 +96,11 @@ public class NoticeHistoryController {
 
     public record SpeechFacts(@NotNull LocalDate today, @PositiveOrZero int total, boolean twoStep,
                               @PositiveOrZero int inProgress, @NotNull @Size(max = 5) List<@NotNull @Valid SpeechTask> tasks,
-                              @NotNull List<@NotNull @Valid SpeechTask> overdue, @Valid WeatherSnapshot weather) {
+                              @NotNull List<@NotNull @Valid SpeechTask> overdue, @Valid WeatherSnapshot weather,
+                              @Size(max=3) List<@NotNull @Valid ExtraNotice> noticeExtras) {
+        public SpeechFacts(LocalDate today,int total,boolean twoStep,int inProgress,List<SpeechTask> tasks,List<SpeechTask> overdue,WeatherSnapshot weather){
+            this(today,total,twoStep,inProgress,tasks,overdue,weather,null);
+        }
         public SpeechFacts(LocalDate today, int total, boolean twoStep, int inProgress, List<SpeechTask> tasks,
                            List<SpeechTask> overdue) {
             this(today, total, twoStep, inProgress, tasks, overdue, null);
@@ -104,6 +108,9 @@ public class NoticeHistoryController {
     }
 
     public record WeatherSnapshot(@NotBlank @Size(max = 120) String region, @NotNull @Valid OpenMeteo.Day day) {}
+    public record ExtraNotice(@NotBlank @Size(max=32) String label,@PositiveOrZero int count,@NotNull @Size(max=1) List<@NotNull @Valid SpeechTask> tasks) {}
 
-    public record SpeechTask(@NotNull @Size(max = 255) String taskName, boolean daily, LocalDate dueDate) {}
+    public record SpeechTask(@NotNull @Size(max = 255) String taskName, boolean daily, LocalDate dueDate,java.time.LocalDateTime startsAt,java.time.LocalDateTime endsAt) {
+        public SpeechTask(String taskName,boolean daily,LocalDate dueDate){this(taskName,daily,dueDate,null,null);}
+    }
 }

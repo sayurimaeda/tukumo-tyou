@@ -156,7 +156,7 @@ class DisplayImprovementsTest extends ScopedRegressionTest {
     }
 
     private static String row(String html, String taskName) {
-        int name = html.indexOf(">" + taskName + "</span>");
+        int name = html.indexOf(">" + taskName + "</span>",html.indexOf("class=\"todo-table\""));
         assertTrue(name >= 0, taskName);
         return html.substring(html.lastIndexOf("<tr", name), html.indexOf("</tr>", name));
     }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>お務め帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script><script src="/js/feature-tools.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container todos-page">
@@ -50,7 +50,7 @@
         </nav>
         </section>
         <p class="todo-result-count" th:text="|全${totalCount}件　${firstItem}〜${lastItem}件を表示|"></p>
-        <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するお務めはありません。</p>
+        <div th:replace="~{feature-tools :: tools}"></div><p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するお務めはありません。</p>
         <section class="paper-card todo-list-card" aria-label="登録済みのお務め" th:if="${!#lists.isEmpty(todos)}">
         <div class="table-wrap" role="region" aria-label="お務め帖の一覧表" tabindex="0"
              th:unless="${#lists.isEmpty(todos)}">
@@ -73,7 +73,7 @@
                 <tr role="row" th:each="todo : ${todos}"
                     th:with="overdue=${appSettings.matchesFilter(todo, 'OVERDUE', tokyoToday)}" th:classappend="${overdue ? 'is-overdue' : ''}">
                     <td role="cell" class="todo-name">
-                        <span th:text="${todo.taskName}"></span>
+                        <span th:text="${todo.taskName}"></span><small th:if="${todo.startsAt!=null}" th:text="|実施：${todo.startsAt}〜${todo.endsAt}（日本時間）|"></small><label class="bulk-choice" th:unless="${portfolioReadOnly == true}"><input type="checkbox" form="bulk-form" name="selected" th:value="${todo.todoId + ':' + todo.editToken()}" th:attr="aria-label=|${todo.taskName}を一括操作に選択|">一括操作の対象</label><details th:if="${!#strings.isEmpty(todo.detailMemo)}"><summary>詳細メモ</summary><p class="memo-text" th:text="${todo.detailMemo}"></p></details>
                         <span class="overdue-badge" th:if="${overdue}"><img th:src="@{/images/icons/status/status-delayed.svg}" alt="">期限超過</span>
                         <form class="todo-pin" method="post" th:unless="${portfolioReadOnly == true}"
                               th:action="@{/todos/{id}/pin(id=${todo.todoId},keyword=${keyword},status=${filter},order=${order},page=${currentPage})}">
@@ -102,6 +102,7 @@
                     <td role="cell" class="todo-actions-cell">
                         <div class="todo-actions">
                             <a class="btn sub" th:href="@{/todos/{id}/edit(id=${todo.todoId})}">書き直し</a>
+                            <a class="btn sub" th:unless="${portfolioReadOnly == true}" th:href="@{/todos/{id}/duplicate(id=${todo.todoId})}">複製して書き入れ</a>
                             <a class="btn danger" th:href="@{/todos/{id}/delete(id=${todo.todoId},keyword=${keyword},status=${filter},order=${order})}">忘れ処へ</a>
                         </div>
                     </td>
@@ -120,7 +121,7 @@
             <a class="btn sub" th:if="${currentPage < totalPages}" th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${currentPage + 1})}">次へ</a>
             <span class="btn sub is-disabled" th:if="${currentPage == totalPages}" aria-disabled="true">次へ</span>
         </nav>
-    </main>
+    <section th:replace="~{construction-tools :: tools}"></section></main>
     <script>
         const deleteConfirmation = document.getElementById("delete-confirmation");
         if (deleteConfirmation && deleteConfirmation.open && typeof deleteConfirmation.showModal === "function") {

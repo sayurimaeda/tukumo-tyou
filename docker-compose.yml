@@ -8,7 +8,7 @@ services:
       TZ: Asia/Tokyo
     command: --default-time-zone=+09:00
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - tukumo-db-data:/var/lib/mysql
 

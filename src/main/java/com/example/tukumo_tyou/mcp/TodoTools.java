@@ -132,6 +132,7 @@ public class TodoTools {
             return null;
         }
 
+        String revision = todo.editToken();
         if (taskName != null) {
             validateTaskName(taskName);
             todo.setTaskName(taskName);
@@ -152,7 +153,7 @@ public class TodoTools {
             todo.setProgressStatus(progressStatus);
         }
 
-        todoService.update(todo);
+        todoService.updateRevision(todo, revision);
         Todo updated = todoService.findById(id);
         return updated == null ? null : TodoDto.from(updated);
     }
@@ -165,8 +166,9 @@ public class TodoTools {
             return null;
         }
 
+        String revision = todo.editToken();
         todo.setProgressStatus("COMPLETED");
-        todoService.update(todo);
+        todoService.updateRevision(todo, revision);
         Todo updated = todoService.findById(id);
         return updated == null ? null : TodoDto.from(updated);
     }

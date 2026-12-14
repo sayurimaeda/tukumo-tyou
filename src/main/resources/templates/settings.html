@@ -220,14 +220,14 @@
                     <p id="shared-settings-import-feedback" role="status"></p>
                 </div>
             </div>
-            <div class="settings-actions">
+            <fieldset id="notice-extra-options" class="paper-card"><legend>朝夕のお触れへの追加案内（試作）</legend><label><input type="checkbox" name="notice-extra-tomorrow">翌日のお務め</label><label><input type="checkbox" name="notice-extra-near">期限が近いお務め</label><label><input type="checkbox" name="notice-extra-overdue">期限超過のお務めを追加案内</label><label>期限接近の日数<select name="notice-extra-days"><option value="1">1日前</option><option value="3">3日前</option><option value="7">7日前</option></select></label><p>未完了のお務めを対象に、件数と先頭1件を追加します。従来の夕方の期限超過案内は維持します。</p></fieldset><div class="settings-actions">
                 <button type="submit" class="btn" th:disabled="${!loadedSettings.available}">設定を保存</button>
             </div>
         </form>
-        <form class="settings-actions" method="post" th:action="@{/logout}" th:unless="${portfolioReadOnly == true}">
-            <button class="btn sub" type="submit">ログアウト</button>
+        <section th:replace="~{workday-overrides :: overrides}"></section><form class="settings-actions" method="post" th:action="@{/logout}" th:unless="${portfolioReadOnly == true}">
+            <button class="btn sub" type="submit">退出する</button>
         </form>
-    </main>
+    <section th:replace="~{construction-tools :: tools}"></section></main>
     <script th:src="@{/js/voice-settings.js}" defer></script>
-</body>
+<script src="/js/notice-options.js" defer></script></body>
 </html>

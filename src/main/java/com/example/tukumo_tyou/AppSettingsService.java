@@ -21,7 +21,7 @@ public class AppSettingsService {
 
     public record SharedView(boolean available, String revision, boolean initialized,
                              SharedPreferences preferences, String companionCode, int workdayMask,
-                             boolean holidaysOff, boolean twoStep) {}
+                         boolean holidaysOff, boolean twoStep,java.util.Map<String,Boolean> dayOverrides) {}
 
     public SharedView sharedView(Loaded loaded) {
         var row = loaded.shared();
@@ -29,7 +29,7 @@ public class AppSettingsService {
         boolean initialized = row != null && row.preferencesJson() != null;
         return new SharedView(loaded.available(), row == null ? "0" : Long.toString(row.revision()), initialized,
                 initialized ? SharedPreferences.parse(row.preferencesJson()) : SharedPreferences.DEFAULTS,
-                settings.companionCode(), settings.workdayMask(), settings.holidaysOff(), settings.isTwoStep());
+                settings.companionCode(), settings.workdayMask(), settings.holidaysOff(), settings.isTwoStep(),settings.dayOverrides());
     }
 
     public static final List<Background> BACKGROUNDS = List.of(
@@ -61,13 +61,15 @@ public class AppSettingsService {
                     "YOKAI".equals(stored.displayMode()) ? "YOKAI" : "SIMPLE",
                     "DARK".equals(stored.brightnessMode()) ? "DARK" : "LIGHT",
                     validBackground(stored.backgroundKey()) ? stored.backgroundKey() : null,
-                    stored.companionCode(), stored.themeColor(), stored.workdayMask(), stored.holidaysOff()), true, buttonStyle, canSaveButtonStyle, shared);
+                    stored.companionCode(), stored.themeColor(), stored.workdayMask(), stored.holidaysOff(),
+                    mapper.dayOverrides(AccountScope.id()).stream().collect(java.util.stream.Collectors.toMap(AppSettingsMapper.DayOverride::date,AppSettingsMapper.DayOverride::working))), true, buttonStyle, canSaveButtonStyle, shared);
         } catch (DataAccessException e) {
             return new Loaded(AppSettings.DEFAULTS, false, ButtonStyle.HITODAMA, false, null);
         }
     }
 
     public boolean valid(AppSettings candidate, AppSettings current) {
+        try{if(candidate.dayOverrides().size()>3660)return false;for(String date:candidate.dayOverrides().keySet()){var day=java.time.LocalDate.parse(date);if(day.getYear()<1||day.getYear()>9999)return false;}}catch(RuntimeException ex){return false;}
         return oneOf(candidate.progressMode(), "TWO_STEP", "THREE_STEP")
                 && oneOf(candidate.displayMode(), "SIMPLE", "YOKAI")
                 && oneOf(candidate.brightnessMode(), "LIGHT", "DARK")
@@ -101,6 +103,14 @@ public class AppSettingsService {
     private static boolean validBackground(String value) {
         return BACKGROUNDS.stream().anyMatch(background -> background.key().equals(value));
     }
+    @Transactional public void setDayOverride(java.time.LocalDate date,String mode,String revision){
+        if(date==null||date.getYear()<1||date.getYear()>9999||!java.util.List.of("WORK","OFF","DEFAULT").contains(mode))throw new IllegalArgumentException("日付・勤務設定を確認してください。");
+        var current=mapper.lockShared(AccountScope.id());if(current==null||!Long.toString(current.revision()).equals(revision))throw new IllegalArgumentException("別端末で設定が更新されました。開き直してください。");
+        if(mode.equals("DEFAULT"))mapper.removeDayOverride(AccountScope.id(),date);
+        else{var overrides=mapper.dayOverrides(AccountScope.id());if(overrides.size()>=3660&&overrides.stream().noneMatch(o->o.date().equals(date.toString())))throw new IllegalArgumentException("試作上限は日別例外3660件です。");mapper.putDayOverride(AccountScope.id(),date,mode.equals("WORK"));}
+        mapper.bumpRevision(AccountScope.id());
+    }
+    @Transactional public void mergeDayOverrides(java.util.Map<String,Boolean> overrides){var dates=new java.util.HashSet<String>();mapper.dayOverrides(AccountScope.id()).forEach(d->dates.add(d.date()));dates.addAll(overrides.keySet());if(dates.size()>3660)throw new IllegalArgumentException("日別例外の追加後件数が3660件を超えます。");for(var entry:overrides.entrySet())mapper.putDayOverride(AccountScope.id(),java.time.LocalDate.parse(entry.getKey()),entry.getValue());mapper.bumpRevision(AccountScope.id());}
 
     private static boolean oneOf(String value, String first, String second) {
         return first.equals(value) || second.equals(value);

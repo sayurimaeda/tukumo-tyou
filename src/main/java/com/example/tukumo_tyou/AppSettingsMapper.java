@@ -8,6 +8,15 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface AppSettingsMapper {
+    record DayOverride(String date,boolean working) {}
+    @Select("SELECT CAST(work_date AS CHAR) AS date, working FROM workday_override WHERE owner_id=#{owner}")
+    java.util.List<DayOverride> dayOverrides(long owner);
+    @Insert("INSERT INTO workday_override(owner_id,work_date,working) VALUES(#{owner},#{date},#{working}) ON DUPLICATE KEY UPDATE working=#{working}")
+    void putDayOverride(@Param("owner")long owner,@Param("date")java.time.LocalDate date,@Param("working")boolean working);
+    @org.apache.ibatis.annotations.Delete("DELETE FROM workday_override WHERE owner_id=#{owner} AND work_date=#{date}")
+    void removeDayOverride(@Param("owner")long owner,@Param("date")java.time.LocalDate date);
+    @Update("UPDATE app_settings SET settings_revision=settings_revision+1 WHERE owner_id=#{owner}")
+    void bumpRevision(long owner);
     record SharedRow(long revision, String preferencesJson) {}
 
     @Select("""

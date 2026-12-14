@@ -7,6 +7,28 @@ const readProgress = document.getElementById("read-progress");
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let activeRecognition = null;
 let recognizedTask = "";
+let voicePlanToken=null;
+let voiceQueryGeneration=0;
+const voiceUpdate=document.getElementById('voice-update-confirm');
+function clearVoicePlan(){voicePlanToken=null;if(voiceUpdate)voiceUpdate.hidden=true;}
+async function extraVoiceQuery(transcript){
+    const generation=++voiceQueryGeneration;clearVoicePlan();voiceConfirm.hidden=true;
+    reportVoice('認識内容：'+transcript+'。確認しています…');
+    try{
+        const response=await fetch('/api/voice-query/preview',{method:'POST',headers:SharedState.csrfHeaders({'Content-Type':'application/json'}),body:JSON.stringify({transcript})});
+        const result=await response.json();if(generation!==voiceQueryGeneration)return;
+        reportVoice(result.message??'案内できませんでした。');
+        if(response.ok&&result.token){voicePlanToken=result.token;document.getElementById('voice-update-description').textContent=result.message;voiceUpdate.hidden=false;document.getElementById('voice-update-apply').focus();}
+        else if(response.ok&&result.facts)JapaneseSpeech.play(result.facts,reportVoice,{context:'query'});
+    }catch{if(generation===voiceQueryGeneration)reportVoice('追加コマンドを処理できませんでした。通信と認証を確認してください。');}
+}
+document.getElementById('voice-update-cancel')?.addEventListener('click',()=>{clearVoicePlan();reportVoice('進捗変更を取り消しました。');});
+document.getElementById('voice-update-apply')?.addEventListener('click',async()=>{
+    if(!voicePlanToken)return;const token=voicePlanToken;clearVoicePlan();voiceStart.disabled=true;voiceSave.disabled=true;
+    try{const response=await fetch('/api/voice-query/apply?'+new URLSearchParams({token}),{method:'POST',headers:SharedState.csrfHeaders()});const result=await response.json();reportVoice(result.message??'変更できませんでした。');}
+    catch{reportVoice('変更結果を確認できません。お務め帖で最新の状態を確認してください。');}
+    finally{voiceStart.disabled=false;voiceSave.disabled=false;}
+});
 
 function reportVoice(text) {
     voiceMessage.textContent = text;
@@ -17,6 +39,15 @@ const progressFacts = { ...todayFacts, tasks: [] };
 
 function applyTranscript(transcript) {
     const weatherCommand = transcript.trim();
+    if(/^(タスクを登録|タスク登録|登録して)/.test(weatherCommand)){
+        recognizedTask=weatherCommand.replace(/^(タスクを登録|タスク登録|登録して)\s*/, '').trim();
+        clearVoicePlan();
+        if(!recognizedTask){reportVoice('登録するお務めの名前を話してください。');return;}
+        voiceText.value=recognizedTask;voiceConfirm.hidden=false;voiceText.focus();reportVoice('登録内容を確認・修正して、登録ボタンを押してください。');return;
+    }
+    const query=/^(明日|今週|来週).*?(お務め|予定)|^\d{4}(?:-|年).*?(お務め|予定)|^期限(?:超過|が近い)|お務めのない勤務日|コマンド/.test(weatherCommand);
+    const change=/^.+?(?:のお務め)?を(?:完了|進行中|未着手|未完了)(?:にする|に戻す|にして|に戻して)?[。！!]?$/.test(weatherCommand);
+    if(query||change){void extraVoiceQuery(weatherCommand);return;}
     if (/^(今週の|週間の?)(天気|空模様)/.test(weatherCommand)) {
         void WeatherReport.play(true, reportVoice);
     } else if (/^(今日の(天気|空模様)|天気予報を教えて)/.test(weatherCommand)) {
@@ -35,8 +66,9 @@ function applyTranscript(transcript) {
             reportVoice("登録するお務めの名前を話してください。");
             return;
         }
-        voiceText.textContent = recognizedTask;
+        voiceText.value = recognizedTask;
         voiceConfirm.hidden = false;
+        voiceText.focus();
         reportVoice("登録内容を確認し、登録ボタンを押してください。");
     }
 }
@@ -81,8 +113,9 @@ voiceStart.addEventListener("click", () => {
     }
 
     WeatherReport.stop();
+    voiceQueryGeneration++;clearVoicePlan();
     recognizedTask = "";
-    voiceText.textContent = "";
+    voiceText.value = "";
     voiceConfirm.hidden = true;
     let recognition;
     let handled = false;
@@ -139,6 +172,7 @@ readProgress.addEventListener("click", () => {
 document.getElementById("stop-reading").addEventListener("click", WeatherReport.stop);
 voiceSave.addEventListener("click", async () => {
     if (voiceSave.disabled) return;
+    recognizedTask = voiceText.value.trim();
     if (!recognizedTask || recognizedTask.length > 255) {
         reportVoice("お務め名は1〜255文字で入力してください。");
         return;
@@ -152,6 +186,7 @@ voiceSave.addEventListener("click", async () => {
         });
         if (response.ok) {
             recognizedTask = "";
+            voiceText.value = "";
             voiceConfirm.hidden = true;
             reportVoice("お務めを登録しました。");
         } else if (response.status === 403) {

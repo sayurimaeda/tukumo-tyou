@@ -15,7 +15,8 @@ public record TodoDto(
         String progressStatus,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        LocalDateTime completedAt) {
+        LocalDateTime completedAt,
+        String detailMemo,LocalDateTime startsAt,LocalDateTime endsAt,String editRevision) {
 
     public static TodoDto from(Todo todo) {
         return new TodoDto(
@@ -27,6 +28,6 @@ public record TodoDto(
                 todo.getProgressStatus(),
                 todo.getCreatedAt(),
                 todo.getUpdatedAt(),
-                todo.getCompletedAt());
+                todo.getCompletedAt(), todo.getDetailMemo(),todo.getStartsAt(),todo.getEndsAt(),todo.editToken());
     }
 }

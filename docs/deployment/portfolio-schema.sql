@@ -23,6 +23,8 @@ CREATE TABLE todos (
     owner_id BIGINT UNSIGNED NOT NULL,
     todo_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     task_name VARCHAR(255) NOT NULL,
+    detail_memo VARCHAR(2000) NULL,
+    change_version BIGINT NOT NULL DEFAULT 0,
     scheduled_date DATE NULL,
     due_date DATE NULL,
     is_daily BOOLEAN NOT NULL DEFAULT FALSE,
@@ -117,3 +119,81 @@ BEGIN
     END IF;
 END//
 DELIMITER ;
+
+CREATE TABLE todo_operation_history (
+    operation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    owner_id BIGINT UNSIGNED NOT NULL,
+    todo_id BIGINT UNSIGNED NOT NULL,
+    operation_kind VARCHAR(32) NOT NULL,
+    operated_at DATETIME(6) NOT NULL,
+    before_status VARCHAR(20) NULL,
+    before_due DATE NULL,
+    before_completed DATETIME(6) NULL,
+    before_pinned BOOLEAN NULL,
+    after_token VARCHAR(128) NOT NULL,
+    undone BOOLEAN NOT NULL DEFAULT FALSE,
+    INDEX idx_operation_owner (owner_id, operation_id),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (todo_id) REFERENCES todos(todo_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Verification-only prototype; do not apply to normal DB before adoption.
+CREATE TABLE todo_repeat_rule (
+    rule_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    owner_id BIGINT UNSIGNED NOT NULL,
+    task_name VARCHAR(255) NOT NULL,
+    detail_memo VARCHAR(2000) NULL,
+    rule_mode VARCHAR(10) NOT NULL,
+    weekday_mask INT NOT NULL,
+    month_day INT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE todo_repeat_occurrence (
+    rule_id BIGINT UNSIGNED NOT NULL,
+    occurrence_date DATE NOT NULL,
+    todo_id BIGINT UNSIGNED NULL,
+    PRIMARY KEY (rule_id, occurrence_date),
+    FOREIGN KEY (rule_id) REFERENCES todo_repeat_rule(rule_id) ON DELETE CASCADE,
+    FOREIGN KEY (todo_id) REFERENCES todos(todo_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Verification-only quality improvements. Existing rows are retained.
+ALTER TABLE todo_repeat_rule MODIFY end_date DATE NULL,
+    ADD respect_work BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD missing_day VARCHAR(8) NOT NULL DEFAULT 'SKIP',
+    ADD rule_version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE todo_operation_history
+    ADD after_status VARCHAR(20) NULL,
+    ADD after_due DATE NULL,
+    ADD after_completed DATETIME(6) NULL,
+    ADD after_pinned BOOLEAN NULL,
+    ADD snapshot_name VARCHAR(255) NULL,
+    ADD batch_id VARCHAR(36) NULL;
+CREATE TABLE account_restore_receipt (
+    owner_id BIGINT UNSIGNED NOT NULL,
+    file_hash CHAR(64) NOT NULL,
+    restored_at DATETIME NOT NULL,
+    PRIMARY KEY(owner_id,file_hash),
+    FOREIGN KEY(owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Verification only. Existing deadlines/frequency and data are retained.
+ALTER TABLE todos ADD starts_at DATETIME NULL, ADD ends_at DATETIME NULL,
+    ADD INDEX idx_todos_owner_schedule(owner_id,deleted_at,starts_at,ends_at);
+CREATE TABLE workday_override (
+    owner_id BIGINT UNSIGNED NOT NULL,
+    work_date DATE NOT NULL,
+    working BOOLEAN NOT NULL,
+    PRIMARY KEY(owner_id,work_date),
+    FOREIGN KEY(owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+-- Verification only; preserve existing tasks and account credentials.
+CREATE TABLE construction_workspace (
+ owner_id BIGINT UNSIGNED PRIMARY KEY,
+ document_json JSON NOT NULL,
+ revision BIGINT NOT NULL DEFAULT 0,
+ FOREIGN KEY(owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;

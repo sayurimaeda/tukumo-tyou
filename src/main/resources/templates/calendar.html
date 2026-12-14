@@ -52,7 +52,7 @@
             </div>
         </div>
         </section>
-    </main>
+    <section th:replace="~{construction-tools :: tools}"></section></main>
     <script>
         async function loadTodos() {
             const calendar = document.querySelector(".calendar");
@@ -79,7 +79,7 @@
             }
             document.querySelector("#daily-empty").hidden = daily.length > 0;
             const holidayDates = await holidayPromise;
-            const workingCells = [...dateCells].filter(cell => cell.dataset.working === "true" && !(document.body.dataset.holidaysOff === "true" && holidayDates.has(cell.dataset.date)));
+            const overrides=SharedState.get().dayOverrides??{}; const workingCells = [...dateCells].filter(cell => overrides[cell.dataset.date] ?? (cell.dataset.working === "true" && !(document.body.dataset.holidaysOff === "true" && holidayDates.has(cell.dataset.date)))); for(const cell of dateCells){if(Object.hasOwn(overrides,cell.dataset.date)){const mark=document.createElement("small");mark.textContent=overrides[cell.dataset.date]?"個別：勤務":"個別：休日";cell.append(mark);}}
             const workingDates = new Set(workingCells.map(cell => cell.dataset.date));
             if (!weekly && daily.length) {
                 const badges = workingCells.map(cell => {
@@ -95,7 +95,7 @@
                 });
             }
             for (const todo of todos) {
-                const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean));
+                const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean)); if(todo.startsAt&&todo.endsAt){for(const cell of dateCells){const d=cell.dataset.date;if(todo.startsAt.slice(0,10)<=d&&Date.parse(todo.endsAt+"+09:00")>Date.parse(d+"T00:00:00+09:00"))dates.add(d);}}
                 for (const date of dates) {
                     if (date < from || date > to) continue;
                     if (!todosByDate.has(date)) todosByDate.set(date, []);
@@ -128,7 +128,7 @@
                         taskName.classList.add("is-overdue");
                     }
                     const labels = [];
-                    if (todo.scheduledDate === date) labels.push("予定");
+                    if (todo.scheduledDate === date) labels.push("予定"); if(todo.startsAt&&todo.endsAt)labels.push(todo.startsAt.replace("T"," ")+"〜"+todo.endsAt.replace("T"," ")+" 日本時間");
                     if (todo.dueDate === date) labels.push("期限");
                     dateCell.insertBefore(taskName, dateCell.querySelector(".calendar-weather"));
                     return { todo, taskName, labels };

@@ -1,7 +1,11 @@
 package com.example.tukumo_tyou;
 
 public record AppSettings(String progressMode, String displayMode, String brightnessMode,
-                          String backgroundKey, String companionCode, String themeColor, int workdayMask, boolean holidaysOff) {
+                          String backgroundKey, String companionCode, String themeColor, int workdayMask, boolean holidaysOff,
+                          java.util.Map<String,Boolean> dayOverrides) {
+    public AppSettings {if(dayOverrides==null)dayOverrides=java.util.Map.of();else{for(Boolean value:dayOverrides.values())java.util.Objects.requireNonNull(value);dayOverrides=java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(dayOverrides));}}
+    @org.apache.ibatis.annotations.AutomapConstructor
+    public AppSettings(String progressMode,String displayMode,String brightnessMode,String backgroundKey,String companionCode,String themeColor,int workdayMask,boolean holidaysOff){this(progressMode,displayMode,brightnessMode,backgroundKey,companionCode,themeColor,workdayMask,holidaysOff,java.util.Map.of());}
 
     public AppSettings(String progressMode, String displayMode, String brightnessMode,
                        String backgroundKey, String companionCode, String themeColor, int workdayMask) {
@@ -15,10 +19,12 @@ public record AppSettings(String progressMode, String displayMode, String bright
     }
 
     public boolean worksOn(java.time.LocalDate day) {
+        if(dayOverrides.containsKey(day.toString()))return dayOverrides.get(day.toString());
         return worksOn(day.getDayOfWeek().getValue() % 7);
     }
 
     public boolean worksOn(java.time.LocalDate day, boolean holiday) {
+        if(dayOverrides.containsKey(day.toString()))return dayOverrides.get(day.toString());
         return (!holiday || !holidaysOff) && worksOn(day);
     }
 

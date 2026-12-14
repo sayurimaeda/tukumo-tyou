@@ -71,7 +71,7 @@ public class TodoApiController {
             todo.setDaily(false);
         }
         todo.setProgressStatus(settingsService.load().settings().initialProgress());
-        int insertedRows = todoService.create(todo);
+        int insertedRows = todoService.createScheduled(todo,Boolean.TRUE.equals(request.acknowledgeOverlap()),request.overlapRevision());
         if (insertedRows == 0 || todo.getTodoId() == null) {
             return ResponseEntity.internalServerError().body(problem(
                     "Internal Server Error", 500, "ToDoを登録できませんでした", "/api/todos"));
@@ -98,9 +98,13 @@ public class TodoApiController {
         }
         Todo todo = request.toTodo();
         todo.setTodoId(id);
+        if(request.startsAt()==null&&request.endsAt()==null&&!Boolean.TRUE.equals(request.clearSchedule())){todo.setStartsAt(existing.getStartsAt());todo.setEndsAt(existing.getEndsAt());}
+        if (todo.getDetailMemo() == null) todo.setDetailMemo(existing.getDetailMemo());
         if (todo.getDaily() == null) todo.setDaily(existing.getDaily());
         if (todo.getProgressStatus() == null) todo.setProgressStatus(existing.getProgressStatus());
-        int updatedRows = todoService.update(todo);
+        if(request.editRevision()==null||request.editRevision().isBlank())return ResponseEntity.status(409).body(problem("Conflict",409,"最新のeditRevisionを指定してください。GETで取得してから更新してください。","/api/todos/"+id));
+        int updatedRows = todoService.updateScheduled(todo,request.editRevision(),settingsService.load().settings(),Boolean.TRUE.equals(request.acknowledgeOverlap()),request.overlapRevision());
+        if(updatedRows==TodoService.STALE)return ResponseEntity.status(409).body(problem("Conflict",409,"別端末で更新されました。再取得してください。","/api/todos/"+id));
         if (updatedRows == 0) {
             return notFound(id);
         }
@@ -144,6 +148,8 @@ public class TodoApiController {
 
     private record ApiProblem(String type, String title, int status, String detail, String instance) {
     }
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.example.tukumo_tyou.SchedulingService.ConfirmationRequired.class)
+    ResponseEntity<?> scheduleConflict(com.example.tukumo_tyou.SchedulingService.ConfirmationRequired ex){return ResponseEntity.status(409).body(java.util.Map.of("detail",ex.getMessage(),"conflicts",ex.conflicts,"overlapRevision",ex.revision));}
 
     private record ApiValidationProblem(String type, String title, int status, String detail,
                                         String instance, List<ApiFieldError> errors) {

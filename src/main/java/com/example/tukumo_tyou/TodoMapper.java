@@ -10,6 +10,23 @@ import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface TodoMapper {
+    @Select("SELECT COUNT(*) FROM todos WHERE owner_id=#{owner}")
+    long countForBackup(long owner);
+    @Select("SELECT user_id FROM app_users WHERE user_id=#{owner} FOR UPDATE")
+    Long lockOwner(long owner);
+    @org.apache.ibatis.annotations.Update("""
+        UPDATE todos SET progress_status=#{status},due_date=#{due},completed_at=#{completed},pinned=#{pinned},change_version=change_version+1
+        WHERE owner_id=#{owner} AND todo_id=#{id}
+        """)
+    int restoreState(@Param("id") BigInteger id,@Param("owner") long owner,@Param("status") String status,
+        @Param("due") Object due,@Param("completed") Object completed,@Param("pinned") Object pinned);
+
+    @org.apache.ibatis.annotations.Update("""
+        UPDATE todos SET completed_at=#{completed},pinned=#{pinned},created_at=COALESCE(#{created},created_at),deleted_at=#{deleted},change_version=change_version+1
+        WHERE owner_id=#{owner} AND todo_id=#{id}
+        """)
+    int restoreMetadata(@Param("id") BigInteger id,@Param("owner") long owner,@Param("completed") java.time.LocalDateTime completed,
+        @Param("pinned") boolean pinned,@Param("created") java.time.LocalDateTime created,@Param("deleted") java.time.LocalDateTime deleted);
 
     List<Todo> findAll();
 
@@ -28,7 +45,7 @@ public interface TodoMapper {
 
     @Select("""
             SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
-                   deleted_at, created_at, updated_at, completed_at, pinned
+                   deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
             FROM todos WHERE owner_id = #{ownerId} AND todo_id = #{id} FOR UPDATE
             """)
     Todo lockById(@Param("id") BigInteger id, @Param("ownerId") long ownerId);

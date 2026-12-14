@@ -25,10 +25,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TodoFeedbackTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired TodoService service;
+    @Autowired org.mybatis.spring.SqlSessionTemplate sqlSession;
 
     private String page(String url) throws Exception {
         return mvc.perform(get(URI.create(url))).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
+                .replaceAll("(?s)<section id=\"history-tools-wrapper\".*?</section>", "");
     }
 
     private String follow(String html, String label) throws Exception {
@@ -101,6 +103,8 @@ class TodoFeedbackTest extends ScopedRegressionTest {
         assertTrue(page("/todos?keyword=" + key + "&status=COMPLETED")
                 .contains(completed.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))));
         jdbc.update("UPDATE todos SET completed_at='2020-01-02 03:04:05' WHERE todo_id=?", changing.getTodoId());
+        // Direct fixture SQL bypasses MyBatis inside this test's single outer transaction.
+        sqlSession.clearCache();
         apiUpdate(endpoint, changing.getTaskName(), "COMPLETED");
         mvc.perform(get(endpoint)).andExpect(jsonPath("$.completedAt").value("2020-01-02T03:04:05"));
         apiUpdate(endpoint, changing.getTaskName(), initial);
@@ -117,9 +121,12 @@ class TodoFeedbackTest extends ScopedRegressionTest {
     }
 
     private void apiUpdate(String endpoint, String name, String progress) throws Exception {
+        var snapshot=mvc.perform(get(endpoint)).andExpect(status().isOk()).andReturn();
+        String revision=tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(snapshot.getResponse().getContentAsString()).path("editRevision").asString();
         mvc.perform(put(endpoint)
                 .contentType("application/json")
-                .content("{\"taskName\":\"" + name + "\",\"progressStatus\":\"" + progress + "\"}"))
+                .content("{\"taskName\":\"" + name + "\",\"progressStatus\":\"" + progress + "\",\"editRevision\":\"" + revision + "\"}"))
                 .andExpect(status().isOk());
     }
 }

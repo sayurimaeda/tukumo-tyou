@@ -29,6 +29,19 @@ public class TemplateController {
                 ? List.of(new TodoTemplate.Item("", false)) : value.getItems());
         return "template-edit";
     }
+    @GetMapping("/templates/{id}/duplicate")
+    public String duplicate(@PathVariable Long id, Model model, RedirectAttributes redirect) {
+        TodoTemplate source = service.find(id);
+        if (source == null) {
+            redirect.addFlashAttribute("message", "複製する雛形が見つかりませんでした。");
+            return "redirect:/templates";
+        }
+        model.addAttribute("templateId", "");
+        model.addAttribute("templateName", source.getTemplateName());
+        model.addAttribute("templateItems", source.getItems());
+        model.addAttribute("duplicating", true);
+        return "template-edit";
+    }
     @PostMapping("/templates/save") public String save(@RequestParam(required=false) Long id, @RequestParam String name,
             @RequestParam String items, @RequestParam(required=false) String daily,
             @RequestParam(required=false) String editRevision, Model model, RedirectAttributes redirect,
