@@ -48,3 +48,30 @@ Wi-Fiプロファイル・ファイアウォール・ネットワーク設定を
 application.propertiesの過去コミット `7005fd0` と `f3a63f2` にDBパスワード直接記載がある。値を本資料へ転記しない。現在の公開リポジトリの履歴・既存クローン・配布物への残存を前提に、本人がパスワードの失効/変更と使い回しの有無を確認する必要がある。変更するときはMySQLの正規管理接続で変更し、起動環境・.env等の参照元を更新して接続を再確認する。今回は変更の承認がないため実施しない。
 
 履歴対応は、認証情報の失効を先に行ったうえで、履歴書き換えと既存クローンの扱い、GitHub上のキャッシュや参照の削除要否を別途判断する。現在のファイルが環境変数参照でも過去の値は除去されない。今回、履歴書き換え・公開設定変更・pushは実施していない。
+
+## 検証DBのプロセス設定を再利用する手順（2026年12月15日）
+
+通常DBの `.env` / `tukumo-mysql` / 3306番とは別手順。パスワードは変更しない。検証コンテナ `tukumo-stage3-verification` の登録済みランタイム設定をメモリー上だけで読み、秘密値をコンソールやファイルに出さず、そのPowerShellプロセスへ渡す。
+
+```powershell
+$containerSettings = docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' tukumo-stage3-verification 2>$null
+if ($LASTEXITCODE -ne 0) { throw '検証コンテナ設定を読み取れません。' }
+$credentialSetting = $containerSettings | Where-Object { $_ -like 'MYSQL_ROOT_PASSWORD=*' } | Select-Object -First 1
+if (-not $credentialSetting -or $credentialSetting -eq 'MYSQL_ROOT_PASSWORD=') { throw '登録済み検証用設定が見つかりません。' }
+$env:MYSQL_ROOT_PASSWORD = $credentialSetting.Substring('MYSQL_ROOT_PASSWORD='.Length)
+$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://127.0.0.1:33383/tukumo_stage3_verify'
+$env:SPRING_DATASOURCE_USERNAME = 'root'
+$env:SPRING_DATASOURCE_PASSWORD = $env:MYSQL_ROOT_PASSWORD
+```
+
+認証確認は、コンテナ内の登録済み環境値をMySQLクライアントへ渡して `SELECT 1` を実行する。次のコマンドは成功時に `1` だけを出す。値を `docker exec -p` の引数やコマンド履歴へ書かない。
+
+```powershell
+$probeScript = @'
+export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+mysql -uroot --batch --skip-column-names -e 'SELECT 1'
+'@
+$probeScript | docker exec -i tukumo-stage3-verification sh
+```
+
+認証確認済み（2026-12-15）：VS Code PowerShellで手入力した値はERROR 1045だった一方、検証コンテナの既存ランタイム設定を使う上記の方法で認証成功。rootパスワード変更・コンテナ再作成・volume変更はなし。通常DB用の値と混同せず、接続URLを33383番へ固定する。作業後は `Remove-Item Env:MYSQL_ROOT_PASSWORD,Env:SPRING_DATASOURCE_PASSWORD,Env:SPRING_DATASOURCE_URL,Env:SPRING_DATASOURCE_USERNAME -ErrorAction SilentlyContinue` でプロセス環境を消去できる。

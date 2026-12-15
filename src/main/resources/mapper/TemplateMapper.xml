@@ -5,6 +5,10 @@
  <resultMap id="template" type="com.example.tukumo_tyou.TodoTemplate">
   <id property="templateId" column="template_id"/>
   <result property="templateName" column="template_name"/>
+  <result property="genreId" column="genre_id"/>
+  <result property="detailMemo" column="detail_memo"/>
+  <result property="standardDays" column="standard_days"/>
+  <result property="dayMethod" column="day_method"/>
   <collection property="items" ofType="com.example.tukumo_tyou.TodoTemplate$Item" notNullColumn="item_task_name">
    <result property="taskName" column="item_task_name"/>
    <result property="daily" column="item_daily"/>
@@ -13,7 +17,7 @@
  <select id="findAll" resultMap="template">
   <include refid="owner"/>
 
-  SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
+  SELECT t.template_id,t.template_name,t.genre_id,t.detail_memo,t.standard_days,t.day_method,i.task_name AS item_task_name,i.is_daily AS item_daily
   FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
   WHERE t.owner_id = #{ownerId}
   ORDER BY t.template_id,i.sort_order
@@ -21,18 +25,18 @@
  <select id="findById" resultMap="template">
   <include refid="owner"/>
 
-  SELECT t.template_id,t.template_name,i.task_name AS item_task_name,i.is_daily AS item_daily
+  SELECT t.template_id,t.template_name,t.genre_id,t.detail_memo,t.standard_days,t.day_method,i.task_name AS item_task_name,i.is_daily AS item_daily
   FROM todo_templates t LEFT JOIN todo_template_items i ON i.template_id=t.template_id
   WHERE t.owner_id = #{ownerId} AND t.template_id=#{id} ORDER BY i.sort_order
  </select>
  <insert id="insert" parameterType="com.example.tukumo_tyou.TodoTemplate" useGeneratedKeys="true" keyProperty="templateId" keyColumn="template_id">
   <include refid="owner"/>
 
-  INSERT INTO todo_templates(owner_id,template_name) VALUES(#{ownerId},#{templateName})
+  INSERT INTO todo_templates(owner_id,template_name,genre_id,detail_memo,standard_days,day_method) VALUES(#{ownerId},#{templateName},#{genreId},#{detailMemo},#{standardDays},#{dayMethod})
  </insert>
  <update id="update">
   <include refid="owner"/>
-UPDATE todo_templates SET template_name=#{templateName} WHERE owner_id = #{ownerId} AND template_id=#{templateId}</update>
+UPDATE todo_templates SET genre_id=#{genreId},detail_memo=#{detailMemo},standard_days=#{standardDays},day_method=#{dayMethod},template_name=#{templateName} WHERE owner_id = #{ownerId} AND template_id=#{templateId}</update>
  <delete id="delete">
   <include refid="owner"/>
 DELETE FROM todo_templates WHERE owner_id = #{ownerId} AND template_id=#{id}</delete>

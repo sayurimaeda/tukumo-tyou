@@ -34,6 +34,13 @@ class WeatherService {
         return locations.get(keyword, () -> provider.search(keyword));
     }
 
+    // Site forms store the display label. The geocoder expects the locality without the prefecture.
+    List<SharedPreferences.Site> resolveRegion(String label) {
+        String query = label.replaceFirst("^[^ ]+[都道府県] +", "")
+                .replaceFirst("（[0-9.]+, [0-9.]+）$", "");
+        return search(query).stream().filter(place -> label.equals(place.name())).toList();
+    }
+
     // Keep one request in flight per key, including when two accounts choose the same region.
     private static final class Cache<K, V> {
         private static final int CAPACITY = 256;

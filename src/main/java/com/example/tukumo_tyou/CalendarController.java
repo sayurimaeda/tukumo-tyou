@@ -3,7 +3,6 @@ package com.example.tukumo_tyou;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,6 +23,9 @@ public class CalendarController {
                            @RequestParam(value = "date", required = false) LocalDate date,
                            Model model) {
         boolean weekly = "week".equals(view);
+        boolean timeDay = "time-day".equals(view);
+        boolean timeWeek = "time-week".equals(view);
+        boolean timed = timeDay || timeWeek;
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
         LocalDate anchorDate = date == null ? today : date;
         YearMonth currentMonth = YearMonth.from(today);
@@ -32,14 +34,17 @@ public class CalendarController {
                         month == null ? currentMonth.getMonthValue() : month)
                 : weekly && date != null ? YearMonth.from(date) : currentMonth;
         YearMonth displayMonth = selectedMonth;
-        LocalDate firstDay = weekly
+        LocalDate firstDay = (weekly || timeWeek)
                 ? anchorDate.minusDays(anchorDate.getDayOfWeek().getValue() % 7)
                 : displayMonth.atDay(1);
-        LocalDate lastDay = weekly ? firstDay.plusDays(6) : displayMonth.atEndOfMonth();
+        if(timeDay) firstDay=anchorDate;
+        LocalDate lastDay = (weekly || timeWeek) ? firstDay.plusDays(6) : (timeDay ? firstDay : displayMonth.atEndOfMonth());
         int firstCellIndex = firstDay.getDayOfWeek().getValue() % 7;
-        List<LocalDate> calendarDays = new ArrayList<>(Collections.nCopies(weekly ? 7 : 42, null));
-        if (weekly) {
+        List<LocalDate> calendarDays = new ArrayList<>(Collections.nCopies((weekly || timeWeek) ? 7 : timeDay ? 1 : 42, null));
+        if (weekly || timeWeek) {
             for (int i = 0; i < 7; i++) calendarDays.set(i, firstDay.plusDays(i));
+        } else if(timeDay) {
+            calendarDays.set(0,firstDay);
         } else {
             for (int day = 1; day <= displayMonth.lengthOfMonth(); day++) calendarDays.set(firstCellIndex + day - 1, displayMonth.atDay(day));
         }
@@ -50,9 +55,11 @@ public class CalendarController {
         model.addAttribute("displayYear", displayMonth.getYear());
         model.addAttribute("displayMonth", displayMonth.getMonthValue());
         model.addAttribute("weekly", weekly);
-        model.addAttribute("previousDate", (weekly ? firstDay.minusDays(7) : firstDay).toString());
-        model.addAttribute("nextDate", (weekly ? firstDay.plusDays(7) : firstDay).toString());
-        model.addAttribute("periodLabel", weekly ? firstDay + " ～ " + lastDay : displayMonth.getYear() + "年" + displayMonth.getMonthValue() + "月");
+        model.addAttribute("timeGrid",timed);
+        model.addAttribute("timeWeekly",timeWeek);
+        model.addAttribute("previousDate", (timeDay ? firstDay.minusDays(1) : (weekly || timeWeek ? firstDay.minusDays(7) : firstDay)).toString());
+        model.addAttribute("nextDate", (timeDay ? firstDay.plusDays(1) : (weekly || timeWeek ? firstDay.plusDays(7) : firstDay)).toString());
+        model.addAttribute("periodLabel", weekly || timeWeek ? firstDay + " ～ " + lastDay : timeDay ? firstDay.toString() : displayMonth.getYear() + "年" + displayMonth.getMonthValue() + "月");
         model.addAttribute("firstDay", firstDay);
         model.addAttribute("lastDay", lastDay);
         model.addAttribute("calendarDays", calendarDays);

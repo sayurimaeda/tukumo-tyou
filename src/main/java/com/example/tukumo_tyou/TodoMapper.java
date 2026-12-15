@@ -37,15 +37,15 @@ public interface TodoMapper {
 
     List<Todo> searchList(@Param("keyword") String keyword, @Param("order") String order,
                           @Param("status") String status, @Param("today") LocalDate today,
-                          @Param("offset") Integer offset, @Param("limit") Integer limit);
+                          @Param("filters") TodoService.Filters filters, @Param("offset") Integer offset, @Param("limit") Integer limit);
     long countPage(@Param("keyword") String keyword, @Param("status") String status,
-                   @Param("today") LocalDate today);
+                   @Param("today") LocalDate today, @Param("filters") TodoService.Filters filters);
 
     Todo findById(BigInteger id);
 
     @Select("""
             SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
-                   deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+                   deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
             FROM todos WHERE owner_id = #{ownerId} AND todo_id = #{id} FOR UPDATE
             """)
     Todo lockById(@Param("id") BigInteger id, @Param("ownerId") long ownerId);

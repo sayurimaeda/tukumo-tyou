@@ -9,7 +9,7 @@ const SharedState = (() => {
     const route = location.pathname.split(";", 1)[0];
     const scope = sidebar.dataset.sharedScope || "";
     const initialVersion = sidebar.dataset.sharedVersion;
-    const settingsForm = document.querySelector(".settings-form");
+    const settingsForm = document.querySelector("form.settings-form");
     const draftElement = document.getElementById("shared-settings-draft");
     const draft = draftElement ? JSON.parse(draftElement.dataset.preferences) : null;
     const originalDraft = JSON.stringify(draft);
@@ -18,12 +18,12 @@ const SharedState = (() => {
     let request;
 
     function editing(event) {
-        if (event.target instanceof Element && event.target.closest("form") &&
+        if (event.target instanceof Element && (event.target.closest("form") || event.target.form === settingsForm && settingsForm) &&
                 !event.target.closest(".calendar")) dirty = true;
     }
     document.addEventListener("input", editing);
     document.addEventListener("change", editing);
-    settingsForm?.addEventListener("click", event => {
+    settingsForm?.closest(".settings-page")?.addEventListener("click", event => {
         if (event.target.closest("[data-background-choice], [data-simple-background-choice], [data-companion-choice], #voice-reset")) dirty = true;
     });
 
@@ -89,6 +89,16 @@ const SharedState = (() => {
             document.getElementById("shared-settings-import-feedback").textContent =
                 "読み込みました。内容を確認して「設定を保存」を押してください。";
         });
+    }
+    const reports = document.getElementById("reports-enabled");
+    if (reports && draft) {
+        reports.checked = draft.reportsEnabled === true;
+        reports.addEventListener("change", () => { draft.reportsEnabled = reports.checked; });
+    }
+    const suggestions = document.getElementById("template-suggestions");
+    if (suggestions && draft) {
+        suggestions.checked = draft.templateSuggestions !== false;
+        suggestions.addEventListener("change", () => { draft.templateSuggestions = suggestions.checked; });
     }
     settingsForm?.addEventListener("submit", () => {
         if (explicitImport || draftElement.dataset.submitted === "true" || JSON.stringify(draft) !== originalDraft) {

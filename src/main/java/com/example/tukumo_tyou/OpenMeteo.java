@@ -59,6 +59,14 @@ class OpenMeteo {
     private List<SharedPreferences.Site> findLocations(String query) {
         JsonNode root = get("https://geocoding-api.open-meteo.com/v1/search?countryCode=JP&language=ja&count=10&name="
                 + URLEncoder.encode(query, StandardCharsets.UTF_8));
+        return parseLocations(root);
+    }
+
+    static List<SharedPreferences.Site> parseLocations(JsonNode root) {
+        if (!root.isObject() || root.path("error").asBoolean(false)
+                || (root.has("results") && !root.path("results").isArray())) {
+            throw new IllegalStateException("Invalid geocoding response");
+        }
         List<SharedPreferences.Site> results = new ArrayList<>();
         for (JsonNode item : root.path("results")) {
             String name = item.path("name").asString("");
@@ -72,7 +80,12 @@ class OpenMeteo {
                 if (!results.contains(site)) results.add(site);
             }
         }
-        return List.copyOf(results);
+        // The site workspace stores only a label. Disambiguate identical names with returned coordinates.
+        return results.stream().map(site -> {
+            if (results.stream().filter(other -> other.name().equals(site.name())).count() == 1) return site;
+            String label = site.name() + "（" + site.latitude() + ", " + site.longitude() + "）";
+            return new SharedPreferences.Site(label, site.latitude(), site.longitude());
+        }).filter(site -> site.name().length() <= 100).toList();
     }
 
     static double rounded(double value) { return Math.round(value * 1000) / 1000.0; }

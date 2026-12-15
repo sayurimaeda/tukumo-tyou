@@ -45,5 +45,8 @@ build/
 /yokai-backgrounds-five-themes-review/
 /tsukumo-simple-background-assets/
 
+# Maven cache for this restricted workspace
+/.mvn/repository/
+
 # Companion review GIFs; runtime playback uses individual PNG frames
 /src/main/resources/static/images/companions/characters/*/previews/*.gif

@@ -16,7 +16,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos
         WHERE owner_id = #{ownerId} AND deleted_at IS NULL
     </select>
@@ -33,7 +33,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos
         WHERE owner_id = #{ownerId} AND deleted_at IS NULL
         <if test="keyword != null and keyword != ''">
@@ -42,10 +42,10 @@
         <choose>
             <when test="from != null and to != null">
                 AND (is_daily = TRUE OR due_date BETWEEN #{from} AND #{to}
-                     OR scheduled_date BETWEEN #{from} AND #{to} OR (starts_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY) AND ends_at &gt; #{from}))
+                     OR (scheduled_date &lt;= #{to} AND work_end &gt;= #{from}) OR scheduled_date BETWEEN #{from} AND #{to} OR (starts_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY) AND ends_at &gt; #{from}))
             </when>
             <when test="from != null">
-                AND (is_daily = TRUE OR due_date &gt;= #{from} OR scheduled_date &gt;= #{from} OR ends_at &gt; #{from})
+                AND (is_daily = TRUE OR due_date &gt;= #{from} OR scheduled_date &gt;= #{from} OR work_end &gt;= #{from} OR ends_at &gt; #{from})
             </when>
             <when test="to != null">
                 AND (is_daily = TRUE OR due_date &lt;= #{to} OR scheduled_date &lt;= #{to} OR starts_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY))
@@ -61,9 +61,29 @@
         </choose>
     </select>
 
+    <sql id="siteAssignment">
+        JSON_UNQUOTE(JSON_EXTRACT((SELECT document_json FROM construction_workspace w WHERE w.owner_id=#{ownerId}),
+            CONCAT('$.assignments."',todos.todo_id,'"')))
+    </sql>
     <sql id="pageConditions">
         WHERE owner_id = #{ownerId} AND deleted_at IS NULL
         <if test="keyword != null and keyword != ''">AND task_name LIKE CONCAT('%', #{keyword}, '%')</if>
+        <if test="filters != null">
+            <choose>
+                <when test="filters.genre == 'NONE'">AND genre_id IS NULL</when>
+                <when test="filters.genre != ''">AND genre_id=#{filters.genre}</when>
+            </choose>
+            <choose>
+                <when test="filters.site == 'NONE'">AND <include refid="siteAssignment"/> IS NULL</when>
+                <when test="filters.site != ''">AND <include refid="siteAssignment"/> = #{filters.site}</when>
+            </choose>
+            <choose>
+                <when test="filters.frequency == 'DAILY'">AND is_daily=TRUE</when>
+                <when test="filters.frequency == 'DUE'">AND is_daily=FALSE AND due_date IS NOT NULL</when>
+                <when test="filters.frequency == 'NONE'">AND is_daily=FALSE AND due_date IS NULL</when>
+                <when test="filters.frequency == 'OVERDUE'">AND is_daily=FALSE AND due_date &lt; #{today} AND progress_status!='COMPLETED'</when>
+            </choose>
+        </if>
         <choose>
             <when test="status == 'OVERDUE'">AND is_daily = FALSE AND due_date &lt; #{today} AND progress_status != 'COMPLETED'</when>
             <when test="status == 'INCOMPLETE'">AND progress_status != 'COMPLETED'</when>
@@ -80,7 +100,7 @@
     <select id="searchList" resultType="com.example.tukumo_tyou.Todo">
         <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily, progress_status,
-               deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+               deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos <include refid="pageConditions"/>
         ORDER BY pinned DESC, is_daily ASC,
                  CASE WHEN is_daily = FALSE THEN due_date END
@@ -101,7 +121,7 @@
             deleted_at,
             created_at,
             updated_at
-            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+            , completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos
         WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
@@ -112,14 +132,14 @@
         <include refid="owner"/>
         INSERT INTO todos (
             owner_id,
-            task_name, detail_memo, starts_at, ends_at,
+            task_name, detail_memo, starts_at, ends_at, genre_id, work_end,
             scheduled_date,
             due_date,
             is_daily,
             progress_status
         ) VALUES (
             #{ownerId},
-            #{taskName}, #{detailMemo}, #{startsAt}, #{endsAt},
+            #{taskName}, #{detailMemo}, #{startsAt}, #{endsAt}, #{genreId}, #{workEnd},
             #{scheduledDate},
             #{dueDate},
             COALESCE(#{daily}, FALSE),
@@ -130,7 +150,7 @@
     <update id="update">
         <include refid="owner"/>
         UPDATE todos
-        SET starts_at=#{todo.startsAt}, ends_at=#{todo.endsAt}, change_version = change_version + 1, task_name = #{todo.taskName}, detail_memo = #{todo.detailMemo}, scheduled_date = #{todo.scheduledDate},
+        SET genre_id=#{todo.genreId}, work_end=#{todo.workEnd}, starts_at=#{todo.startsAt}, ends_at=#{todo.endsAt}, change_version = change_version + 1, task_name = #{todo.taskName}, detail_memo = #{todo.detailMemo}, scheduled_date = #{todo.scheduledDate},
             due_date = #{todo.dueDate}, is_daily = #{todo.daily},
             completed_at = CASE WHEN progress_status = 'COMPLETED' AND #{todo.progressStatus} != 'COMPLETED' THEN NULL
                                 WHEN progress_status != 'COMPLETED' AND #{todo.progressStatus} = 'COMPLETED' THEN #{completedAt}
@@ -156,7 +176,7 @@
     <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
         <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
-               progress_status, deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at
+               progress_status, deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos WHERE owner_id = #{ownerId} AND deleted_at IS NOT NULL ORDER BY deleted_at DESC
     </select>
     <update id="restore" parameterType="java.math.BigInteger">

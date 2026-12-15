@@ -16,7 +16,21 @@ public class TodoService {
     public static final int STALE = -1;
 
     private final TodoMapper todoMapper;
+    @org.springframework.beans.factory.annotation.Autowired private GenreService genres;
     private OperationJournal journal;
+    public record Filters(String genre, String site, String frequency) {
+        static Filters from(jakarta.servlet.http.HttpServletRequest request) {
+            if (request==null) return new Filters("","","");
+            return new Filters(java.util.Objects.toString(request.getParameter("genre"),""),
+                    java.util.Objects.toString(request.getParameter("site"),""),
+                    java.util.Objects.toString(request.getParameter("frequency"),""));
+        }
+    }
+
+    private void validateDetails(Todo todo) {
+        if (todo.getGenreId()!=null) todo.setGenreId(genres.owned(todo.getGenreId()));
+        if (!todo.isValidPeriod()) throw new IllegalArgumentException("作業期間を確認してください。");
+    }
     @org.springframework.beans.factory.annotation.Autowired
     private SchedulingService scheduling;
 
@@ -49,15 +63,20 @@ public class TodoService {
     }
 
     public TodoPage searchPage(String keyword, String order, String status, LocalDate today, int requestedPage) {
-        long total = todoMapper.countPage(keyword, status, today);
+        return searchPage(keyword,order,status,today,requestedPage,null);
+    }
+
+    public TodoPage searchPage(String keyword, String order, String status, LocalDate today, int requestedPage, Filters filters) {
+        long total = todoMapper.countPage(keyword, status, today,filters);
         int totalPages = (int) Math.max(1, (total + 9) / 10);
         int page = Math.max(1, Math.min(requestedPage, totalPages));
-        List<Todo> rows = todoMapper.searchList(keyword, order, status, today, (page - 1) * 10, 10);
+        List<Todo> rows = todoMapper.searchList(keyword, order, status, today, filters, (page - 1) * 10, 10);
         return new TodoPage(rows, total, page, totalPages);
     }
 
-    List<Todo> searchForExport(ListQuery query) {
-        return todoMapper.searchList(query.keyword(), query.order(), query.status(), query.today(), null, null);
+    List<Todo> searchForExport(ListQuery query) { return searchForExport(query,null); }
+    List<Todo> searchForExport(ListQuery query, Filters filters) {
+        return todoMapper.searchList(query.keyword(), query.order(), query.status(), query.today(), filters, null, null);
     }
 
     @Transactional
@@ -77,6 +96,8 @@ public class TodoService {
     @Transactional public int updateRevision(Todo draft,String revision){
         todoMapper.lockOwner(AccountScope.id());Todo current=todoMapper.lockById(draft.getTodoId(),AccountScope.id());
         if(current==null||!current.editToken().equals(revision))throw new IllegalArgumentException("別の操作で更新されました。再取得してください。");
+        draft.setGenreId(current.getGenreId());
+        draft.setWorkEnd(current.getWorkEnd());
         return update(draft);
     }
 
@@ -84,6 +105,7 @@ public class TodoService {
     public int create(Todo todo) {
         todoMapper.lockOwner(AccountScope.id());
         if(!todo.isValidSchedule())throw new IllegalArgumentException("予定の開始・終了日時を確認してください。");
+        validateDetails(todo);
         int affectedRows = todoMapper.insert(todo);
         if (affectedRows > 0) {
             log.info("ToDo登録完了：ID={}", todo.getTodoId());
@@ -98,6 +120,7 @@ public class TodoService {
         if(!todo.isValidSchedule())throw new IllegalArgumentException("予定の開始・終了日時を確認してください。");
         Todo before = todoMapper.lockById(todo.getTodoId(), AccountScope.id());
         if (todo.getDetailMemo() == null && before != null) todo.setDetailMemo(before.getDetailMemo());
+        validateDetails(todo);
         int affectedRows = todoMapper.update(todo, tokyoNow());
         if (affectedRows > 0) {
             log.info("ToDo編集完了：ID={}", todo.getTodoId());
@@ -110,6 +133,8 @@ public class TodoService {
         return before!=null && !java.util.Objects.equals(before.getDueDate(),after.getDueDate())
             && java.util.Objects.equals(before.getTaskName(),after.getTaskName())
             && java.util.Objects.equals(before.getDetailMemo(),after.getDetailMemo())
+            && java.util.Objects.equals(before.getGenreId(),after.getGenreId())
+            && java.util.Objects.equals(before.getWorkEnd(),after.getWorkEnd())
             && java.util.Objects.equals(before.getScheduledDate(),after.getScheduledDate())
             && java.util.Objects.equals(before.getDaily(),after.getDaily())
             && java.util.Objects.equals(before.getStartsAt(),after.getStartsAt())&&java.util.Objects.equals(before.getEndsAt(),after.getEndsAt())
@@ -135,7 +160,7 @@ public class TodoService {
     @Transactional
     public int permanentlyDelete(BigInteger id) { todoMapper.lockOwner(AccountScope.id()); return todoMapper.permanentlyDelete(id); }
     @Transactional
-    public int updateTrash(Todo todo) { todoMapper.lockOwner(AccountScope.id()); if(!todo.isValidSchedule())throw new IllegalArgumentException("予定の開始・終了日時を確認してください。"); Todo before=todoMapper.lockById(todo.getTodoId(),AccountScope.id()); if(todo.getDetailMemo()==null && before!=null)todo.setDetailMemo(before.getDetailMemo()); int n=todoMapper.updateTrash(todo, tokyoNow()); if(n>0)record("EDIT",before,todo.getTodoId()); return n; }
+    public int updateTrash(Todo todo) { todoMapper.lockOwner(AccountScope.id()); if(!todo.isValidSchedule())throw new IllegalArgumentException("予定の開始・終了日時を確認してください。"); Todo before=todoMapper.lockById(todo.getTodoId(),AccountScope.id()); if(todo.getDetailMemo()==null && before!=null)todo.setDetailMemo(before.getDetailMemo()); if(before!=null){todo.setWorkEnd(before.getWorkEnd());validateDetails(todo);} int n=todoMapper.updateTrash(todo, tokyoNow()); if(n>0)record("EDIT",before,todo.getTodoId()); return n; }
     @Transactional
     public int updateProgress(BigInteger id, String status) { todoMapper.lockOwner(AccountScope.id()); Todo before=todoMapper.lockById(id,AccountScope.id()); int n=todoMapper.updateProgress(id, status, tokyoNow()); if(n>0)record("PROGRESS",before,id); return n; }
 

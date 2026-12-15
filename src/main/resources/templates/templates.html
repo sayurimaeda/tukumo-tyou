@@ -1,1 +1,81 @@
-<!DOCTYPE html><html lang="ja" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>雛形帖 | つくも帖</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head><body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}"><nav th:replace="~{settings-menu :: menu}"></nav><main class="container"><h1 class="page-title">雛形帖</h1><section class="paper-card" th:if="${message != null or #lists.isEmpty(templates)}"><p role="status" th:if="${message}" th:text="${message}"></p><p th:if="${#lists.isEmpty(templates)}">雛形はまだありません。</p></section><p><a class="btn" href="/templates/new">雛形の書き入れ</a></p><section class="paper-card" th:each="template:${templates}"><h2 th:text="${template.templateName}"></h2><ul><li th:each="item:${template.items}" th:text="${item.taskName + (item.daily ? '（毎日）' : '')}"></li></ul><a class="btn sub" th:href="@{/templates/{id}/edit(id=${template.templateId})}">書き直し</a><a class="btn sub" th:unless="${portfolioReadOnly == true}" th:href="@{/templates/{id}/duplicate(id=${template.templateId})}">複製して書き入れ</a><p>追加したToDoの日付は設定しません。追加後、お務め帖で書き直せます。</p><form method="post" th:action="@{/templates/{id}/add(id=${template.templateId})}"><button class="btn" type="submit">お務めを一括追加</button></form><form method="post" th:action="@{/templates/{id}/delete(id=${template.templateId})}" onsubmit="return confirm('雛形を削除しますか？')"><button class="btn danger" type="submit">雛形を削除</button></form></section></main></body></html>
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雛形帖 | つくも帖</title>
+<link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#69443a">
+<link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png">
+<script src="/js/pwa.js" defer>
+</script>
+<script src="/js/template-period.js" defer>
+</script>
+</head>
+<body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}">
+<nav th:replace="~{settings-menu :: menu}">
+</nav>
+<main class="container">
+<h1 class="page-title">雛形帖</h1>
+<section class="paper-card" th:if="${message != null or #lists.isEmpty(templates)}">
+<p role="status" th:if="${message}" th:text="${message}">
+</p>
+<p th:if="${#lists.isEmpty(templates)}">雛形はまだありません。</p>
+</section>
+<p>
+<a class="btn" href="/templates/new">雛形の書き入れ</a>
+</p>
+<section class="paper-card" th:each="template:${templates}">
+<h2 th:text="${template.templateName}">
+</h2>
+<p th:if="${genres!=null and template.genreId!=null and genres[template.genreId]!=null}" th:text="|ジャンル：${genres[template.genreId].name}|">
+</p>
+<p th:if="${template.standardDays!=null}" th:text="|標準 ${template.standardDays}日（${template.dayMethod=='WORK'?'勤務日':'暦日'}）|">
+</p>
+<ul>
+<li th:each="item:${template.items}" th:text="${item.taskName + (item.daily ? '（毎日）' : '')}">
+</li>
+</ul>
+<a class="btn sub" th:href="@{/templates/{id}/edit(id=${template.templateId})}">書き直し</a>
+<a class="btn sub" th:unless="${portfolioReadOnly == true}" th:href="@{/templates/{id}/duplicate(id=${template.templateId})}">複製して書き入れ</a>
+<form method="post" class="template-use" th:action="@{/templates/{id}/add(id=${template.templateId})}" th:data-estimate="@{/templates/{id}/estimate(id=${template.templateId})}">
+<details>
+<summary>今回の作業期間・期限・現場・メモ</summary>
+<p>開始日が空欄なら作業日は未設定です。ここでの変更は元の雛形には反映されません。</p>
+<p th:text="${template.dayMethod=='WORK'?'最初の勤務日を1日目とします。休日を指定しても開始日は変更しません。':'開始日を1日目として暦日で数えます。'}">
+</p>
+<div class="period-inputs">
+<label>作業開始日<input class="form-input" type="date" name="start">
+</label>
+<label>作業日数<input class="form-input" type="number" name="days" min="1" max="3660" th:value="${template.standardDays}">
+</label>
+<label>作業終了日<input class="form-input" type="date" name="workEnd">
+</label>
+<label>期限<input class="form-input" type="date" name="dueDate">
+</label>
+<label>現場<select name="site" class="form-input">
+<option value="">未設定</option>
+<th:block th:if="${cw!=null}">
+<option th:each="s:${cw.data.sites}" th:unless="${s.archived}" th:value="${s.id}" th:text="${s.name}">
+</option>
+</th:block>
+</select>
+</label>
+</div>
+<p role="status" class="estimate">
+</p>
+<label class="manual-end">
+<input type="checkbox" name="acceptEnd" value="true"> 計算結果と異なる終了日を確認し、手入力した日を使う</label>
+<label>今回の詳細メモ<textarea name="memo" class="form-input" maxlength="2000" th:text="${template.detailMemo}"></textarea>
+</label>
+</details>
+<button class="btn" type="submit">お務めを一括追加</button>
+</form>
+<form method="post" th:action="@{/templates/{id}/delete(id=${template.templateId})}" onsubmit="return confirm('雛形を削除しますか？')">
+<button class="btn danger" type="submit">雛形を削除</button>
+</form>
+</section>
+</main>
+</body>
+</html>

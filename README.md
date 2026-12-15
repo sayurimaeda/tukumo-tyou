@@ -14,7 +14,7 @@
 
 お務め帖の印付けを使用する既存DBには、[お務めの印の追加SQL](docs/migrations/add-todo-pinned.sql) を一度適用します。
 
-通常環境では `/register` でアカウントを作成し、PCとスマートフォンで同じ利用者名を使用します。既存環境はバックアップと [利用者認証の移行手順](docs/deployment/account-security.md) を確認してください。本人のアカウントに割り当てるまで、既存データは新規アカウントから参照できません。
+通常環境では `/register` でアカウントを作成し、PCとスマートフォンで同じログインIDを使用します。社員番号の先頭の0はそのまま入力してください。所属は任意で、呼び名とともにしつらえで変更できます。所属が同じでも帳面は共有されません。所属列の追加は検証DBのみに適用済みです。既存環境はバックアップと [利用者認証の移行手順](docs/deployment/account-security.md) を確認してください。本人のアカウントに割り当てるまで、既存データは新規アカウントから参照できません。
 
 「しつらえ」で現場の地域を選ぶと、空模様と暦に日本時間の7日間予報を表示できます。サーバーから [Open-Meteo予報API](https://open-meteo.com/en/docs) と [地域検索API](https://open-meteo.com/en/docs/geocoding-api) に接続します。利用はAPIキー不要の非商用枠で、公式上限は600回/分、5,000回/時、10,000回/日、300,000回/月です。気象データを日本語・指定単位に整形して [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) に基づき表示します。商用利用には別途確認が必要です。 [Open-Meteo利用条件](https://open-meteo.com/en/terms)
 

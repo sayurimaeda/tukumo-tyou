@@ -64,8 +64,8 @@ class DisplayImprovementsTest extends ScopedRegressionTest {
 
         String progress = mvc.perform(get("/progress").param("status", "OVERDUE"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertTrue(progress.contains(late.getTaskName()));
-        assertFalse(progress.contains(datedDaily.getTaskName()));
+        assertTrue(firstTodoTable(progress).contains(late.getTaskName()));
+        assertFalse(firstTodoTable(progress).contains(datedDaily.getTaskName()));
     }
 
     @Test
@@ -159,5 +159,13 @@ class DisplayImprovementsTest extends ScopedRegressionTest {
         int name = html.indexOf(">" + taskName + "</span>",html.indexOf("class=\"todo-table\""));
         assertTrue(name >= 0, taskName);
         return html.substring(html.lastIndexOf("<tr", name), html.indexOf("</tr>", name));
+    }
+
+    private static String firstTodoTable(String html) {
+        int start = html.indexOf("<table class=\"todo-table\"");
+        assertTrue(start >= 0, "primary todo table");
+        int end = html.indexOf("</table>", start);
+        assertTrue(end >= 0, "primary todo table end");
+        return html.substring(start, end + "</table>".length());
     }
 }

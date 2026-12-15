@@ -64,7 +64,7 @@ class BusinessSchedulingTest extends ScopedRegressionTest {
     }
     @Test void backupV3RetainsTimesAndDateExceptions(){
         save(draft("backup","2026-12-31T23:00","2027-01-01T01:00"));settings.setDayOverride(LocalDate.of(2027,1,1),"WORK",revision());
-        var plan=transfer.restore(transfer.exportBackup());assertEquals(3,plan.data().version());
+        var plan=transfer.restore(transfer.exportBackup());assertEquals(4,plan.data().version());
         assertEquals(LocalDateTime.of(2027,1,1,1,0),plan.data().tasks().getFirst().endsAt());
         assertEquals(Boolean.TRUE,plan.data().settings().dayOverrides().get("2027-01-01"));
         transfer.apply(plan,true,true);assertEquals(2,todos.countForBackup());

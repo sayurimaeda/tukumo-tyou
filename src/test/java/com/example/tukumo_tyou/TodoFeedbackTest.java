@@ -33,6 +33,14 @@ class TodoFeedbackTest extends ScopedRegressionTest {
                 .replaceAll("(?s)<section id=\"history-tools-wrapper\".*?</section>", "");
     }
 
+    private static String primaryTodoList(String html) {
+        int start = html.indexOf("<table class=\"todo-table\"");
+        assertTrue(start >= 0, "primary todo table");
+        int end = html.indexOf("</table>", start);
+        assertTrue(end >= 0, "primary todo table end");
+        return html.substring(start, end + "</table>".length());
+    }
+
     private String follow(String html, String label) throws Exception {
         var link = Pattern.compile("href=\"([^\"]+)\"[^>]*>" + label + "</a>").matcher(html);
         assertTrue(link.find(), label);
@@ -55,18 +63,18 @@ class TodoFeedbackTest extends ScopedRegressionTest {
         var timestamp = service.findById(id).getCompletedAt();
         assertNotNull(timestamp);
         String first = page("/todos?keyword=" + key + "&order=desc");
-        assertFalse(first.contains(last.getTaskName()));
-        for (int i = 1; i <= 10; i++) assertTrue(first.contains(key + "-" + String.format("%02d", i)));
-        assertFalse(first.contains(key + "-00"));
+        assertFalse(primaryTodoList(first).contains(last.getTaskName()));
+        for (int i = 1; i <= 10; i++) assertTrue(primaryTodoList(first).contains(key + "-" + String.format("%02d", i)));
+        assertFalse(primaryTodoList(first).contains(key + "-00"));
         String second = follow(first, "次へ");
-        assertTrue(second.contains(key + "-00"));
-        for (int i = 1; i <= 11; i++) assertFalse(second.contains(key + "-" + String.format("%02d", i)));
+        assertTrue(primaryTodoList(second).contains(key + "-00"));
+        for (int i = 1; i <= 11; i++) assertFalse(primaryTodoList(second).contains(key + "-" + String.format("%02d", i)));
         String back = follow(second, "前へ");
-        assertTrue(back.contains(key + "-10"));
-        assertFalse(back.contains(key + "-00"));
+        assertTrue(primaryTodoList(back).contains(key + "-10"));
+        assertFalse(primaryTodoList(back).contains(key + "-00"));
         String done = page("/todos?status=COMPLETED&keyword=" + key);
-        assertTrue(done.contains(last.getTaskName()));
-        assertTrue(done.contains(timestamp.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))));
+        assertTrue(primaryTodoList(done).contains(last.getTaskName()));
+        assertTrue(primaryTodoList(done).contains(timestamp.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))));
         // Use a distinct historical instant so an erroneous reset cannot pass within the same second.
         jdbc.update("UPDATE todos SET completed_at='2020-01-02 03:04:05' WHERE todo_id=?", id);
         assertEquals(1, service.updateProgress(id, "COMPLETED"));
@@ -97,10 +105,10 @@ class TodoFeedbackTest extends ScopedRegressionTest {
         mvc.perform(get("/api/todos").param("keyword", changing.getTaskName()))
                 .andExpect(jsonPath("$[0].completedAt").value(iso));
         String list = page("/todos?keyword=" + key);
-        assertTrue(list.contains(open.getTaskName()));
-        if (mode.equals("THREE_STEP")) assertTrue(list.contains(key + "-waiting"));
-        assertFalse(list.contains(changing.getTaskName()));
-        assertTrue(page("/todos?keyword=" + key + "&status=COMPLETED")
+        assertTrue(primaryTodoList(list).contains(open.getTaskName()));
+        if (mode.equals("THREE_STEP")) assertTrue(primaryTodoList(list).contains(key + "-waiting"));
+        assertFalse(primaryTodoList(list).contains(changing.getTaskName()));
+        assertTrue(primaryTodoList(page("/todos?keyword=" + key + "&status=COMPLETED"))
                 .contains(completed.format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))));
         jdbc.update("UPDATE todos SET completed_at='2020-01-02 03:04:05' WHERE todo_id=?", changing.getTodoId());
         // Direct fixture SQL bypasses MyBatis inside this test's single outer transaction.

@@ -23,13 +23,22 @@ public class Todo {
     @Size(max = 2000, message = "詳細メモは2000文字以内で入力してください")
     private String detailMemo;
     private long changeVersion;
+    private String genreId;
+    @DateTimeFormat(iso=DateTimeFormat.ISO.DATE)
+    private LocalDate workEnd;
+
+    @jakarta.validation.constraints.AssertTrue(message="作業終了日は予定日以降を指定してください。時刻付きの場合は終了日時を使ってください。")
+    public boolean isValidPeriod() {
+        return workEnd == null || scheduledDate != null && !workEnd.isBefore(scheduledDate)
+                && startsAt == null && workEnd.getYear() <= 9999 && scheduledDate.getYear() >= 1000;
+    }
     @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime startsAt;
     @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime endsAt;
     @jakarta.validation.constraints.AssertTrue(message="予定の開始・終了は両方指定し、開始より後に終了してください（日本時間）。")
     public boolean isValidSchedule(){return startsAt==null&&endsAt==null||startsAt!=null&&endsAt!=null&&startsAt.isBefore(endsAt)&&startsAt.getYear()>=1&&endsAt.getYear()<=9999;}
-    public boolean occursOn(LocalDate date){return startsAt!=null&&endsAt!=null&&!date.isBefore(startsAt.toLocalDate())&&date.atStartOfDay().isBefore(endsAt);}
+    public boolean occursOn(LocalDate date){return workEnd!=null&&scheduledDate!=null&&!date.isBefore(scheduledDate)&&!date.isAfter(workEnd)||startsAt!=null&&endsAt!=null&&!date.isBefore(startsAt.toLocalDate())&&date.atStartOfDay().isBefore(endsAt);}
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate scheduledDate;
@@ -50,8 +59,20 @@ public class Todo {
         return dueDate == null ? "期限なし" : dueDate.format(DEADLINE_FORMAT);
     }
 
+    public String scheduleLabel() {
+        if (workEnd != null && scheduledDate != null) return "作業：" + scheduledDate.format(DEADLINE_FORMAT) + " ～ " + workEnd.format(DEADLINE_FORMAT);
+        if (startsAt == null || endsAt == null) return "時刻指定なし";
+        var start = DateTimeFormatter.ofPattern("uuuu年M月d日 HH:mm");
+        var end = startsAt.getYear() == endsAt.getYear() ? DateTimeFormatter.ofPattern("M月d日 HH:mm") : start;
+        return "実施：" + startsAt.format(start) + " ～ " + endsAt.format(end);
+    }
+
     public String editToken() {
+        // Existing operation history keeps its valid token until the task changes.
+        if (genreId == null && workEnd == null)
+            return EditToken.from(todoId, taskName, scheduledDate, dueDate, daily, progressStatus,
+                    deletedAt, createdAt, updatedAt, completedAt, detailMemo, pinned, changeVersion,startsAt,endsAt);
         return EditToken.from(todoId, taskName, scheduledDate, dueDate, daily, progressStatus,
-                deletedAt, createdAt, updatedAt, completedAt, detailMemo, pinned, changeVersion,startsAt,endsAt);
+                deletedAt, createdAt, updatedAt, completedAt, detailMemo, pinned, changeVersion,startsAt,endsAt,genreId,workEnd);
     }
 }

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 import javax.sql.DataSource;
 
@@ -36,7 +35,22 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class AccountSecurity {
     @Bean
     @Profile("!portfolio")
-    PasswordEncoder passwords() { return new BCryptPasswordEncoder(12); }
+    PasswordEncoder passwords() {
+        // 12 is the BCrypt work factor, independent of the minimum password length.
+        var bcrypt = new BCryptPasswordEncoder(12);
+        return new PasswordEncoder() {
+            @Override public String encode(CharSequence raw) {
+                if (!PasswordPolicy.fitsBcrypt(raw)) throw new IllegalArgumentException("合言葉はUTF-8で72バイト以下です。");
+                return bcrypt.encode(raw);
+            }
+            @Override public boolean matches(CharSequence raw, String encoded) {
+                return PasswordPolicy.fitsBcrypt(raw) && bcrypt.matches(raw, encoded);
+            }
+            @Override public boolean upgradeEncoding(String encoded) {
+                return bcrypt.upgradeEncoding(encoded);
+            }
+        };
+    }
 
     @Bean
     @Profile("!portfolio")
@@ -47,7 +61,7 @@ class AccountSecurity {
         if (seconds <= 0) throw new IllegalArgumentException("Remember-me duration must be positive");
         var repository = new JdbcTokenRepositoryImpl();
         repository.setDataSource(dataSource);
-        var key = UUID.randomUUID().toString();
+        var key = RememberMeKey.load();
         var remember = new PersistentTokenBasedRememberMeServices(key, accounts, repository);
         var api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
@@ -115,7 +129,9 @@ class AccountSecurity {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
             String path = request.getServletPath();
-            if ("POST".equals(request.getMethod()) && ("/login".equals(path) || "/register".equals(path))) {
+            if ("POST".equals(request.getMethod()) && ("/login".equals(path) || "/register".equals(path)
+                    || "/account/profile".equals(path) || "/account/password".equals(path)
+                    || "/account/delete".equals(path))) {
                 String address = request.getRemoteAddr();
                 if (!allow(path + ":" + address, "/login".equals(path) ? 40 : 10)
                         || ("/login".equals(path) && !allow("account:" + AccountService.normalize(

@@ -7,6 +7,10 @@ import lombok.Data;
 public class TodoTemplate {
     private Long templateId;
     private String templateName;
+    private String genreId;
+    private String detailMemo;
+    private Integer standardDays;
+    private String dayMethod;
     private List<Item> items;
     public TodoTemplate() {}
     public TodoTemplate(Long templateId, String templateName, List<Item> items) {
@@ -17,6 +21,7 @@ public class TodoTemplate {
         var values = new java.util.ArrayList<Object>();
         values.add(templateId);
         values.add(templateName);
+        java.util.Collections.addAll(values,genreId,detailMemo,standardDays,dayMethod);
         for (Item item : items) {
             values.add(item.getTaskName());
             values.add(item.isDaily());

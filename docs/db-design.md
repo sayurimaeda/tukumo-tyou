@@ -249,10 +249,28 @@ CREATE TABLE app_settings (
 
 
 ## 利用者認証・所有者の追加
-`app_users` は重複しない利用者名、表示名、パスワードのハッシュ、有効状態、認証情報の版を保持する。`persistent_logins` は端末を再認証するためのランダムなトークンを保持する。`todos`、`todo_templates`、`app_settings`、`notice_history` に所有者を追加する。雛形の明細は親の所有者に従う。設定は利用者ごとに1行、お触れの重複防止キーは所有者・日本時間の日付・朝夕の組み合わせとする。移行で所有者が空の既存行は、本人を確定するまでアプリが取得しない。
+2026-12-15 の登録項目分離に伴い、`app_users` には [所属列の差分](migrations/add-account-affiliation.sql) だけを追加する。
+
+| 列 | 保持する値 |
+| --- | --- |
+| `user_id` | 内部主キー。業務データの `owner_id` が参照する。 |
+| `username` | ログインID。従来の ASCII VARCHAR(32) UNIQUE。英字を小文字にそろえ先頭の0を保持。 |
+| `affiliation` | 新設。VARCHAR(120) utf8mb4 NULL。既存行と未入力はNULL。重複可。 |
+| `display_name` | 呼び名。従来の VARCHAR(60) NOT NULL。重複可。 |
+| `password_hash`、`enabled`、`auth_version` | BCryptの保存値、有効状態、認証情報の版。所属・呼び名の変更では更新しない。 |
+
+`persistent_logins` は端末を再認証するためのランダムなトークンを保持する。`todos`、`todo_templates`、`app_settings`、`notice_history`、現場・日報を含む `construction_workspace` は内部IDで所有者を判定する。所属と呼び名による検索・共有権限は設けない。雛形の明細は親の所有者に従う。設定は利用者ごとに1行、お触れの重複防止キーは所有者・日本時間の日付・朝夕の組み合わせとする。移行で所有者が空の既存行は、本人を確定するまでアプリが取得しない。
 
 
 ## 地域と空模様の設定
 地域設定専用の差分SQLはない。既存環境は先に認証・共有設定・お触れ履歴の差分の適用状況を確認する。予報の一時保存には地域の座標と日本時間の日付を使い、設定の所有者情報を含めない。
 
 既存の `app_settings.shared_preferences` のJSONに `weather` を追加する。表示フラグ、暦フラグ、朝のお触れフラグ、地域の表示名と座標を利用者の所有行に保存し、既存の版番号で競合を防ぐ。旧JSONは表示と暦が有効、朝のお触れは無効、地域未設定として読み取る。スキーマと新規構築SQLの追加は不要。お触れの天気も既存の `notice_history.speech_facts` に保存する。
+
+### 開発版の雛形提案状態（2026-12-15）
+
+分離検証DB専用の [追加SQL](deployment/verification-template-suggestions.sql) で template_suggestion_state を設けた。所有者IDと前後の空白を除いた名前のSHA-256（名前の照合用の値）が主キー。登録回数・個別停止・提案中のお務めIDを保持する。アカウント削除時は連動削除、お務め完全削除時は提案中IDを解除する。提案回答は所有者・現存する登録・名前・未回答状態を再確認して一度だけ処理する。全体オン／オフは既存の app_settings.shared_preferences に templateSuggestions として保存。従来の設定は未指定ならオン。回数・個別停止・回答待ちはバックアップ復元で作成しない。通常DBは変更しない。
+
+### 検証DBの分類と作業期間（2026-12-15）
+
+追加SQLは deployment/verification-genres.sql。user_genres は UUID と所有者ID、所有者内で一意の名前、任意の識別色を持つ。todos と todo_templates の genre_id は未設定可。削除時は所有者ロックと影響件数を確認して関連を解除し、お務めの更新番号を進める。契約解除では本人の分類も外部キーで削除。todos.work_end は scheduled_date と対になる日付で due_date とは別。todo_templates に detail_memo、standard_days、day_method を追加。日報利用は共有設定JSONの reportsEnabled。v4は任意項目を拡張し、復元先で分類IDを付け直す。

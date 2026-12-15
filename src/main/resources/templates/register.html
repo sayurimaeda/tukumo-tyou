@@ -14,25 +14,33 @@
     <header class="account-heading">
         <p class="page-kicker">つくも帖</p>
         <h1 class="page-title">新たな契約</h1>
-        <p>契約者名は帳面に入るためのID、呼び名は画面でお呼びする名前です。メールアドレスの登録は不要です。</p>
+        <p>会社でも個人でもお使いいただけます。メールアドレスは不要です。</p>
     </header>
     <section class="paper-card account-card" aria-labelledby="registration-title">
         <p class="account-seal" aria-hidden="true">契</p>
         <h2 id="registration-title">帳面に名を記す</h2>
         <p class="account-message" role="alert" th:if="${registrationError}" th:text="${registrationError}"></p>
         <form class="account-form" method="post" th:action="@{/register}" data-account-form>
-            <label for="username">契約者名（ログインID）</label>
-            <input class="form-input" id="username" name="username" th:value="${username}" autocomplete="username"
+            <label for="username">ログインID <span class="field-mark">必須</span></label>
+            <input class="form-input" id="username" name="username" type="text" th:value="${username}" autocomplete="username" autocapitalize="none" spellcheck="false"
                    required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" aria-describedby="username-guide">
-            <small id="username-guide">半角英数字で始まる3〜32文字。英字の大文字・小文字は区別せず、メールアドレスではありません。</small>
-            <label for="displayName">呼び名</label>
+            <small id="username-guide">ログインに使う社員番号（例 00123）や好きなIDを入力してください。半角英数字で始まる3〜32文字で、2文字目からは「_」「.」「-」も使えます。英字の大文字と小文字は区別しません。すでに使われているIDは選べません。</small>
+            <label for="affiliation">契約者名（所属） <span class="field-mark optional">任意</span></label>
+            <input class="form-input" id="affiliation" name="affiliation" th:value="${affiliation}" autocomplete="organization" maxlength="120" aria-describedby="affiliation-guide">
+            <small id="affiliation-guide">会社名や部署名を120文字以内で記入できます。個人で使う方は空欄のままでかまいません。ログインには使いません。</small>
+            <label for="displayName">呼び名 <span class="field-mark">必須</span></label>
             <input class="form-input" id="displayName" name="displayName" th:value="${displayName}" autocomplete="nickname" required maxlength="60" aria-describedby="display-guide">
-            <small id="display-guide">画面で表示する名前です。ログイン時には契約者名を使います。</small>
-            <label for="password">合言葉（パスワード）</label>
+            <small id="display-guide">画面に表示し、おとも妖怪があなたを呼ぶときに使います。名前やニックネームを60文字以内で入力してください。他の方と同じでもかまいません。</small>
+            <label for="password">合言葉（パスワード） <span class="field-mark">必須</span></label>
             <input class="form-input" id="password" name="password" type="password" autocomplete="new-password"
                    required data-utf8-max="72" aria-describedby="password-guide">
-            <small id="password-guide">12文字以上、UTF-8で72バイト以下。契約者名とは異なる合言葉にしてください。</small>
-            <label for="confirmation">合言葉の確認</label>
+            <small th:fragment="passwordGuide" id="password-guide"
+                   th:attr="data-common-words=${passwordPolicy.commonWords},data-sequences=${passwordPolicy.sequences}">
+                <strong>8文字以上で入力してください。</strong>10文字以上をおすすめします。<br>
+                ログインIDと同じもの、よく使われる言葉、連番や繰り返しは避けてください。<br>
+                UTF-8で72バイト以下です。ひらがなだけなら24文字までです。
+            </small>
+            <label for="confirmation">合言葉の確認 <span class="field-mark">必須</span></label>
             <input class="form-input" id="confirmation" name="confirmation" type="password" autocomplete="new-password"
                    required data-utf8-max="72" aria-describedby="confirmation-guide">
             <small id="confirmation-guide">入力間違いを防ぐため、同じ合言葉をもう一度入力してください。</small>

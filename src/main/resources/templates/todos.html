@@ -19,38 +19,54 @@
             <p class="delete-confirmation-target"><span>対象のお務め：</span><strong th:text="${deleteTarget.taskName}"></strong></p>
             <p id="delete-confirmation-description">忘れ処から復元できます。</p>
             <form class="delete-confirmation-actions"
-                  th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},status=${filter},order=${order})}"
+                  th:action="@{/todos/{id}/delete(id=${deleteTarget.todoId},keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order})}"
                   method="post">
-                <a class="btn sub" autofocus th:href="@{/todos(keyword=${keyword},status=${filter},order=${order})}">取り消し</a>
+                <a class="btn sub" autofocus th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order})}">取り消し</a>
                 <button class="btn danger strong" type="submit">忘れ処へ移す</button>
             </form>
             </div>
         </dialog>
         <section class="paper-card todo-controls">
         <p class="todo-message" role="status" th:if="${message != null}" th:text="${message}"></p>
-        <p class="todo-create-action">
-            <a class="btn" href="/todos/new">書き入れ</a>
-            <a class="btn sub" th:unless="${portfolioReadOnly == true}"
-               th:href="@{/api/todos.csv(keyword=${keyword},status=${filter},order=${order})}">CSV書き出し</a>
-        </p>
-        <form class="search-bar" th:action="@{/todos}" method="get">
+        <form class="search-bar ledger-filters" th:action="@{/todos}" method="get">
             <div>
                 <label class="form-label" for="keyword">お務め名</label>
-                <input class="form-input" id="keyword" name="keyword" type="text" th:value="${keyword}">
+                <input class="form-input" id="keyword" name="keyword" type="text" placeholder="すべて" th:value="${keyword}">
             </div>
 
             <input type="hidden" name="order" th:value="${order}">
-            <button class="btn" type="submit">検索する</button>
+            <label>ジャンル<select class="form-input" name="genre">
+                <option value="">すべて</option><option value="NONE" th:selected="${filters.genre=='NONE'}">未設定</option>
+                <th:block th:if="${genres!=null}"><option th:each="g:${genres.values()}" th:value="${g.id}" th:text="${g.name}" th:selected="${filters.genre==g.id}"></option></th:block>
+            </select></label>
+            <label>現場<select class="form-input" name="site">
+                <option value="">すべて</option><option value="NONE" th:selected="${filters.site=='NONE'}">未設定</option>
+                <th:block th:if="${cw!=null}"><option th:each="s:${cw.data.sites}" th:value="${s.id}" th:text="${s.name+(s.archived?'（利用終了）':'')}" th:selected="${filters.site==s.id}"></option></th:block>
+            </select></label>
             <div th:replace="~{status-filter :: filter}"></div>
+            <label>期限・頻度<select class="form-input" name="frequency">
+                <option value="">すべて</option><option value="DUE" th:selected="${filters.frequency=='DUE'}">期限あり</option>
+                <option value="NONE" th:selected="${filters.frequency=='NONE'}">期限未設定</option>
+                <option value="OVERDUE" th:selected="${filters.frequency=='OVERDUE'}">期限超過</option>
+                <option value="DAILY" th:selected="${filters.frequency=='DAILY'}">毎日</option>
+            </select></label>
+            <div class="filter-actions"><button class="btn" type="submit">検索する</button><a class="btn sub" href="/todos?status=ALL">すべて解除</a></div>
         </form>
         <nav class="todo-order" aria-label="お務めの並び替え">
             <span class="todo-order-label">並び替え：</span>
-            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},order='asc')}">期限が近い順</a>
-            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},order='desc')}">期限が遠い順</a>
+            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order='asc')}">期限が近い順</a>
+            <a class="link" th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order='desc')}">期限が遠い順</a>
         </nav>
+        <p class="todo-create-action">
+            <a class="btn" href="/todos/new">書き入れ</a>
+            <a class="btn sub" th:unless="${portfolioReadOnly == true}"
+               th:href="@{/api/todos.csv(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order})}">CSV書き出し</a>
+        </p>
+        <details th:replace="~{feature-tools :: bulk}"></details>
+        <th:block th:if="${suggestedId != null}"><form th:replace="~{template-suggestion :: prompt}"></form></th:block>
         </section>
         <p class="todo-result-count" th:text="|全${totalCount}件　${firstItem}〜${lastItem}件を表示|"></p>
-        <div th:replace="~{feature-tools :: tools}"></div><p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するお務めはありません。</p>
+        <p class="todo-empty" th:if="${#lists.isEmpty(todos)}">該当するお務めはありません。</p>
         <section class="paper-card todo-list-card" aria-label="登録済みのお務め" th:if="${!#lists.isEmpty(todos)}">
         <div class="table-wrap" role="region" aria-label="お務め帖の一覧表" tabindex="0"
              th:unless="${#lists.isEmpty(todos)}">
@@ -73,10 +89,14 @@
                 <tr role="row" th:each="todo : ${todos}"
                     th:with="overdue=${appSettings.matchesFilter(todo, 'OVERDUE', tokyoToday)}" th:classappend="${overdue ? 'is-overdue' : ''}">
                     <td role="cell" class="todo-name">
-                        <span th:text="${todo.taskName}"></span><small th:if="${todo.startsAt!=null}" th:text="|実施：${todo.startsAt}〜${todo.endsAt}（日本時間）|"></small><label class="bulk-choice" th:unless="${portfolioReadOnly == true}"><input type="checkbox" form="bulk-form" name="selected" th:value="${todo.todoId + ':' + todo.editToken()}" th:attr="aria-label=|${todo.taskName}を一括操作に選択|">一括操作の対象</label><details th:if="${!#strings.isEmpty(todo.detailMemo)}"><summary>詳細メモ</summary><p class="memo-text" th:text="${todo.detailMemo}"></p></details>
+                        <span class="todo-title" th:text="${todo.taskName}"></span>
+                        <small class="genre-tag" th:if="${genres!=null and todo.genreId!=null and genres[todo.genreId]!=null}" th:with="g=${genres[todo.genreId]}" th:style="${g.color!=null?'--genre:'+g.color:null}" th:text="|分類：${g.name}|"></small>
+                        <small th:if="${cw!=null and cw.data.assignments.containsKey(todo.todoId.toString())}" th:text="|現場：${siteNames[cw.data.assignments[todo.todoId.toString()]]}|"></small>
+                        <small class="schedule-label" th:if="${todo.startsAt!=null or todo.workEnd!=null}" th:text="${todo.scheduleLabel()}"></small>
+                        <label class="bulk-choice" th:unless="${portfolioReadOnly == true}"><input type="checkbox" form="bulk-form" name="selected" th:value="${todo.todoId + ':' + todo.editToken()}" th:attr="aria-label=|${todo.taskName}を一括操作に選択|">一括操作の対象</label><details th:if="${!#strings.isEmpty(todo.detailMemo)}"><summary>詳細メモ</summary><p class="memo-text" th:text="${todo.detailMemo}"></p></details>
                         <span class="overdue-badge" th:if="${overdue}"><img th:src="@{/images/icons/status/status-delayed.svg}" alt="">期限超過</span>
                         <form class="todo-pin" method="post" th:unless="${portfolioReadOnly == true}"
-                              th:action="@{/todos/{id}/pin(id=${todo.todoId},keyword=${keyword},status=${filter},order=${order},page=${currentPage})}">
+                              th:action="@{/todos/{id}/pin(id=${todo.todoId},keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order},page=${currentPage})}">
                             <button class="todo-pin-button" type="submit" name="pinned" th:value="${!todo.pinned}"
                                     th:classappend="${todo.pinned ? 'is-pinned' : ''}">
                                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -103,7 +123,7 @@
                         <div class="todo-actions">
                             <a class="btn sub" th:href="@{/todos/{id}/edit(id=${todo.todoId})}">書き直し</a>
                             <a class="btn sub" th:unless="${portfolioReadOnly == true}" th:href="@{/todos/{id}/duplicate(id=${todo.todoId})}">複製して書き入れ</a>
-                            <a class="btn danger" th:href="@{/todos/{id}/delete(id=${todo.todoId},keyword=${keyword},status=${filter},order=${order})}">忘れ処へ</a>
+                            <a class="btn danger" th:href="@{/todos/{id}/delete(id=${todo.todoId},keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order})}">忘れ処へ</a>
                         </div>
                     </td>
                 </tr>
@@ -112,16 +132,20 @@
         </div>
         </section>
         <nav class="todo-pagination" aria-label="一覧ページ" th:if="${totalPages > 1}">
-            <a class="btn sub" th:if="${currentPage > 1}" th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${currentPage - 1})}">前へ</a>
+            <a class="btn sub" th:if="${currentPage > 1}" th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order},page=${currentPage - 1})}">前へ</a>
             <span class="btn sub is-disabled" th:if="${currentPage == 1}" aria-disabled="true">前へ</span>
             <a th:each="number : ${#numbers.sequence(1, totalPages)}" class="btn sub"
                th:classappend="${number == currentPage ? ' is-current' : ''}"
                th:aria-current="${number == currentPage ? 'page' : null}"
-               th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${number})}" th:text="${number}"></a>
-            <a class="btn sub" th:if="${currentPage < totalPages}" th:href="@{/todos(keyword=${keyword},status=${filter},order=${order},page=${currentPage + 1})}">次へ</a>
+               th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order},page=${number})}" th:text="${number}"></a>
+            <a class="btn sub" th:if="${currentPage < totalPages}" th:href="@{/todos(keyword=${keyword},status=${filter},genre=${filters.genre},site=${filters.site},frequency=${filters.frequency},order=${order},page=${currentPage + 1})}">次へ</a>
             <span class="btn sub is-disabled" th:if="${currentPage == totalPages}" aria-disabled="true">次へ</span>
         </nav>
-    <section th:replace="~{construction-tools :: tools}"></section></main>
+        <section class="paper-card todo-management" th:unless="${portfolioReadOnly == true}" aria-label="その他の管理機能">
+            <div th:replace="~{feature-tools :: tools}"></div>
+
+        </section>
+    </main>
     <script>
         const deleteConfirmation = document.getElementById("delete-confirmation");
         if (deleteConfirmation && deleteConfirmation.open && typeof deleteConfirmation.showModal === "function") {

@@ -19,6 +19,17 @@
                 <input type="hidden" name="id" th:value="${templateId}">
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <label class="form-label">雛形名<input class="form-input" name="name" maxlength="100" required th:value="${templateName}"></label>
+                <div class="form-row" th:if="${genres!=null}">
+                <label>ジャンル（任意）
+                    <select class="form-input" name="genreId"><option value="">未設定</option>
+                        <option th:each="g:${genres.values()}" th:value="${g.id}" th:text="${g.name}" th:selected="${draftTemplate.genreId==g.id}"></option>
+                    </select>
+                </label>
+                <a th:if="${genres.isEmpty()}" href="/settings#genres">しつらえでジャンルを登録</a>
+            </div>
+                <label>詳細メモ（任意）<textarea name="detailMemo" class="form-input" maxlength="2000" th:text="${draftTemplate.detailMemo}"></textarea></label>
+                <label>標準作業日数（任意）<input type="number" class="form-input" name="standardDays" min="1" max="3660" th:value="${draftTemplate.standardDays}"></label>
+                <label>日数の計算方法<select name="dayMethod" class="form-input"><option value="CALENDAR">暦日（開始日を含む）</option><option value="WORK" th:selected="${draftTemplate.dayMethod=='WORK'}">勤務日（最初の勤務日を含む）</option></select></label>
                 <fieldset class="template-items">
                     <legend>お務め（1行に1件）</legend>
                     <div id="template-rows">

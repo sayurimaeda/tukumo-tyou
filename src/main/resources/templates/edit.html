@@ -20,6 +20,14 @@
                 <input class="form-input" id="taskName" type="text" th:field="*{taskName}">
                 <p class="error" th:if="${#fields.hasErrors('taskName')}" th:errors="*{taskName}"></p>
             </div>
+            <div class="form-row" th:if="${genres!=null}">
+                <label>ジャンル（任意）
+                    <select class="form-input" name="genreId"><option value="">未設定</option>
+                        <option th:each="g:${genres.values()}" th:value="${g.id}" th:text="${g.name}" th:selected="${todo.genreId==g.id}"></option>
+                    </select>
+                </label>
+                <a th:if="${genres.isEmpty()}" href="/settings#genres">しつらえでジャンルを登録</a>
+            </div>
             <fieldset class="form-row"><legend>実施予定の日時（任意・日本時間）</legend><p>期限とは別です。時刻指定なしの場合は両方空欄にします。</p><label>開始日時<input class="form-input" type="datetime-local" th:field="*{startsAt}"></label><label>終了日時<input class="form-input" type="datetime-local" th:field="*{endsAt}"></label><p class="error" th:each="err:${#fields.allErrors()}" th:text="${err}"></p></fieldset><div class="form-row"><label class="form-label" for="detailMemo">詳細メモ（任意・2000文字以内）</label><textarea class="form-input" id="detailMemo" th:field="*{detailMemo}" maxlength="2000" rows="4"></textarea><p class="error" th:if="${#fields.hasErrors('detailMemo')}" th:errors="*{detailMemo}"></p></div><div class="form-row">
                 <label class="form-label" for="dueDate">期限</label>
                 <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}" aria-describedby="daily-deadline-help">
@@ -28,6 +36,8 @@
             <div class="form-row">
                 <label class="form-label" for="scheduledDate">日付</label>
                 <input class="form-input" id="scheduledDate" type="date" th:field="*{scheduledDate}">
+                <label>作業終了日（時刻なしの場合のみ）<input class="form-input" type="date" th:field="*{workEnd}"></label>
+                <small>複数日の作業は予定日を開始日とします。期限とは別です。</small>
             </div>
             <div class="form-row">
                 <label class="form-label" for="daily">頻度</label>
@@ -52,7 +62,8 @@
         </form>
 
         <div th:if="${confirming}">
-            <p>変更内容を確認してください。</p><p th:text="|実施予定：${todo.startsAt}〜${todo.endsAt}（日本時間・空欄は時刻指定なし）|"></p><p class="memo-text" th:text="${todo.detailMemo}"></p>
+            <p th:if="${genres!=null and todo.genreId!=null and genres[todo.genreId]!=null}" th:text="|ジャンル：${genres[todo.genreId].name}|"></p>
+            <p>変更内容を確認してください。</p><p th:text="${todo.scheduleLabel()}"></p><p class="memo-text" th:text="${todo.detailMemo}"></p>
             <p class="confirm-value">お務め名：<span th:text="${#strings.isEmpty(todo.taskName) ? '（入力なし）' : todo.taskName}"></span></p>
             <p class="confirm-value">日付：<span th:text="${todo.scheduledDate == null ? '（入力なし）' : #temporals.format(todo.scheduledDate, 'yyyy年MM月dd日')}"></span></p>
             <p class="confirm-value">期限：<span th:text="${todo.dueDate == null ? '（入力なし）' : #temporals.format(todo.dueDate, 'yyyy年MM月dd日')}"></span></p>
@@ -63,7 +74,7 @@
 
             <form th:action="@{/todos/{id}(id=${todo.todoId})}" th:object="${todo}" method="post">
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
-                <input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
+                <input type="hidden" th:field="*{genreId}"><input type="hidden" th:field="*{workEnd}"><input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
                 <input type="hidden" th:field="*{scheduledDate}">
                 <input type="hidden" th:field="*{dueDate}">
                 <input type="hidden" th:field="*{daily}">
@@ -72,7 +83,7 @@
             </form>
             <form th:action="@{/todos/{id}/edit(id=${todo.todoId})}" th:object="${todo}" method="post">
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
-                <input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
+                <input type="hidden" th:field="*{genreId}"><input type="hidden" th:field="*{workEnd}"><input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
                 <input type="hidden" th:field="*{scheduledDate}">
                 <input type="hidden" th:field="*{dueDate}">
                 <input type="hidden" th:field="*{daily}">

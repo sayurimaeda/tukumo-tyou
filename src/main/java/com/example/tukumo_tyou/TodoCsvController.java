@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TodoCsvController {
     private static final DateTimeFormatter COMPLETED_FORMAT = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm");
     private final TodoService todos;
+    @org.springframework.beans.factory.annotation.Autowired private jakarta.servlet.http.HttpServletRequest request;
     private final AppSettingsService appSettings;
 
     public TodoCsvController(TodoService todos, AppSettingsService appSettings) {
@@ -33,7 +34,7 @@ public class TodoCsvController {
         var query = TodoService.ListQuery.from(keyword, order, status, settings);
         StringBuilder csv = new StringBuilder("\uFEFF");
         appendRow(csv, "お務め名", "期限・頻度", "進捗状態", "完了日時", "印");
-        for (Todo todo : todos.searchForExport(query)) {
+        for (Todo todo : todos.searchForExport(query,TodoService.Filters.from(request))) {
             var completedAt = todo.getCompletedAt();
             appendRow(csv, spreadsheetText(todo.getTaskName()), todo.frequencyLabel(),
                     settings.progressLabel(todo.getProgressStatus()),

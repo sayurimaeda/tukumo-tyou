@@ -1,12 +1,13 @@
 <!doctype html><html lang="ja" xmlns:th="http://www.thymeleaf.org"><body>
 <div th:fragment="tools" th:unless="${portfolioReadOnly == true}">
 <section th:replace="~{repeat-tools :: repeat}"></section>
-<details class="paper-card feature-tools"><summary>CSV取り込み・バックアップと復元</summary>
-<p>CSVはUTF-8・1MB・100件以内。見出しは「お務め名,期限,頻度,詳細メモ」、または従来のCSV書き出し5列を使えます。バックアップJSON v2（旧v1も復元可）は1MB・お務め1000件以内。繰り返し設定と作成済み日付も保存します。既存データを削除せず新規追加します。</p>
-<a class="btn sub" href="/api/account-backup.json">本人データのバックアップを保存</a>
-<form method="post" th:action="@{/todos/import/preview}" enctype="multipart/form-data"><label>形式<select name="format"><option value="csv">CSV新規登録</option><option value="json">バックアップJSON復元</option></select></label><label>ファイル<input type="file" name="file" accept=".csv,.json" required></label><button class="btn" type="submit">内容を解析・確認</button></form>
+<details class="feature-tools"><summary>CSV取り込み</summary>
+<p>CSVはUTF-8・1MB・100件以内。見出しは「お務め名,期限,頻度,詳細メモ」、または従来のCSV書き出し5列を使えます。</p>
+<form method="post" th:action="@{/todos/import/preview}" enctype="multipart/form-data"><input type="hidden" name="format" value="csv"><label>ファイル<input type="file" name="file" accept=".csv" required></label><button class="btn" type="submit">内容を解析・確認</button></form>
 </details>
-<details id="bulk-tools" class="paper-card feature-tools"><summary>表示中ページで一括操作・期限変更</summary>
+<section th:replace="~{history-tools :: history}"></section>
+</div>
+<details th:fragment="bulk" th:unless="${portfolioReadOnly == true}" id="bulk-tools" class="feature-tools"><summary>表示中ページで一括操作・期限変更</summary>
 <p>各お務めのチェック欄から最大10件を選択。別ページや検索結果全体は対象外です。</p><p id="bulk-count" role="status">選択0件</p>
 <form id="bulk-form" method="post" th:action="@{/todos/bulk/preview}">
 <label>操作<select name="action" required><option value="COMPLETED">完了にする</option>
@@ -14,5 +15,9 @@
 <option th:unless="${appSettings.twoStep}" value="NOT_STARTED">未着手に戻す</option><option th:unless="${appSettings.twoStep}" value="IN_PROGRESS">進行中にする</option>
 <option value="PIN">印を付ける</option><option value="UNPIN">印を外す</option><option value="TRASH">忘れ処へ移す</option><option value="DATE">指定日へ期限変更</option><option value="SHIFT">日数で期限移動</option></select></label>
 <label>指定日<input type="date" name="date"></label><label>移動日数（延期は正数、前倒しは負数）<input type="number" name="days" min="-365" max="365"></label><button class="btn" type="submit">対象と変更を確認</button></form></details>
-<section th:replace="~{history-tools :: history}"></section>
-</div></body></html>
+<details class="feature-tools" th:fragment="backup"><summary>バックアップ・復元</summary>
+<p>統合バックアップJSON v4（旧v1〜v3も復元可）。1MB・お務め1000件以内。ジャンルや雛形、現場・勤務設定も保存します。復元前に追加内容を確認できます。</p>
+<a class="btn sub" href="/api/account-backup.json">本人データのバックアップを保存</a>
+</div>
+<p><a href="/api/construction-reference.json">業務データの参照用JSONを保存</a>（復元には使えません）</p></details>
+</body></html>

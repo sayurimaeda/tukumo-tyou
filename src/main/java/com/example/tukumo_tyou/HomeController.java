@@ -28,6 +28,7 @@ public class HomeController {
             DateTimeFormatter.ofPattern("yyyy年M月d日");
 
     private final TodoService todoService;
+    @org.springframework.beans.factory.annotation.Autowired private TemplateSuggestions suggestions;
     private final com.example.tukumo_tyou.api.HolidayClient holidayClient;
     @org.springframework.beans.factory.annotation.Autowired
     private OperationJournal operationJournal;
@@ -127,7 +128,17 @@ public class HomeController {
                         @RequestParam(defaultValue = "1") int page,
                         @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model) {
         var query = TodoService.ListQuery.from(keyword, order, status, settings);
-        TodoService.TodoPage result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), page);
+        var filters = TodoService.Filters.from(featureRequest);
+        model.addAttribute("filters", filters);
+        TodoService.TodoPage result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), page, filters);
+        if (suggestions != null && !model.containsAttribute("suggestedId")) {
+            Todo offer = suggestions.pending();
+            if (offer != null) {
+                model.addAttribute("suggestedId",offer.getTodoId().toString());
+                model.addAttribute("suggestedName",offer.getTaskName().strip());
+                model.addAttribute("suggestedGenre",offer.getGenreId());
+            }
+        }
         model.addAttribute("filter", query.status());
         model.addAttribute("todos", result.todos());
         if(operationJournal!=null){
@@ -165,6 +176,7 @@ public class HomeController {
         redirect.addAttribute("order", query.order());
         redirect.addAttribute("status", query.status());
         redirect.addAttribute("page", page);
+        preserveFilters(redirect);
         return "redirect:/todos";
     }
 
@@ -182,6 +194,7 @@ public class HomeController {
             redirectAttributes.addAttribute("keyword", keyword);
             redirectAttributes.addAttribute("order", order);
             redirectAttributes.addAttribute("status", status);
+        preserveFilters(redirectAttributes);
             return "redirect:/todos";
         }
         model.addAttribute("deleteTarget", todo);
@@ -206,6 +219,19 @@ public class HomeController {
         redirectAttributes.addAttribute("order", order);
         redirectAttributes.addAttribute("status", status);
         return "redirect:/todos";
+    }
+
+    private void preserveFilters(RedirectAttributes redirect) {
+        var f = TodoService.Filters.from(featureRequest);
+        if (!f.genre().isEmpty()) redirect.addAttribute("genre",f.genre());
+        if (!f.site().isEmpty()) redirect.addAttribute("site",f.site());
+        if (!f.frequency().isEmpty()) redirect.addAttribute("frequency",f.frequency());
+    }
+
+    private void checkGenre(Todo todo, BindingResult errors, Model model) {
+        String id=todo.getGenreId();
+        if (id!=null && !id.isBlank() && (!(model.getAttribute("genres") instanceof java.util.Map<?,?> choices)
+                || !choices.containsKey(id))) errors.rejectValue("genreId","genre","ジャンルを選び直してください。");
     }
 
     private String normalizeOrder(String order) {
@@ -235,6 +261,7 @@ public class HomeController {
         if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
             bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
         }
+        checkGenre(todo,bindingResult,model);
         if (bindingResult.hasErrors()) {
             model.addAttribute("todo", todo);
             model.addAttribute("confirming", false);
@@ -267,6 +294,7 @@ public class HomeController {
         if (!appSettings.acceptsProgress(todo.getProgressStatus())) {
             bindingResult.rejectValue("progressStatus", "invalidProgress", "進捗状態を選び直してください。");
         }
+        checkGenre(todo,bindingResult,model);
         if (bindingResult.hasErrors()) {
             model.addAttribute("confirming", false);
             return "edit";
@@ -291,6 +319,7 @@ public class HomeController {
     @PostMapping("/todos")
     public String saveTodo(@Valid @ModelAttribute Todo todo,BindingResult bindingResult, RedirectAttributes redirectAttributes,Model model,jakarta.servlet.http.HttpServletResponse response,
                            @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
+        checkGenre(todo,bindingResult,model);
         if(bindingResult.hasErrors()){response.setStatus(400);model.addAttribute("confirming",false);return "create";}
         if (todo.getDaily() == null) {
             todo.setDaily(false);
@@ -298,15 +327,29 @@ public class HomeController {
         todo.setProgressStatus(appSettings.initialProgress());
         try{todoService.createScheduled(todo,"true".equals(featureRequest.getParameter("acknowledgeOverlap")),featureRequest.getParameter("overlapRevision"));}
         catch(SchedulingService.ConfirmationRequired ex){response.setStatus(409);model.addAttribute("confirming",true);model.addAttribute("scheduleError",ex.getMessage());addScheduleConfirmation(todo,model);return "create";}
+        if (suggestions.registered(todo)) {
+            redirectAttributes.addFlashAttribute("suggestedId", todo.getTodoId().toString());
+            redirectAttributes.addFlashAttribute("suggestedGenre",todo.getGenreId());
+            redirectAttributes.addFlashAttribute("suggestedName", todo.getTaskName().strip());
+        }
         redirectAttributes.addFlashAttribute("message", "登録しました");
+        return "redirect:/todos";
+    }
+
+    @PostMapping("/templates/suggestion")
+    String answerSuggestion(@RequestParam BigInteger todoId, @RequestParam String decision,
+                            @RequestParam(defaultValue = "") String templateName, RedirectAttributes redirect) {
+        redirect.addFlashAttribute("message", suggestions.respond(todoId, decision, templateName));
         return "redirect:/todos";
     }
 
     @GetMapping("/todos/new")
     public String createForm(Model model,
-                             @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
+                             @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings,
+                             @RequestParam(value = "scheduledDate", required = false) LocalDate scheduledDate) {
         Todo todo = new Todo();
         todo.setDaily(false);
+        todo.setScheduledDate(scheduledDate);
         todo.setProgressStatus(appSettings.initialProgress());
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", false);
@@ -324,6 +367,8 @@ public class HomeController {
         Todo draft = new Todo();
         draft.setTaskName(source.getTaskName());
         draft.setDetailMemo(source.getDetailMemo());
+        draft.setGenreId(source.getGenreId());
+        if (source.getWorkEnd()!=null) { draft.setScheduledDate(source.getScheduledDate()); draft.setWorkEnd(source.getWorkEnd()); }
         draft.setStartsAt(source.getStartsAt());draft.setEndsAt(source.getEndsAt());
         draft.setDueDate(source.getDueDate());
         draft.setDaily(source.getDaily());
@@ -340,6 +385,7 @@ public class HomeController {
         if (todo.getDaily() == null) {
             todo.setDaily(false);
         }
+        checkGenre(todo,bindingResult,model);
         if (bindingResult.hasErrors()) {
             model.addAttribute("todo", todo);
             model.addAttribute("confirming", false);

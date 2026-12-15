@@ -75,7 +75,7 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
         todos.create(fixture);
         var editId = todos.search(fixture.getTaskName(), "asc").getFirst().getTodoId();
         var pages = java.util.Map.of(
-                "/", "おつとめ処", "/todos", "お務め帖", "/todos/new", "書き入れ",
+                "/", "帳場", "/todos", "お務め帖", "/todos/new", "書き入れ",
                 "/todos/" + editId + "/edit", "書き直し", "/calendar", "暦",
                 "/progress", "進捗帖", "/templates", "雛形帖", "/settings", "しつらえ", "/trash", "忘れ処");
         for (var page : pages.entrySet()) {
@@ -87,7 +87,7 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(result -> {
             String html = result.getResponse().getContentAsString();
             int previous = -1;
-            for (String label : List.of("おつとめ処", "お務め帖", "暦", "進捗帖", "雛形帖", "忘れ処", "しつらえ")) {
+            for (String label : List.of("帳場", "お務め帖", "暦", "進捗帖", "雛形帖", "忘れ処", "しつらえ")) {
                 int current = html.indexOf("class=\"menu-label\">" + label + "</span>");
                 org.junit.jupiter.api.Assertions.assertTrue(current > previous, "Menu label or order: " + label);
                 previous = current;

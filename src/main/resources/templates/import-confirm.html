@@ -3,6 +3,10 @@
 <h1>取り込み内容の確認</h1><p th:text="|お務め${plan.data.tasks.size()}件、雛形${plan.data.templates.size()}件を新規追加します。|"></p>
 <p role="alert" th:if="${plan.alreadyRestored}">このバックアップは復元済みです。再実行はできません。</p><details th:if="${!#lists.isEmpty(plan.duplicates)}" open><summary>同名の重複候補</summary><ul><li th:each="candidate:${plan.duplicates}" th:text="${candidate}"></li></ul></details><p>既存のお務め・雛形は上書きしません。同じ名前でも別のデータとして追加します。繰り返し取り込むと重複します。</p>
 <p th:if="${plan.csv}">CSVの進捗・完了日時・印は引き継がず、現在の管理方式の初期状態で登録します。</p>
+<section th:if="${!plan.csv and plan.data.construction != null}"><h2>現場・勤務・日報データ（統合バックアップv4）</h2><p th:text="|現場${plan.data.construction.sites.size()}件、現場割当${plan.data.construction.assignments.size()}件、勤務設定${plan.data.construction.hours.size()}件、日報追記${plan.data.construction.notes.size()}日を追加します。|"></p><ul><li th:each="site:${plan.data.construction.sites}" th:text="|${site.name}（${site.region}）|"></li></ul><p>現場IDとお務めIDを復元時に新しいIDへ対応付けます。既存の勤務設定・日報は一致しない場合に復元全体を取り消します。</p></section>
+<section th:if="${plan.data.genres!=null}"><h2 th:text="|ジャンル ${plan.data.genres.size()}件|"></h2>
+<p>同名で識別色も一致する分類は確認後に再利用します。色が異なる場合は復元を中止します。</p>
+<ul><li th:each="g:${plan.data.genres}" th:text="${g.name}"></li></ul></section>
 <ol><li th:each="task:${plan.data.tasks}"><strong th:text="${task.taskName}"></strong> <span th:text="${task.dueDate}"></span> <span th:text="${task.daily ? '毎日' : '通常'}"></span><details th:if="${task.detailMemo != null}"><summary>メモ</summary><p class="memo-text" th:text="${task.detailMemo}"></p></details><span th:if="${!plan.csv}" th:text="| 状態：${task.progressStatus} 完了日時：${task.completedAt} 印：${task.pinned} 忘れ処：${task.deletedAt != null}|"></span></li></ol>
 <ul><li th:each="template:${plan.data.templates}" th:text="${template.name}"></li></ul>
 <details th:if="${!plan.csv and plan.data.settings != null}"><summary>復元候補の表示・勤務・声・地域設定</summary><pre class="memo-text" th:text="${plan.data.settings}"></pre><pre class="memo-text" th:text="${plan.data.preferences}"></pre></details>

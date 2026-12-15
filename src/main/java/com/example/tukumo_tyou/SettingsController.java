@@ -19,6 +19,10 @@ import tools.jackson.core.JacksonException;
 public class SettingsController {
 
     private final AppSettingsService settings;
+    @org.springframework.beans.factory.annotation.Autowired private TemplateSuggestions suggestions;
+
+    @ModelAttribute("suggestionsAvailable")
+    boolean suggestionsAvailable() { return suggestions.available(); }
 
     public SettingsController(AppSettingsService settings) {
         this.settings = settings;
@@ -72,7 +76,8 @@ public class SettingsController {
         if (sharedPreferences != null && !sharedPreferences.isBlank()) {
             try {
                 if (settingsRevision == null) throw new IllegalArgumentException("A revision is required");
-                preferences = SharedPreferences.parse(sharedPreferences, settings.sharedView(loaded).preferences().weather());
+                var current = settings.sharedView(loaded).preferences();
+                preferences = SharedPreferences.parse(sharedPreferences, current.weather(), current.templateSuggestions(),current.reportsEnabled());
                 model.addAttribute("draftSharedJson", SharedPreferences.json(preferences));
                 model.addAttribute("submittedSharedDraft", true);
             } catch (IllegalArgumentException | JacksonException e) {
@@ -163,6 +168,7 @@ class PageSettings {
         String path = request.getRequestURI().substring(request.getContextPath().length()).split(";", 2)[0];
         var sharing = settings.sharedView(loaded);
         model.addAttribute("accountScope", Long.toString(AccountScope.id()));
+        model.addAttribute("reportsEnabled", sharing.preferences().reportsEnabled());
         model.addAttribute("sharedStateJson", SharedPreferences.json(sharing));
         model.addAttribute("draftSharedJson", SharedPreferences.json(sharing.preferences()));
         model.addAttribute("draftSharingRevision", sharing.revision());

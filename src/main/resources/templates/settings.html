@@ -6,6 +6,7 @@
     <title>しつらえ | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/settings.js}" defer></script>
+    <script src="/js/account-form.js" defer></script>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
@@ -16,48 +17,27 @@
         <p th:if="${!loadedSettings.available}">
             保存済みの設定を読み込めません。表示中の値は既定値です。設定を保存するにはMySQLの設定テーブルが必要です。
         </p>
-        <form class="settings-form" th:action="@{/settings}" method="post">
+        <div class="settings-form">
             <div class="settings-basics">
                 <fieldset class="settings-basic-card">
                     <legend>進捗管理方式</legend>
-                    <label><input type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
-                    <label><input type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
+                    <label><input form="general-settings" type="radio" name="progressMode" value="TWO_STEP" th:checked="${draft.twoStep}" required> 2段階（未完了・完了）</label>
+                    <label><input form="general-settings" type="radio" name="progressMode" value="THREE_STEP" th:checked="${!draft.twoStep}"> 3段階（未着手・進行中・完了）</label>
                 </fieldset>
                 <fieldset class="settings-basic-card">
                     <legend>表示モード</legend>
-                    <label><input type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
-                    <label><input type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
+                    <label><input form="general-settings" type="radio" name="displayMode" value="SIMPLE" th:checked="${draft.displayMode == 'SIMPLE'}" required> シンプル（和紙）</label>
+                    <label><input form="general-settings" type="radio" name="displayMode" value="YOKAI" th:checked="${draft.displayMode == 'YOKAI'}"> 妖怪（巻物）</label>
                 </fieldset>
                 <fieldset class="settings-basic-card">
                     <legend>表示の明るさ</legend>
-                    <label><input type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
-                    <label><input type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
+                    <label><input form="general-settings" type="radio" name="brightnessMode" value="LIGHT" th:checked="${draft.brightnessMode == 'LIGHT'}" required> ライト</label>
+                    <label><input form="general-settings" type="radio" name="brightnessMode" value="DARK" th:checked="${draft.brightnessMode == 'DARK'}"> ダーク</label>
                 </fieldset>
             </div>
-            <fieldset class="settings-workdays">
-                <legend>勤務曜日・祝日設定</legend>
-                <div class="workdays-layout">
-                    <section class="workdays-week" aria-labelledby="workdays-week-title">
-                        <h2 id="workdays-week-title">勤務曜日</h2>
-                        <input type="hidden" name="workdays" value="-1">
-                        <div class="workday-choices">
-                            <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
-                                <input type="checkbox" name="workdays" th:value="${day.index}" th:checked="${draft.worksOn(day.index)}">
-                                <span th:text="${label}"></span>
-                            </label>
-                        </div>
-                        <p id="workday-summary" aria-live="polite"></p>
-                    </section>
-                    <fieldset class="workdays-holidays">
-                        <legend>祝日の勤務</legend>
-                        <label><input type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}"> 祝日も通常の勤務曜日に従う</label>
-                        <label><input type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}"> 祝日は休日にする</label>
-                    </fieldset>
-                </div>
-            </fieldset>
             <fieldset class="settings-background settings-simple-background" th:hidden="${draft.displayMode != 'SIMPLE'}">
                 <legend>背景画像（シンプル）</legend>
-                <input type="hidden" id="simpleBackground" name="themeColor" th:value="${draft.themeColor}">
+                <input form="general-settings" type="hidden" id="simpleBackground" name="themeColor" th:value="${draft.themeColor}">
                 <div class="background-choices simple-background-choices">
                     <button class="background-choice" type="button" th:each="theme : ${themes}"
                             th:attr="data-simple-background-choice=${theme.value},aria-pressed=${theme.value == draft.themeColor}">
@@ -70,29 +50,12 @@
             </fieldset>
             <fieldset class="settings-background settings-yokai-background" th:hidden="${draft.displayMode == 'SIMPLE'}">
                 <legend>背景画像</legend>
-                <input type="hidden" id="backgroundKey" name="backgroundKey" th:value="${draft.backgroundKey}">
+                <input form="general-settings" type="hidden" id="backgroundKey" name="backgroundKey" th:value="${draft.backgroundKey}">
                 <div class="background-choices">
                     <button class="background-choice" type="button" th:each="background : ${backgrounds}"
                             th:attr="data-background-choice=${background.key},aria-pressed=${background.key == draft.backgroundKey}">
                         <span class="background-preview" th:attr="data-background=${background.key}"></span>
                         <span th:text="${background.label}"></span>
-                    </button>
-                </div>
-            </fieldset>
-            <fieldset class="settings-companion">
-                <legend>相棒妖怪</legend>
-                <p th:if="${needsCompanionReselection}" class="companion-reselection" role="status">以前の相棒設定は引き継いでいます。画像から相棒を選び直して保存してください。</p>
-                <input type="hidden" id="companionCode" name="companionCode" th:value="${draft.companionCode}">
-                <div class="background-choices companion-choices">
-                    <button type="button" class="background-choice companion-choice companion-sealed-choice"
-                            data-companion-choice="sealed" th:attr="aria-pressed=${companionSealed}">
-                        <img th:src="${sealedCompanionImageUrl}" alt="" class="companion-choice-image companion-sealed-image">
-                        <span class="choice-label">封印（相棒なし）</span>
-                    </button>
-                    <button type="button" class="background-choice companion-choice" th:each="companion : ${companions}"
-                            th:attr="data-companion-choice=${companion.id},aria-pressed=${companion.id == draft.companionCode}">
-                        <img th:src="@{${companion.imageUrl}}" alt="" class="companion-choice-image">
-                        <span class="choice-label" th:text="${companion.label}"></span>
                     </button>
                 </div>
             </fieldset>
@@ -105,7 +68,7 @@
                 <div class="button-choices">
                     <label class="button-choice" th:each="style : ${buttonStyles}"
                            th:attr="data-button-style=${style}">
-                        <input type="radio" name="buttonStyle" th:value="${style}"
+                        <input form="general-settings" type="radio" name="buttonStyle" th:value="${style}"
                                th:checked="${style == draftButtonStyle}" required>
                         <span class="button-choice-icons" aria-hidden="true">
                             <span th:replace="~{settings-menu :: menuIcon('settings', false)}"></span>
@@ -134,6 +97,47 @@
                     </div>
                 </div>
             </fieldset>
+            <fieldset class="settings-workdays">
+                <legend>勤務曜日・祝日設定</legend>
+                <div class="workdays-layout">
+                    <section class="workdays-week" aria-labelledby="workdays-week-title">
+                        <h2 id="workdays-week-title">勤務曜日</h2>
+                        <input form="general-settings" type="hidden" name="workdays" value="-1">
+                        <div class="workday-choices">
+                            <label th:each="label, day : ${ {'日','月','火','水','木','金','土'} }">
+                                <input form="general-settings" type="checkbox" name="workdays" th:value="${day.index}" th:checked="${draft.worksOn(day.index)}">
+                                <span th:text="${label}"></span>
+                            </label>
+                        </div>
+                        <p id="workday-summary" aria-live="polite"></p>
+                    </section>
+                    <fieldset class="workdays-holidays">
+                        <legend>祝日の勤務</legend>
+                        <label><input form="general-settings" type="radio" name="holidaysOff" value="false" th:checked="${!draft.holidaysOff}"> 祝日も通常の勤務曜日に従う</label>
+                        <label><input form="general-settings" type="radio" name="holidaysOff" value="true" th:checked="${draft.holidaysOff}"> 祝日は休日にする</label>
+                    </fieldset>
+                </div>
+            </fieldset>
+        </div>
+        <section th:replace="~{workday-overrides :: overrides}"></section>
+        <form class="settings-form" id="general-settings" th:action="@{/settings}" method="post">
+            <fieldset class="settings-companion">
+                <legend>相棒妖怪</legend>
+                <p th:if="${needsCompanionReselection}" class="companion-reselection" role="status">以前の相棒設定は引き継いでいます。画像から相棒を選び直して保存してください。</p>
+                <input type="hidden" id="companionCode" name="companionCode" th:value="${draft.companionCode}">
+                <div class="background-choices companion-choices">
+                    <button type="button" class="background-choice companion-choice companion-sealed-choice"
+                            data-companion-choice="sealed" th:attr="aria-pressed=${companionSealed}">
+                        <img th:src="${sealedCompanionImageUrl}" alt="" class="companion-choice-image companion-sealed-image">
+                        <span class="choice-label">封印（相棒なし）</span>
+                    </button>
+                    <button type="button" class="background-choice companion-choice" th:each="companion : ${companions}"
+                            th:attr="data-companion-choice=${companion.id},aria-pressed=${companion.id == draft.companionCode}">
+                        <img th:src="@{${companion.imageUrl}}" alt="" class="companion-choice-image">
+                        <span class="choice-label" th:text="${companion.label}"></span>
+                    </button>
+                </div>
+            </fieldset>
             <fieldset id="notice-settings">
                 <legend>お触れのしつらえ</legend>
                 <div class="notice-settings-options">
@@ -157,6 +161,7 @@
                     <p>通知時刻は日本時間です。お触れはアプリを開いている間に届きます。ブラウザーの通知許可は端末ごとに設定します。</p>
                 </div>
             </fieldset>
+            <fieldset id="notice-extra-options" class="paper-card"><legend>朝夕のお触れへの追加案内（試作）</legend><label><input type="checkbox" name="notice-extra-tomorrow">翌日のお務め</label><label><input type="checkbox" name="notice-extra-near">期限が近いお務め</label><label><input type="checkbox" name="notice-extra-overdue">期限超過のお務めを追加案内</label><label>期限接近の日数<select name="notice-extra-days"><option value="1">1日前</option><option value="3">3日前</option><option value="7">7日前</option></select></label><p>未完了のお務めを対象に、件数と先頭1件を追加します。従来の夕方の期限超過案内は維持します。</p></fieldset>
             <fieldset id="voice-settings">
                 <legend>声のしつらえ</legend>
                 <div class="voice-settings-options">
@@ -196,15 +201,15 @@
                         <label><input id="weather-morning" type="checkbox"> 朝のお触れに天気予報を含める</label>
                     </div>
                     <div>
-                        <label for="weather-location">現場の地域を検索（市区町村名など、2文字以上）</label>
+                        <label for="weather-location">帳面の地域を検索（市区町村名など、2文字以上）</label>
                         <div class="weather-actions">
-                            <input id="weather-location" class="form-input" maxlength="60">
+                            <input id="weather-location" class="form-input" maxlength="60" autocomplete="off" aria-controls="weather-results">
                             <button id="weather-search" type="button" class="btn sub">地域を検索</button>
                         </div>
-                        <select id="weather-results" class="form-input" aria-label="現場の地域の候補" hidden></select>
+                        <p id="weather-settings-message" role="status"></p>
+                        <div id="weather-results" class="region-results" role="group" aria-label="帳面の地域の候補" hidden></div>
                         <p id="weather-selected" aria-live="polite"></p>
                         <button id="weather-clear" type="button" class="btn sub" hidden>地域を解除</button>
-                        <p id="weather-settings-message" role="status"></p>
                         <small>地域検索は <a href="https://open-meteo.com/en/docs/geocoding-api">Open-Meteo</a>・<a href="https://www.geonames.org/">GeoNames</a> を使用します。</small>
                     </div>
                 </div>
@@ -220,14 +225,105 @@
                     <p id="shared-settings-import-feedback" role="status"></p>
                 </div>
             </div>
-            <fieldset id="notice-extra-options" class="paper-card"><legend>朝夕のお触れへの追加案内（試作）</legend><label><input type="checkbox" name="notice-extra-tomorrow">翌日のお務め</label><label><input type="checkbox" name="notice-extra-near">期限が近いお務め</label><label><input type="checkbox" name="notice-extra-overdue">期限超過のお務めを追加案内</label><label>期限接近の日数<select name="notice-extra-days"><option value="1">1日前</option><option value="3">3日前</option><option value="7">7日前</option></select></label><p>未完了のお務めを対象に、件数と先頭1件を追加します。従来の夕方の期限超過案内は維持します。</p></fieldset><div class="settings-actions">
-                <button type="submit" class="btn" th:disabled="${!loadedSettings.available}">設定を保存</button>
+        </form>
+        <section class="paper-card settings-tools" th:unless="${portfolioReadOnly == true}">
+            <details id="genres" class="feature-tools" th:open="${genreMessage!=null}">
+                <summary>ジャンル管理</summary>
+                <p th:if="${genreMessage}" role="status" th:text="${genreMessage}"></p>
+                <p>自分の帳面だけで使う分類です。現場とは別に選べます。識別色は分類名の横に付きます。</p>
+                <form class="genre-form" th:action="@{/settings/genres}" method="post">
+                    <label>新しいジャンル名<input class="form-input" name="name" required maxlength="60"></label>
+                    <label><input name="useColor" type="checkbox" value="true"> 識別色を使う</label>
+                    <input type="color" name="color" aria-label="新しい識別色" value="#456f82">
+                    <button class="btn sub">登録</button>
+                </form>
+                <div class="genre-item" th:each="g:${genres.values()}" th:with="impact=${genreImpacts[g.id]}">
+                    <form class="genre-form" th:action="@{/settings/genres}" method="post">
+                        <input type="hidden" name="id" th:value="${g.id}">
+                        <label>ジャンル名<input class="form-input" name="name" th:value="${g.name}" required maxlength="60"></label>
+                        <label><input name="useColor" type="checkbox" value="true" th:checked="${g.color!=null}"> 識別色を使う</label>
+                        <input type="color" name="color" th:aria-label="|${g.name}の識別色|" th:value="${g.color?:'#456f82'}">
+                        <button class="btn sub">変更を保存</button>
+                    </form>
+                    <details><summary th:text="|${g.name} の削除を確認|"></summary>
+                        <form th:action="@{/settings/genres}" method="post">
+                            <input type="hidden" name="id" th:value="${g.id}">
+                            <input type="hidden" name="tasks" th:value="${impact.tasks}">
+                            <input type="hidden" name="templates" th:value="${impact.templates}">
+                            <p th:text="|お務め ${impact.tasks}件（忘れ処を含む）・雛形 ${impact.templates}件は残り、ジャンル未設定になります。|"></p>
+                            <label><input type="checkbox" name="confirm" value="true" required> 関連付けの解除を確認しました</label>
+                            <button name="remove" value="true" class="btn danger">ジャンルだけを削除</button>
+                        </form>
+                    </details>
+                </div>
+            </details>
+            <details th:replace="~{feature-tools :: backup}"></details>
+            <section th:replace="~{construction-tools :: tools}"></section>
+        </section>
+        <script>if(location.hash==='#genres' && document.getElementById('genres')) document.getElementById('genres').open=true;</script>
+        <section class="paper-card suggestion-settings" th:if="${suggestionsAvailable and portfolioReadOnly != true}">
+            <h2>雛形登録の自動提案（試作）</h2>
+            <label><input id="template-suggestions" form="general-settings" type="checkbox"> 同じジャンルで同じ名前のお務めを2回登録したら雛形への登録を提案する</label>
+            <p>初期設定はオンです。オフでも雛形帖から手動で登録できます。</p>
+            <h2>日報の利用（試作）</h2>
+            <label><input id="reports-enabled" form="general-settings" type="checkbox"> 進捗帖で日報の下書きと出力を使う</label>
+            <p>初期設定はオフです。オフにしても追記は残ります。</p>
+        </section>
+        <footer class="paper-card settings-actions">
+            <div><strong>しつらえの保存</strong>
+                <p>進捗方式・表示・背景・ボタン・勤務曜日と祝日・相棒・お触れ・音声・帳面の天気<span th:if="${suggestionsAvailable}">・雛形の自動提案・日報の利用</span>を保存します。</p>
+                <p>日別設定・ジャンル・現場・勤務時間は、それぞれの欄で保存してください。</p>
             </div>
-        </form>
-        <section th:replace="~{workday-overrides :: overrides}"></section><form class="settings-actions" method="post" th:action="@{/logout}" th:unless="${portfolioReadOnly == true}">
-            <button class="btn sub" type="submit">退出する</button>
-        </form>
-    <section th:replace="~{construction-tools :: tools}"></section></main>
+            <button type="submit" form="general-settings" class="btn" th:disabled="${!loadedSettings.available}">設定を保存</button>
+        </footer>
+        <section class="paper-card account-management" th:if="${accountProfile != null}">
+            <h2>アカウント管理</h2>
+        <section class="account-card" aria-labelledby="profile-title">
+            <h2 id="profile-title">所属と呼び名</h2>
+            <form class="account-form" method="post" th:action="@{/account/profile}">
+                <label for="affiliation">契約者名（所属） <span class="field-mark optional">任意</span></label>
+                <input class="form-input" id="affiliation" name="affiliation" th:value="${accountProfile.affiliation}" maxlength="120" autocomplete="organization" aria-describedby="affiliation-guide">
+                <small id="affiliation-guide">会社名や部署名を120文字以内で入力してください。空欄で保存すると未設定に戻ります。同じ所属の方と帳面が共有されることはありません。</small>
+                <label for="displayName">呼び名 <span class="field-mark">必須</span></label>
+                <input class="form-input" id="displayName" name="displayName" th:value="${accountProfile.displayName}" maxlength="60" required autocomplete="nickname" aria-describedby="display-guide">
+                <small id="display-guide">画面とおとも妖怪の呼びかけに使う名前を60文字以内で入力してください。</small>
+                <label for="profile-password">現在の合言葉 <span class="field-mark">必須</span></label>
+                <input class="form-input" type="password" id="profile-password" name="currentPassword" autocomplete="current-password" required aria-describedby="profile-guide">
+                <small id="profile-guide">本人確認のために入力してください。ログインIDと合言葉は変わりません。</small>
+                <button class="btn sub" type="submit">所属と呼び名を保存</button>
+            </form>
+        </section>
+        <section class="account-card" aria-labelledby="change-password-title">
+            <h2 id="change-password-title">合言葉を変更</h2>
+            <form class="account-form" method="post" th:action="@{/account/password}" data-account-form>
+                <p>変更すると、すべての端末でログアウトします。新しい合言葉でログインし直してください。</p>
+                <label for="current-password">現在の合言葉</label>
+                <input class="form-input" type="password" id="current-password" name="currentPassword" autocomplete="current-password" required>
+                <label for="new-password">新しい合言葉</label>
+                <input class="form-input" type="password" id="new-password" name="newPassword" autocomplete="new-password" required aria-describedby="password-guide">
+                <small th:replace="~{register :: passwordGuide}"></small>
+                <label for="new-confirmation">新しい合言葉の確認</label>
+                <input class="form-input" type="password" id="new-confirmation" name="confirmation" autocomplete="new-password" required aria-describedby="new-confirmation-guide">
+                <small id="new-confirmation-guide">新しい合言葉をもう一度入力してください。</small>
+                <button class="btn sub" type="submit">合言葉を変更</button>
+            </form>
+        </section>
+        <section class="logout-panel" th:unless="${portfolioReadOnly == true}">
+            <h3>退出</h3>
+            <form class="danger-row" method="post" th:action="@{/logout}">
+                <p>この端末で帳面からログアウトします。保存済みのデータは残ります。</p>
+                <button class="btn sub" type="submit">退出</button>
+            </form>
+        </section>
+        <section class="danger-zone" th:if="${deletionAvailable == true and portfolioReadOnly != true}" aria-labelledby="danger-title">
+            <h2 id="danger-title">契約解除（危険な操作）</h2>
+            <div class="danger-row">
+                <p>アカウントと関連データを完全に削除します。この操作は元に戻せません。次の画面で本人確認を行います。</p>
+                <a class="btn sub delete-account" href="/account/delete">契約解除</a>
+            </div>
+        </section>
+        </section>
+    </main>
     <script th:src="@{/js/voice-settings.js}" defer></script>
 <script src="/js/notice-options.js" defer></script></body>
 </html>

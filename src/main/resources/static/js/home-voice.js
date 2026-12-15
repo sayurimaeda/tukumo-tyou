@@ -19,7 +19,11 @@ async function extraVoiceQuery(transcript){
         const result=await response.json();if(generation!==voiceQueryGeneration)return;
         reportVoice(result.message??'案内できませんでした。');
         if(response.ok&&result.token){voicePlanToken=result.token;document.getElementById('voice-update-description').textContent=result.message;voiceUpdate.hidden=false;document.getElementById('voice-update-apply').focus();}
-        else if(response.ok&&result.facts)JapaneseSpeech.play(result.facts,reportVoice,{context:'query'});
+        else {
+            const state=SharedState.get();
+            const spoken=result.facts?SpeechText.render(result.facts,'query',state.companionCode,state.preferences.voice.toneMode):result.message;
+            JapaneseSpeech.play(spoken,reportVoice,{context:'query',companion:state.companionCode,preferences:state.preferences.voice});
+        }
     }catch{if(generation===voiceQueryGeneration)reportVoice('追加コマンドを処理できませんでした。通信と認証を確認してください。');}
 }
 document.getElementById('voice-update-cancel')?.addEventListener('click',()=>{clearVoicePlan();reportVoice('進捗変更を取り消しました。');});
@@ -45,7 +49,7 @@ function applyTranscript(transcript) {
         if(!recognizedTask){reportVoice('登録するお務めの名前を話してください。');return;}
         voiceText.value=recognizedTask;voiceConfirm.hidden=false;voiceText.focus();reportVoice('登録内容を確認・修正して、登録ボタンを押してください。');return;
     }
-    const query=/^(明日|今週|来週).*?(お務め|予定)|^\d{4}(?:-|年).*?(お務め|予定)|^期限(?:超過|が近い)|お務めのない勤務日|コマンド/.test(weatherCommand);
+    const query=/^(明日|今週|来週).*?(お務め|予定)|^\d{4}(?:-|年).*?(お務め|予定)|^期限(?:超過|が近い)|お務めのない勤務日|コマンド|の現場のお務め|の現場の天気|の現場の予定|空き時間候補/.test(weatherCommand);
     const change=/^.+?(?:のお務め)?を(?:完了|進行中|未着手|未完了)(?:にする|に戻す|にして|に戻して)?[。！!]?$/.test(weatherCommand);
     if(query||change){void extraVoiceQuery(weatherCommand);return;}
     if (/^(今週の|週間の?)(天気|空模様)/.test(weatherCommand)) {
@@ -179,12 +183,21 @@ voiceSave.addEventListener("click", async () => {
     }
     voiceSave.disabled = true;
     voiceStart.disabled = true;
+    const submittedName = recognizedTask;
     try {
         const response = await fetch("/api/todos", {
             method: "POST", headers: SharedState.csrfHeaders({ "Content-Type": "application/json" }),
-            body: JSON.stringify({ taskName: recognizedTask, daily: false })
+            body: JSON.stringify({ taskName: submittedName, daily: false })
         });
         if (response.ok) {
+            const suggestion = document.querySelector(".template-suggestion");
+            const offeredId = response.headers.get("X-Template-Suggestion");
+            if (suggestion && offeredId) {
+                suggestion.querySelector("strong").textContent = submittedName;
+                suggestion.elements.todoId.value = offeredId;
+                suggestion.elements.templateName.value = submittedName.length <= 100 ? submittedName : "";
+                suggestion.hidden = false;
+            }
             recognizedTask = "";
             voiceText.value = "";
             voiceConfirm.hidden = true;

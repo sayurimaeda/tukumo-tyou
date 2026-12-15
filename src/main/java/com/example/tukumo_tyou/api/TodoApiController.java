@@ -29,6 +29,7 @@ public class TodoApiController {
 
     private final TodoService todoService;
     private final AppSettingsService settingsService;
+    @org.springframework.beans.factory.annotation.Autowired private com.example.tukumo_tyou.TemplateSuggestions suggestions;
 
     public TodoApiController(TodoService todoService, AppSettingsService settingsService) {
         this.todoService = todoService;
@@ -81,8 +82,9 @@ public class TodoApiController {
             return ResponseEntity.internalServerError().body(problem(
                     "Internal Server Error", 500, "登録したToDoを取得できませんでした", "/api/todos"));
         }
-        return ResponseEntity.created(URI.create("/api/todos/" + todo.getTodoId()))
-                .body(TodoDto.from(created));
+        var response = ResponseEntity.created(URI.create("/api/todos/" + todo.getTodoId()));
+        if (suggestions.registered(created)) response.header("X-Template-Suggestion", created.getTodoId().toString());
+        return response.body(TodoDto.from(created));
     }
 
     @PutMapping("/api/todos/{id}")
@@ -99,6 +101,12 @@ public class TodoApiController {
         Todo todo = request.toTodo();
         todo.setTodoId(id);
         if(request.startsAt()==null&&request.endsAt()==null&&!Boolean.TRUE.equals(request.clearSchedule())){todo.setStartsAt(existing.getStartsAt());todo.setEndsAt(existing.getEndsAt());}
+        // Older API clients do not submit the web form's classification or date-only end.
+        todo.setGenreId(existing.getGenreId());
+        todo.setWorkEnd(existing.getWorkEnd());
+        if (existing.getWorkEnd()!=null && todo.getScheduledDate()==null) todo.setScheduledDate(existing.getScheduledDate());
+        if (!todo.isValidPeriod()) return ResponseEntity.badRequest().body(problem("Bad Request",400,
+                "作業期間と日時を確認してください。期間の解除は書き直し画面で行えます。","/api/todos/"+id));
         if (todo.getDetailMemo() == null) todo.setDetailMemo(existing.getDetailMemo());
         if (todo.getDaily() == null) todo.setDaily(existing.getDaily());
         if (todo.getProgressStatus() == null) todo.setProgressStatus(existing.getProgressStatus());

@@ -65,7 +65,11 @@ const JapaneseSpeech = (() => {
             try {
                 const japanese = japaneseVoices(available);
                 const { rate, pitch, voiceIndex, preferFeminineVoice } = parameters(savedCompanion, options, japanese.length > 0);
-                const utterance = new Utterance(SpeechText.render(text, context, savedCompanion, options.toneMode));
+                const message = typeof text === "string" ? text : SpeechText.render(text, context, savedCompanion, options.toneMode);
+                const name = options.toneMode === "companion" && Object.hasOwn(companions, savedCompanion)
+                    && ["today", "progress", "query"].includes(context)
+                    ? document.getElementById("account-display-name")?.textContent : null;
+                const utterance = new Utterance(name ? name + "さん、" + message : message);
                 utterance.lang = "ja-JP";
                 utterance.rate = rate;
                 utterance.pitch = pitch;

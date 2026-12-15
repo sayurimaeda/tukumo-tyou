@@ -104,3 +104,7 @@ HTTPで契約/ログイン200、検査用一時利用者で認証後のホーム
 Java: Todo、TodoMapper/Service、SchedulingService（新規）、HomeController、api/TodoRequest/Dto/ApiController、AppSettings/Mapper/Service、WorkdayOverrideController（新規）、BulkTodoService、OperationJournal、DataTransferService/Controller、SharedStateController、VoiceQueryService、NoticeHistoryController、TrashController、StorageFailureAdvice（新規）。
 
 画面等: mapper/TodoMapper.xml、create/edit/index/todos/calendar/settings/trash-edit.html、schedule-conflicts/workday-overrides.html（新規）、notices.js、speech-text.js。SQL: add-business-scheduling.sql（新規）、portfolio-schema.sql。試験: BusinessScheduling/Load/Concurrency/Safety/FailureTest、StorageFailureAdviceTest（新規）、FeatureQualityTest（v3期待値）、TodoFeedbackTest（GETで版を得てPUT）。記録: このファイル、feature-expansion-progress/spec、stage5-verification。以前の未コミット差分を維持し、今回の変更と混同しない。
+
+### 2026-12-15 配置・互換性の更新
+
+現場はしつらえで管理し、お務め帖の主一覧で現場と分類を組み合わせて検索する。空き時間と簡易工程表は暦、現場の集計と任意の日報は進捗帖へ集約。日報は会社への転記用で当日の作業実績を推測しない。v4では分類・雛形の期間・日報利用設定も保存し、CSVの既存5列は維持。

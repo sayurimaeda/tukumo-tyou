@@ -85,6 +85,10 @@ const WeatherReport = (() => {
     }
 
     let viewRevision = 0;
+    document.addEventListener("calendar-grid-updated", () => {
+        const revision = ++viewRevision;
+        void showCalendar(revision);
+    });
 
     async function showHome(revision, changed) {
         const card = byId("weather-title")?.closest("section");
@@ -145,81 +149,168 @@ const WeatherReport = (() => {
             byId("calendar-weather-status").append(link);
         }
         if (data.status !== "ready") return;
-        const weekly = calendar.dataset.view === "week";
+        const weekly = calendar.dataset.view === "week" || calendar.dataset.view === "time-week";
         const forecasts = new Map(data.forecast.days.map(day => [day.date, day]));
-        for (const cell of calendar.querySelectorAll(".calendar-cell[data-date]")) {
+        const forecastCells = calendar.dataset.timeGrid === "true"
+            ? calendar.querySelectorAll(".time-grid-day[data-date]")
+            : calendar.querySelectorAll(".calendar-cell[data-date]");
+        for (const cell of forecastCells) {
             const day = forecasts.get(cell.dataset.date);
-            if (!day || (!weekly && !day.icon)) continue;
+            if (!day) continue;
             const item = document.createElement("span");
             item.className = "calendar-weather";
-            item.textContent = weekly ? dayText(day, false) : day.icon;
+            const icon = document.createElement("span");
+            icon.className = "calendar-weather-icon";
+            icon.textContent = day.icon || "";
+            item.append(icon);
+            const description = document.createElement("span");
+            description.className = "calendar-weather-name";
+            description.textContent = day.weather || "予報情報なし";
+            item.append(description);
+            const temperatures = document.createElement("span");
+            temperatures.className = "calendar-weather-temperatures";
+            temperatures.textContent = `最高 ${Number.isFinite(day.high) ? day.high + "℃" : "—"}　最低 ${Number.isFinite(day.low) ? day.low + "℃" : "—"}`;
+            item.append(temperatures);
+            const rain = document.createElement("span");
+            rain.className = "calendar-weather-rain";
+            rain.textContent = `降水 ${Number.isFinite(day.rain) ? day.rain + "%" : "—"}`;
+            item.append(rain);
             item.setAttribute("aria-label", "空模様 " + dayText(day, false));
             item.title = dayText(day, false);
             cell.append(item);
         }
     }
 
+    // One independent search per field. Neither typing nor receiving results commits a region.
+    function regionPicker(input, search, results, message, choose) {
+        let version = 0, timer, request, composing = false, lastStart = 0;
+        function reset() {
+            version++;
+            clearTimeout(timer);
+            request?.abort();
+            request = null;
+            results.replaceChildren();
+            results.hidden = true;
+            message.textContent = "";
+        }
+        function schedule(manual) {
+            if (composing || (manual && request)) return;
+            reset();
+            const q = input.value.trim();
+            if (Array.from(q).length < 2 || q.length > 60) {
+                if (q || manual) message.textContent = "市区町村名などを2〜60文字で入力してください。";
+                return;
+            }
+            const ticket = version;
+            timer = setTimeout(async () => {
+                lastStart = Date.now();
+                const controller = request = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 9500);
+                message.textContent = "地域を検索しています。";
+                try {
+                    const response = await fetch("/api/weather/locations?" + new URLSearchParams({q}), {
+                        cache: "no-store", signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error();
+                    const places = await response.json();
+                    if (version !== ticket) return;
+                    if (!Array.isArray(places) || places.some(p => !p?.name ||
+                            !Number.isFinite(p.latitude) || !Number.isFinite(p.longitude))) throw new Error();
+                    message.textContent = places.length ? places.length + "件の候補から地域を選んでください。" : "候補が見つかりませんでした。";
+                    for (const place of places) {
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.className = "btn sub";
+                        button.textContent = place.name;
+                        button.addEventListener("click", () => {
+                            if (ticket !== version) return;
+                            reset();
+                            input.value = place.name;
+                            choose(place);
+                            input.focus();
+                        });
+                        results.append(button);
+                    }
+                    results.hidden = !places.length;
+                } catch {
+                    if (version === ticket) message.textContent = "地域を検索できませんでした。通信状態を確認し、時間をおいて再度お試しください。";
+                } finally {
+                    clearTimeout(timeout);
+                    if (version === ticket) request = null;
+                }
+            }, Math.max(manual ? 0 : 450, 800 - (Date.now() - lastStart)));
+        }
+        input.addEventListener("compositionstart", () => { composing = true; reset(); });
+        input.addEventListener("compositionend", () => { composing = false; schedule(false); });
+        input.addEventListener("input", event => {
+            if (!composing && !event.isComposing) schedule(false);
+        });
+        search.addEventListener("click", () => schedule(true));
+        input.addEventListener("keydown", event => {
+            if (composing || event.isComposing || event.keyCode === 229) return;
+            if (event.key === "Enter") {
+                event.preventDefault();
+                schedule(true);
+            } else if (event.key === "ArrowDown" && results.firstElementChild) {
+                event.preventDefault();
+                results.firstElementChild.focus();
+            } else if (event.key === "Escape") reset();
+        });
+        results.addEventListener("keydown", event => {
+            if (event.key === "Escape") { reset(); input.focus(); }
+            if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+            event.preventDefault();
+            if (event.key === "ArrowUp") (event.target.previousElementSibling || input).focus();
+            else event.target.nextElementSibling?.focus();
+        });
+        return reset;
+    }
+
+    for (const field of document.querySelectorAll(".region-field")) {
+        const input = field.querySelector('input[name="region"]');
+        input.autocomplete = "off";
+        const saved = input.defaultValue;
+        let chosen = saved;
+        function describe() {
+            const needsChoice = input.value !== "" && input.value !== chosen;
+            input.setCustomValidity(needsChoice ? "候補から地域を選ぶか、地域を空欄にしてください。" : "");
+            const unsaved = needsChoice ? "　候補から選んでください。" :
+                input.value === saved ? "" : "　未保存：" + (input.value || "地域を解除");
+            field.querySelector(".region-choice").textContent = "保存済み：" + (saved || "未設定") + unsaved;
+        }
+        input.addEventListener("input", () => { chosen = saved; describe(); });
+        regionPicker(input, field.querySelector(".region-search"), field.querySelector(".region-results"),
+            field.querySelector('[role="status"]'), place => { chosen = place.name; describe(); });
+        describe();
+    }
+
     const panel = byId("weather-settings");
     if (panel) {
         const form = panel.closest("form");
         const switches = Object.fromEntries(["enabled", "calendar", "morning"].map(key => [key, byId("weather-" + key)]));
-        const results = byId("weather-results");
         const input = byId("weather-location");
-        const search = byId("weather-search");
         const clear = byId("weather-clear");
-        const message = byId("weather-settings-message");
         const draft = SharedState.draft.weather;
-        let sites = [];
         function showSettings() {
-            for (const [key, input] of Object.entries(switches)) input.checked = draft[key];
-            byId("weather-selected").textContent = draft.site ? "選んだ地域　" + draft.site.name : "地域は未設定です。";
+            for (const [key, toggle] of Object.entries(switches)) toggle.checked = draft[key];
+            const saved = SharedState.get().preferences.weather.site;
+            const changed = siteKey({site: saved}) !== siteKey(draft) || saved?.name !== draft.site?.name;
+            byId("weather-selected").textContent = "保存済み：" + (saved?.name || "未設定") +
+                (changed ? "　未保存：" + (draft.site?.name || "地域を解除") + "。「設定を保存」で反映します。" : "");
             clear.hidden = !draft.site;
         }
-        for (const [key, input] of Object.entries(switches)) {
-            input.addEventListener("change", () => { draft[key] = input.checked; });
+        for (const [key, toggle] of Object.entries(switches)) {
+            toggle.addEventListener("change", () => { draft[key] = toggle.checked; });
         }
-        results.addEventListener("change", () => {
-            if (results.value === "") return;
-            draft.site = sites[Number(results.value)];
-            showSettings();
-        });
-        clear.addEventListener("click", () => {
-            draft.site = null;
-            results.value = "";
+        function select(place) {
+            draft.site = place;
             showSettings();
             form.dispatchEvent(new Event("change", {bubbles: true}));
-        });
-        async function searchSites() {
-            const q = input.value.trim();
-            if (q.length < 2) {
-                message.textContent = "市区町村名などを2文字以上入力してください。";
-                return;
-            }
-            search.disabled = true;
-            results.hidden = true;
-            message.textContent = "地域を検索しています。";
-            try {
-                const response = await fetch("/api/weather/locations?" + new URLSearchParams({q}), {
-                    cache: "no-store", signal: AbortSignal.timeout(9500)
-                });
-                if (!response.ok) throw new Error("Location lookup failed");
-                sites = await response.json();
-                results.replaceChildren(new Option("現場の地域を選ぶ", ""),
-                    ...sites.map((site, index) => new Option(site.name, index)));
-                results.hidden = !sites.length;
-                message.textContent = sites.length ? "地域を選び、設定を保存してください。" : "候補が見つかりませんでした。";
-            } catch {
-                message.textContent = "現在、地域を検索できません。";
-            } finally {
-                search.disabled = false;
-            }
         }
-        search.addEventListener("click", searchSites);
-        input.addEventListener("keydown", event => {
-            if (event.key !== "Enter" || event.isComposing) return;
-            event.preventDefault();
-            if (!search.disabled) void searchSites();
-        });
+        const reset = regionPicker(input, byId("weather-search"), byId("weather-results"),
+            byId("weather-settings-message"), select);
+        clear.addEventListener("click", () => { reset(); input.value = ""; select(null); });
+        document.addEventListener("shared-state-change", showSettings);
         showSettings();
     }
 

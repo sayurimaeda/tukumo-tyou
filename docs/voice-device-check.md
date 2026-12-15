@@ -6,7 +6,7 @@
 
 端末間の共有には双方が同じサーバーを開く必要がある。PCの `localhost` を別ネットワークのスマートフォンに入力しても、PCには接続されない。現段階の確認はPCのローカルアプリとAndroidのUSB転送、または同じPCの独立したブラウザー環境で行う。現場からの接続は、認証・アクセス制御を備えた承認済みの非公開経路を決めてから行う。ルーターやDBのポートを開放しない。
 
-- PCは [おつとめ処](http://localhost:8080/) を対応ブラウザーで開く。まず最新版のChromeで試し、採用担当者への案内には実際に確認したブラウザーと端末を記録する。
+- PCは [帳場](http://localhost:8080/) を対応ブラウザーで開く。まず最新版のChromeで試し、採用担当者への案内には実際に確認したブラウザーと端末を記録する。
 - AndroidでPCとUSB接続して開発者向けのUSBデバッグを既に利用できる場合は、自分の端末だけを承認し、PC側で `adb reverse tcp:8080 tcp:8080` を実行する。端末のChromeで `http://localhost:8080/` を開く。終了後は `adb reverse --remove tcp:8080` で解除する。インターネットへの公開は不要。
 - コマンドの代わりに、PCのChromeで `chrome://inspect/#devices` を開いて Android のポート8080をPCの `localhost:8080` に転送できる。[Chrome公式のUSB接続手順](https://developer.chrome.com/docs/devtools/remote-debugging/local-server)
 - iPhoneなどでは、承認後に用意するHTTPSのデモURLを端末のブラウザーで直接開く。既に信頼済みの証明書を使う非公開LANのHTTPS環境があれば、それも使える。通常のLAN IPへのHTTPアクセスでマイクを使える前提にせず、証明書警告の無視やブラウザーの安全設定の変更は行わない。

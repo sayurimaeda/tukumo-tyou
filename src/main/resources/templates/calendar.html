@@ -12,16 +12,23 @@
         <h1 class="page-title">暦</h1>
 
         <section class="paper-card calendar-card">
-        <div class="calendar" th:attr="aria-label=${weekly ? '週間の暦' : '月間の暦'},data-view=${weekly ? 'week' : 'month'},data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
+        <div class="calendar" th:attr="aria-label=${timeGrid ? '時間帯別の暦' : (weekly ? '週間の暦' : '月間の暦')},data-view=${timeGrid ? (timeWeekly ? 'time-week' : 'time-day') : (weekly ? 'week' : 'month')},data-time-grid=${timeGrid},data-from=${#temporals.format(firstDay, 'yyyy-MM-dd')},data-to=${#temporals.format(lastDay, 'yyyy-MM-dd')}">
             <nav class="calendar-navigation" aria-label="月の移動">
                 <div class="calendar-navigation-month">
+                    <a class="btn sub" th:if="${timeGrid}" th:href="@{/calendar(view=${timeWeekly?'time-week':'time-day'},date=${previousDate})}">前へ</a>
                     <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${previousDate})}">前の週</a>
                     <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(year=${previousYear},month=${previousMonth})}">前の月</a>
                     <h2 class="calendar-month" th:text="${periodLabel}">2026年11月</h2>
+                    <a class="btn sub" th:if="${timeGrid}" th:href="@{/calendar(view=${timeWeekly?'time-week':'time-day'},date=${nextDate})}">次へ</a>
                     <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${nextDate})}">次の週</a>
                     <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(year=${nextYear},month=${nextMonth})}">次の月</a>
                 </div>
                 <div class="calendar-navigation-actions">
+                    <a class="btn sub" th:if="${timeGrid}" th:href="@{/calendar(view=${timeWeekly ? 'time-week' : 'time-day'},date=${tokyoToday})}">今日</a>
+                    <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(view='week',date=${tokyoToday})}">今日</a>
+                    <a class="btn sub" th:unless="${timeGrid or weekly}" th:href="@{/calendar(year=${displayYear},month=${displayMonth})}">今日</a>
+                    <a class="btn sub" th:href="@{/calendar(view='time-day',date=${tokyoToday})}">日別時間帯</a>
+                    <a class="btn sub" th:href="@{/calendar(view='time-week',date=${tokyoToday})}">週間時間帯</a>
                     <a class="btn sub" href="/todos">お務め帖で見る</a>
                     <a class="btn sub" th:if="${weekly}" th:href="@{/calendar(year=${displayYear},month=${displayMonth})}">月表示</a>
                     <a class="btn sub" th:unless="${weekly}" th:href="@{/calendar(view='week',date=${#temporals.format(tokyoToday,'yyyy-MM-dd')})}">週表示</a>
@@ -47,12 +54,21 @@
                      th:each="day : ${calendarDays}"
                      th:classappend="${day == null ? ' is-empty' : ''}"
                      th:attr="data-working=${day != null and appSettings.worksOn(day)},data-date=${day == null ? null : #temporals.format(day, 'yyyy-MM-dd')}">
-                    <span th:if="${day != null}" th:text="${day.dayOfMonth}">1</span>
+                    <span th:if="${day != null}"><span th:text="${day.dayOfMonth}">1</span><span class="calendar-day-label" th:text="|日（${weekdays[dayStat.index % 7]}）|"></span></span>
+                    <a th:if="${day != null}" class="calendar-add-todo" th:href="@{/todos/new(scheduledDate=${day})}" th:aria-label="|${day}の予定を書き入れる|">＋登録</a>
                 </div>
             </div>
+            <ul id="calendar-work-hours" hidden><li th:each="h:${calendarHours}" th:data-date="${h.key}" th:data-start="${h.value.start}" th:data-end="${h.value.end}" th:data-break-start="${h.value.breakStart}" th:data-break-end="${h.value.breakEnd}"></li></ul>
         </div>
         </section>
     <section th:replace="~{construction-tools :: tools}"></section></main>
+    <ul hidden id="calendar-genres" th:if="${genres!=null}"><li th:each="g:${genres.values()}" th:data-id="${g.id}" th:data-name="${g.name}" th:data-color="${g.color}"></li></ul>
+    <ul hidden id="calendar-sites" th:if="${cw!=null}"><li th:each="t:${workAllTasks}" th:data-id="${t.todoId}" th:text="${workLabel.siteName(cw.data,t)}"></li></ul>
+    <dialog class="period-detail" id="period-detail" aria-labelledby="period-heading">
+        <h2 id="period-heading"></h2><p></p>
+        <form method="dialog"><button class="btn sub" autofocus>閉じる</button> <a class="btn">書き直し</a></form>
+    </dialog>
+    <script src="/js/calendar-periods.js"></script>
     <script>
         async function loadTodos() {
             const calendar = document.querySelector(".calendar");
@@ -63,6 +79,7 @@
             const res = await fetch(`/api/todos?${query}`);
             if (!res.ok) throw new Error("tasks unavailable");
             const todos = await res.json();
+            if (calendar.dataset.timeGrid === "true") { await renderTimeGrid(calendar,todos); return; }
             const dateCells = document.querySelectorAll(".calendar-cell[data-date]");
             const todosByDate = new Map();
 
@@ -94,8 +111,12 @@
                     badges.forEach(badge => badge.hidden = !toggle.checked);
                 });
             }
+            drawCalendarPeriods(todos);
             for (const todo of todos) {
-                const dates = new Set([todo.dueDate, todo.scheduledDate].filter(Boolean)); if(todo.startsAt&&todo.endsAt){for(const cell of dateCells){const d=cell.dataset.date;if(todo.startsAt.slice(0,10)<=d&&Date.parse(todo.endsAt+"+09:00")>Date.parse(d+"T00:00:00+09:00"))dates.add(d);}}
+                const [start,end] = calendarPeriod(todo);
+                const dates = new Set([todo.dueDate].filter(Boolean));
+                if (start && start===end) dates.add(start);
+                if (todo.scheduledDate && todo.scheduledDate!==start) dates.add(todo.scheduledDate);
                 for (const date of dates) {
                     if (date < from || date > to) continue;
                     if (!todosByDate.has(date)) todosByDate.set(date, []);
@@ -128,7 +149,9 @@
                         taskName.classList.add("is-overdue");
                     }
                     const labels = [];
-                    if (todo.scheduledDate === date) labels.push("予定"); if(todo.startsAt&&todo.endsAt)labels.push(todo.startsAt.replace("T"," ")+"〜"+todo.endsAt.replace("T"," ")+" 日本時間");
+                    const [start,end] = calendarPeriod(todo);
+                    if (todo.startsAt && start===date && start===end) labels.push(calendarTime(todo,date));
+                    else if (todo.scheduledDate === date && (start===end || start!==date)) labels.push("予定");
                     if (todo.dueDate === date) labels.push("期限");
                     dateCell.insertBefore(taskName, dateCell.querySelector(".calendar-weather"));
                     return { todo, taskName, labels };
@@ -164,6 +187,52 @@
         }
 
 
+
+        async function renderTimeGrid(calendar,todos) {
+            const grid=document.querySelector('.calendar-grid');
+            const dates=[...document.querySelectorAll('.calendar-cell[data-date]')].map(cell=>({date:cell.dataset.date,working:cell.dataset.working==='true'}));
+            grid.replaceChildren();
+            grid.classList.add('calendar-time-grid');
+            const holidayDates=await holidayPromise, overrides=SharedState.get().dayOverrides??{}, hours=new Map([...document.querySelectorAll('#calendar-work-hours li')].map(x=>[x.dataset.date,x.dataset]));
+            grid.style.gridTemplateColumns=`repeat(${dates.length}, minmax(170px, 1fr))`;
+            for(const day of dates){
+                const column=document.createElement('section'); column.className='time-grid-day'; column.dataset.date=day.date;
+                const holiday=holidayDates.has(day.date);
+                const working=Object.hasOwn(overrides,day.date)?overrides[day.date]:day.working&&!(document.body.dataset.holidaysOff==='true'&&holiday);
+                if(!working)column.classList.add('is-nonworking');
+                const header=document.createElement('h3'); header.textContent=day.date+(holiday?' 休日':''); column.append(header);
+                const addTodo=document.createElement('a'); addTodo.className='calendar-add-todo'; addTodo.href=`/todos/new?scheduledDate=${encodeURIComponent(day.date)}`; addTodo.textContent='＋予定を登録'; addTodo.setAttribute('aria-label',`${day.date}の予定を書き入れる`); column.append(addTodo);
+                const track=document.createElement('div'); track.className='time-grid-track';
+                for(let hour=0;hour<24;hour++){const tick=document.createElement('div');tick.className='time-grid-tick';tick.style.top=`${hour/24*100}%`;tick.textContent=String(hour).padStart(2,'0')+':00';track.append(tick);}
+                const schedule=hours.get(day.date);
+                if(schedule?.start&&schedule?.end){const start=minutes(schedule.start),end=minutes(schedule.end);const band=document.createElement('span');band.className='time-grid-work';band.style.top=`${start/1440*100}%`;band.style.height=`${Math.max(0,(end-start)/1440*100)}%`;track.append(band);if(schedule.breakStart&&schedule.breakEnd){const pause=document.createElement('span');pause.className='time-grid-break';pause.style.top=`${minutes(schedule.breakStart)/1440*100}%`;pause.style.height=`${Math.max(0,(minutes(schedule.breakEnd)-minutes(schedule.breakStart))/1440*100)}%`;track.append(pause);}}
+                const events=todos.filter(t=>{if(!t.startsAt||!t.endsAt||t.startsAt.slice(0,10)>day.date||t.endsAt.slice(0,10)<day.date)return false;return t.endsAt.slice(0,10)!==day.date||minutes(t.endsAt.slice(11,16))>0;});
+                const intervals=[];
+                for(const todo of events){let start=todo.startsAt.slice(0,10)===day.date?minutes(todo.startsAt.slice(11,16)):0;let end=todo.endsAt.slice(0,10)===day.date?minutes(todo.endsAt.slice(11,16)):1440;if(end<=start)continue;const link=document.createElement('a');link.className='time-grid-event';link.href=`/todos/${todo.todoId}/edit`;link.textContent=todo.taskName;link.style.top=`${start/1440*100}%`;link.style.height=`${Math.max(1,(end-start)/1440*100)}%`;link.title=calendarTime(todo,day.date);if(intervals.some(([a,b])=>start<b&&end>a))link.classList.add('is-overlap');intervals.push([start,end]);track.append(link);}
+                column.append(track);
+                // Short and overlapping bars cannot always fit a full name. Keep every link readable below.
+                if (events.length) {
+                    const agenda = document.createElement('ul');
+                    agenda.className = 'time-grid-agenda';
+                    agenda.setAttribute('aria-label', '時刻付きのお務め');
+                    for (const todo of events) {
+                        const item = document.createElement('li');
+                        const link = document.createElement('a');
+                        link.href = '/todos/' + todo.todoId + '/edit';
+                        link.textContent = todo.taskName;
+                        item.append(link, document.createElement('br'),
+                            calendarTime(todo,day.date));
+                        agenda.append(item);
+                    }
+                    column.append(agenda);
+                }
+                const unscheduled=todos.filter(t=>!t.startsAt&&((t.scheduledDate===day.date || t.workEnd && t.scheduledDate<=day.date && day.date<=t.workEnd)||(t.dueDate===day.date)||t.daily&&working));
+                if(unscheduled.length){const list=document.createElement('ul');list.className='time-grid-unscheduled';const title=document.createElement('li');title.textContent='時刻指定なし';list.append(title);for(const todo of unscheduled){const li=document.createElement('li'),a=document.createElement('a');a.href=`/todos/${todo.todoId}/edit`;a.textContent=(todo.dueDate===day.date?"期限：":"")+todo.taskName;li.append(a);list.append(li);}column.append(list);}
+                grid.append(column);
+            }
+            document.dispatchEvent(new Event('calendar-grid-updated'));
+        }
+        function minutes(value){const [h,m]=value.split(':').map(Number);return h*60+m;}
 
         function markWeekendDays() {
             const weekdayFormatter = new Intl.DateTimeFormat("en-US", {

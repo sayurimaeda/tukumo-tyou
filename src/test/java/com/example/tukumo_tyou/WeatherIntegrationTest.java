@@ -24,6 +24,48 @@ class WeatherIntegrationTest extends ScopedRegressionTest {
     @Autowired MockMvc mvc;
     @Autowired AppSettingsService settings;
     @MockitoBean OpenMeteo provider;
+    @Autowired WeatherService weather;
+
+    @Test
+    void regionLabelsKeepPrefecturesAndDisambiguateIdenticalNames() {
+        var results = OpenMeteo.parseLocations(JsonMapper.builder().build().readTree("""
+                {"results":[
+                  {"name":"中央区","admin1":"東京都","country_code":"JP","latitude":35.68,"longitude":139.77},
+                  {"name":"中央区","admin1":"東京都","country_code":"JP","latitude":35.69,"longitude":139.78},
+                  {"name":"中央区","admin1":"北海道","country_code":"JP","latitude":43.01,"longitude":141.33},
+                  {"name":"中央区","admin1":"北海道","country_code":"JP","latitude":43.01,"longitude":141.33}]}
+                """));
+        assertEquals(3, results.size());
+        assertNotEquals(results.get(0).name(), results.get(1).name());
+        assertEquals("北海道 中央区", results.get(2).name());
+        when(provider.search("中央区")).thenReturn(results);
+        assertEquals(List.of(results.get(1)), weather.resolveRegion(results.get(1).name()));
+        assertTrue(weather.resolveRegion("東京都 中央区").isEmpty());
+        assertEquals(List.of(results.get(2)), weather.resolveRegion("北海道 中央区"));
+        verify(provider).search("中央区");
+    }
+
+    @Test
+    void selectedMunicipalityResolvesWithoutPassingCompositeLabelToGeocoder() throws Exception {
+        var kawasaki = new SharedPreferences.Site("神奈川県 川崎市",35.53,139.70);
+        when(provider.search("川崎市")).thenReturn(List.of(kawasaki));
+        mvc.perform(get("/api/weather/locations").param("q"," 川崎市 ")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value(kawasaki.name()));
+        assertEquals(List.of(kawasaki), weather.resolveRegion(kawasaki.name()));
+        verify(provider).search("川崎市");
+        verify(provider, never()).search(kawasaki.name());
+    }
+
+    @Test
+    void lookupSeparatesAnEmptyListFromProviderFailure() throws Exception {
+        when(provider.search("該当なし")).thenReturn(List.of());
+        when(provider.search("通信失敗")).thenThrow(new IllegalStateException());
+        mvc.perform(get("/api/weather/locations").param("q","該当なし")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/weather/locations").param("q","通信失敗")).andExpect(status().isServiceUnavailable());
+        assertThrows(IllegalStateException.class, () -> OpenMeteo.parseLocations(JsonMapper.builder().build()
+                .readTree("{\"error\":true}")));
+    }
 
     private final LocalDate today = LocalDate.now(WeatherService.TOKYO);
     private static final SharedPreferences.Site SAPPORO = new SharedPreferences.Site("北海道 札幌", 43.06, 141.35);

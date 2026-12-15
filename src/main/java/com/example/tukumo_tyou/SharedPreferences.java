@@ -6,8 +6,19 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-public record SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather, NoticeOptions noticeOptions) {
-    public SharedPreferences { if(noticeOptions==null)noticeOptions=NOTICE_DEFAULTS; }
+public record SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather, NoticeOptions noticeOptions,
+                                Boolean templateSuggestions, Boolean reportsEnabled) {
+    public SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather, NoticeOptions options, Boolean suggestions) {
+        this(morning,evening,voice,weather,options,suggestions,false);
+    }
+    public SharedPreferences(Notice morning, Notice evening, Voice voice, Weather weather, NoticeOptions options) {
+        this(morning, evening, voice, weather, options, true);
+    }
+    public SharedPreferences {
+        if (reportsEnabled == null) reportsEnabled = false;
+        if (noticeOptions == null) noticeOptions = NOTICE_DEFAULTS;
+        if (templateSuggestions == null) templateSuggestions = true; // backups made before the prototype
+    }
     public record NoticeOptions(boolean tomorrow,boolean near,boolean overdue,int days) {}
     public static final NoticeOptions NOTICE_DEFAULTS=new NoticeOptions(false,false,false,3);
     public SharedPreferences(Notice morning,Notice evening,Voice voice,Weather weather){this(morning,evening,voice,weather,NOTICE_DEFAULTS);}
@@ -32,14 +43,26 @@ public record SharedPreferences(Notice morning, Notice evening, Voice voice, Wea
     }
 
     static SharedPreferences parse(String json, Weather fallbackWeather) {
+        return parse(json, fallbackWeather, true);
+    }
+
+    static SharedPreferences parse(String json, Weather fallbackWeather, boolean fallbackSuggestions) {
+        return parse(json, fallbackWeather, fallbackSuggestions, false);
+    }
+
+    static SharedPreferences parse(String json, Weather fallbackWeather, boolean fallbackSuggestions, boolean fallbackReports) {
         if (json.length() > 2048) throw new IllegalArgumentException("Preferences payload is too large");
         JsonNode root = JSON.readTree(json);
         JsonNode voice = root.path("voice");
+        JsonNode reports = root.path("reportsEnabled");
+        if (!reports.isMissingNode() && !reports.isBoolean()) throw new IllegalArgumentException("Invalid report setting");
+        JsonNode suggestions = root.path("templateSuggestions");
+        if (!suggestions.isMissingNode() && !suggestions.isBoolean()) throw new IllegalArgumentException("Invalid suggestion setting");
         return new SharedPreferences(notice(root.path("morning")), notice(root.path("evening")),
                 new Voice(mode(voice.path("voiceMode")), mode(voice.path("toneMode")),
                         adjustment(voice.path("rate")), adjustment(voice.path("pitch"))),
                 root.path("weather").isMissingNode() ? fallbackWeather : weather(root.path("weather")),
-                options(root.path("noticeOptions")));
+                options(root.path("noticeOptions")), suggestions.asBoolean(fallbackSuggestions), reports.asBoolean(fallbackReports));
     }
 
     private static NoticeOptions options(JsonNode node) {

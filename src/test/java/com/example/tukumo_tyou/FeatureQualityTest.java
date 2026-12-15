@@ -18,7 +18,104 @@ class FeatureQualityTest extends ScopedRegressionTest {
     @Autowired RepeatService repeats;@Autowired DataTransferService transfer;@Autowired OperationJournal journal;
     @Autowired TodoService todos;@Autowired BulkTodoService bulk;@Autowired VoiceQueryService voice;@Autowired MockMvc mvc;
     @Autowired AppSettingsService settings;
+    @Autowired ConstructionWorkspace construction;
+    @Autowired VoiceQueryService voiceQueries;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean OpenMeteo openMeteo;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean com.example.tukumo_tyou.api.HolidayClient holidayClient;
     Todo task(String name){Todo t=new Todo();t.setTaskName(name);t.setDaily(false);t.setProgressStatus("NOT_STARTED");todos.create(t);return todos.findById(t.getTodoId());}
+
+    @Test void timeGridRendersWeatherAfterReplacingCalendarCells() throws Exception {
+        String calendar = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/templates/calendar.html"));
+        String weather = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/static/js/weather.js"));
+        assertTrue(calendar.contains("document.dispatchEvent(new Event('calendar-grid-updated'))"));
+        assertTrue(weather.contains("document.addEventListener(\"calendar-grid-updated\""));
+        assertTrue(weather.contains("calendar.querySelectorAll(\".time-grid-day[data-date]\")"));
+        assertTrue(calendar.contains("scheduledDate=${day}"));
+        int render = calendar.indexOf("async function renderTimeGrid");
+        int readDates = calendar.indexOf("const dates=", render);
+        assertTrue(render >= 0 && readDates > render && readDates < calendar.indexOf("grid.replaceChildren()", render));
+        assertTrue(calendar.indexOf("grid.replaceChildren()") < calendar.indexOf("calendar-grid-updated"));
+    }
+
+    @Test void calendarDatePrefillsPlannedDateWithoutSettingDeadline() throws Exception {
+        mvc.perform(get("/todos/new").param("scheduledDate", "2026-12-20"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"scheduledDate\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"2026-12-20\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"dueDate\"")));
+    }
+
+    @Test void voiceSiteQueriesRequireExactUniqueSiteAndFilterByDate() {
+        construction.change(construction.load().revision(),"site",null,"音声現場","音声地域","",false,null,null,null,null);
+        String siteId=construction.load().data().sites().stream().filter(s->s.name().equals("音声現場")).findFirst().orElseThrow().id();
+        Todo planned=new Todo();planned.setTaskName("音声の予定");planned.setScheduledDate(LocalDate.of(2026,12,20));planned.setDaily(false);planned.setProgressStatus("NOT_STARTED");todos.create(planned);
+        construction.change(construction.load().revision(),"assign",siteId,null,null,null,false,planned.getTodoId().toString(),null,null,null);
+        var all=voiceQueries.preview("音声現場の現場のお務め");
+        assertTrue(all.message().contains("1件"));assertEquals("音声の予定",((java.util.List<java.util.Map<String,Object>>)all.facts().get("tasks")).getFirst().get("taskName"));
+        var dated=voiceQueries.preview("2026-12-20の音声現場の現場の予定");assertTrue(dated.message().contains("1件"));
+        assertTrue(voiceQueries.preview("2026-12-21の音声現場の現場の予定").message().contains("0件"));
+        construction.change(construction.load().revision(),"site",null,"音声現場","別地域","",false,null,null,null,null);
+        assertTrue(voiceQueries.preview("音声現場の現場のお務め").message().contains("複数"));
+        assertTrue(voiceQueries.preview("存在しない現場の現場のお務め").message().contains("見つかりません"));
+        assertTrue(voiceQueries.preview("音声現場っぽい現場のお務め").facts()==null,"曖昧な認識結果は対象を推測しない");
+    }
+
+    @Test void voiceSiteWeatherUsesSelectedRegionAndReportsProviderFailure() {
+        String region="QA-voice-"+UUID.randomUUID();
+        construction.change(construction.load().revision(),"site",null,"天気現場",region,"",false,null,null,null,null);
+        var place=new SharedPreferences.Site(region,35.123,139.456);
+        var day=new OpenMeteo.Day(LocalDate.now(WeatherService.TOKYO),"晴れ","☀️",20d,10d,0d,3d);
+        var forecast=new OpenMeteo.Forecast(java.time.Instant.now(),null,List.of(day));
+        org.mockito.Mockito.when(openMeteo.search(region)).thenReturn(List.of(place));
+        org.mockito.Mockito.when(openMeteo.forecast(org.mockito.ArgumentMatchers.anyDouble(),org.mockito.ArgumentMatchers.anyDouble(),org.mockito.ArgumentMatchers.any()))
+                .thenReturn(forecast);
+        assertTrue(voiceQueries.preview("天気現場の現場の天気").facts().toString().contains("晴れ"));
+        String failedRegion=region+"-failure";construction.change(construction.load().revision(),"site",null,"失敗現場",failedRegion,"",false,null,null,null,null);
+        org.mockito.Mockito.when(openMeteo.search(failedRegion)).thenReturn(List.of(new SharedPreferences.Site(failedRegion,35.124,139.457)));
+        org.mockito.Mockito.when(openMeteo.forecast(org.mockito.ArgumentMatchers.eq(35.124),org.mockito.ArgumentMatchers.eq(139.457),org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new IllegalStateException("simulated provider failure"));
+        assertTrue(voiceQueries.preview("失敗現場の現場の天気").message().contains("取得できません"));
+    }
+
+    @Test void voiceAvailabilityUsesWorkHoursBreakAppointmentsAndHolidayOverride() {
+        LocalDate date=LocalDate.now(WeatherService.TOKYO).plusDays(1);
+        var loaded=settings.load();var previous=loaded.settings();var overrides=new java.util.HashMap<>(previous.dayOverrides());overrides.put(date.toString(),true);
+        var working=new AppSettings(previous.progressMode(),previous.displayMode(),previous.brightnessMode(),previous.backgroundKey(),previous.companionCode(),previous.themeColor(),previous.workdayMask(),true,overrides);
+        var shared=settings.sharedView(loaded);
+        assertTrue(settings.saveShared(working,loaded.buttonStyle(),loaded,shared.revision(),shared.preferences(),false));
+        construction.change(construction.load().revision(),"hours",null,null,null,null,false,null,date.toString(),new ConstructionWorkspace.Hours(java.time.LocalTime.of(9,0),java.time.LocalTime.of(17,0),java.time.LocalTime.of(12,0),java.time.LocalTime.of(13,0)),null);
+        Todo busy=new Todo();busy.setTaskName("音声で確認する予定");busy.setStartsAt(date.atTime(10,0));busy.setEndsAt(date.atTime(11,0));busy.setDaily(false);busy.setProgressStatus("NOT_STARTED");todos.create(busy);
+        var result=voiceQueries.preview(date+"の空き時間候補");
+        assertTrue(result.message().contains("保証しません"));
+        @SuppressWarnings("unchecked") var slots=(List<java.util.Map<String,Object>>)result.facts().get("slots");
+        for(var slot:slots){var start=java.time.LocalDateTime.parse((String)slot.get("start"));var end=java.time.LocalDateTime.parse((String)slot.get("end"));assertFalse(start.isBefore(date.atTime(11,0))&&end.isAfter(date.atTime(10,0)));assertFalse(start.isBefore(date.atTime(13,0))&&end.isAfter(date.atTime(12,0)));}
+    }
+
+    @Test void voiceAvailabilityHonorsHolidayAndVoiceSiteQueryIsOwnerScoped() {
+        LocalDate date=LocalDate.now(WeatherService.TOKYO).plusDays(2);
+        var loaded=settings.load();var previous=loaded.settings();
+        var holidaySettings=new AppSettings(previous.progressMode(),previous.displayMode(),previous.brightnessMode(),previous.backgroundKey(),previous.companionCode(),previous.themeColor(),previous.workdayMask(),true,previous.dayOverrides());
+        var shared=settings.sharedView(loaded);
+        assertTrue(settings.saveShared(holidaySettings,loaded.buttonStyle(),loaded,shared.revision(),shared.preferences(),false));
+        org.mockito.Mockito.when(holidayClient.getHolidays(date,date)).thenReturn(java.util.Map.of(date.toString(),"休日"));
+        var holiday=voiceQueries.preview(date+"の空き時間候補");
+        assertEquals(0,holiday.facts().get("total"));
+
+        construction.change(construction.load().revision(),"site",null,"本人用音声現場","Tokyo","",false,null,null,null,null);
+        var own=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        String otherUsername="qa-other-"+UUID.randomUUID().toString().substring(0,16);
+        accountFixtures.update("INSERT INTO app_users (username, display_name, password_hash) VALUES (?, 'QA', '!')",otherUsername);
+        long otherId=accountFixtures.queryForObject("SELECT user_id FROM app_users WHERE username = ?",Long.class,otherUsername);
+        accountFixtures.update("INSERT INTO app_settings (owner_id) VALUES (?)",otherId);
+        try {
+            var principal=new AccountScope.Principal(otherId,otherUsername,"",true,0);
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(principal,null,java.util.List.of()));
+            assertTrue(voiceQueries.preview("本人用音声現場の現場のお務め").message().contains("見つかりません"));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(own);
+        }
+        assertTrue(voiceQueries.preview("本人用音声現場の現場のお務め").message().contains("0件"));
+    }
 
     @Test void noEndAndMonthEndChoiceAndWorkdayOverride(){
         var rule=new RepeatService.Rule(1,"月末","","MONTH",0,31,LocalDate.of(2026,1,1),null,true,false,"END",0);
@@ -41,7 +138,7 @@ class FeatureQualityTest extends ScopedRegressionTest {
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Tokyo"));task("復元");
         long id=repeats.create(new RepeatService.Rule(0,"繰り返し復元","","WEEK",127,1,today,null,true,false,"END",0));
         repeats.apply(repeats.preview(id));byte[] bytes=transfer.exportBackup();var plan=transfer.restore(bytes);
-        assertEquals(3,plan.data().version());assertFalse(plan.data().rules().isEmpty());assertFalse(plan.duplicates().isEmpty());
+        assertEquals(4,plan.data().version());assertFalse(plan.data().rules().isEmpty());assertFalse(plan.duplicates().isEmpty());
         assertThrows(IllegalArgumentException.class,()->transfer.apply(plan,false));
         transfer.apply(plan,false,true);assertTrue(transfer.restore(bytes).alreadyRestored());
         assertThrows(IllegalArgumentException.class,()->transfer.apply(plan,false,true));

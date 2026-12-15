@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>おつとめ処 | つくも帖</title>
+    <title>帳場 | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
@@ -11,19 +11,26 @@
     <main class="container home-page">
         <header class="page-header">
             <p class="page-kicker">つくも帖</p>
-            <h1 class="page-title">おつとめ処</h1>
+            <h1 class="page-title">帳場</h1>
+            <p class="account-greeting" th:if="${accountDisplayName != null}"><span id="account-display-name" th:text="${accountDisplayName}"></span>さんの帳面</p>
             <p role="status" th:if="${message}" th:text="${message}"></p>
             <p class="page-description" th:text="${todayLabel} + 'のお務めと進捗'"></p>
         </header>
 
         <section class="paper-card onboarding-card" th:if="${appSettings.companionCode == null}" aria-labelledby="onboarding-title">
-            <img class="onboarding-guide-art" src="/images/kasumi-guide.png" alt="案内役の鴉墨">
-            <p class="page-kicker">案内役・鴉墨</p>
-            <h2 id="onboarding-title">つくも帖へようこそ</h2>
-            <p>お務め帖で予定を記し、進捗帖で進み具合を確かめられます。音声操作では、認識した内容を確認してから登録してください。</p>
-            <p>このホームで相棒妖怪を4体から選ぶか、相棒を選ばず「封印」にできます。鴉墨は案内役で、相棒の選択肢には含まれません。</p>
-            <form method="post" th:action="@{/onboarding/companion}" th:unless="${portfolioReadOnly==true}"><input type="hidden" name="revision" th:value="${draftSharingRevision}"><fieldset><legend>初めての相棒選択</legend><label th:each="choice:${onboardingCompanions}"><input type="radio" name="companionCode" th:value="${choice.id}" required><span th:text="${choice.label}"></span></label><label><input type="radio" name="companionCode" value="sealed" required>封印（相棒なし）</label></fieldset><button class="btn" type="submit">相棒を選ぶ・封印する</button></form>
-            <a class="btn sub" href="/settings">しつらえで詳しく設定</a>
+            <details open>
+                <summary>案内役・鴉墨</summary>
+                <div class="guide-intro">
+                    <img class="onboarding-guide-art" src="/images/kasumi-guide.png" alt="案内役の鴉墨">
+                    <div>
+                        <h2 id="onboarding-title">つくも帖へようこそ</h2>
+                        <p>お務め帖で予定を記し、進捗帖で進み具合を確かめられます。音声操作では、認識した内容を確認してから登録してください。</p>
+                        <p>帳場（ちょうば）で相棒妖怪を4体から選ぶか、相棒を選ばず「封印」にできます。鴉墨は案内役で、相棒の選択肢には含まれません。</p>
+                    </div>
+                </div>
+                <form method="post" th:action="@{/onboarding/companion}" th:unless="${portfolioReadOnly==true}"><input type="hidden" name="revision" th:value="${draftSharingRevision}"><fieldset><legend>初めての相棒選択</legend><label th:each="choice:${onboardingCompanions}"><input type="radio" name="companionCode" th:value="${choice.id}" required><span th:text="${choice.label}"></span></label><label><input type="radio" name="companionCode" value="sealed" required>封印（相棒なし）</label></fieldset><button class="btn" type="submit">相棒を選ぶ・封印する</button></form>
+                <a class="btn sub" href="/settings">しつらえで詳しく設定</a>
+            </details>
         </section>
 
         <div class="home-layout" th:classappend="${companionSealed} ? 'home-layout-without-companion' : ''">
@@ -38,7 +45,7 @@
                 <ul class="today-list" th:unless="${#lists.isEmpty(todayTodos)}">
                     <li th:each="todo : ${todayTodos}" th:classappend="${todo.progressStatus == 'COMPLETED' ? ' is-complete' : ''}">
                         <span class="task-state-mark" aria-hidden="true" th:text="${todo.progressStatus == 'COMPLETED' ? '✓' : '・'}"></span>
-                        <span class="today-task-name" th:text="${todo.taskName}"></span><small th:if="${todo.startsAt!=null}" th:text="|${todo.startsAt}〜${todo.endsAt}（日本時間）|"></small>
+                        <span class="today-task-name" th:text="${todo.taskName}"></span><small class="schedule-label" th:if="${todo.startsAt!=null or todo.workEnd!=null}" th:text="${todo.scheduleLabel()}"></small>
                         <span class="status-pill" th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
                     </li>
                 </ul>
@@ -52,7 +59,7 @@
                          th:src="${selectedCompanion != null ? selectedCompanion.imageUrl : null}"
                          th:alt="${selectedCompanion != null ? selectedCompanion.label : ''}">
                     <span class="companion-name" th:if="${selectedCompanion != null}" th:text="${selectedCompanion.label}"></span>
-                    <span class="companion-note" th:if="${selectedCompanion != null}">相棒に設定されています</span>
+                    <span class="companion-note account-greeting" th:if="${selectedCompanion != null}" th:text="${accountDisplayName != null ? accountDisplayName + 'さん、今日もよろしくお願いします。' : '相棒に設定されています'}"></span>
                 </div>
                 <p class="empty-state" th:if="${appSettings.companionCode == null}">相棒妖怪は未設定です。</p>
                 <p class="companion-reselection" th:if="${needsCompanionReselection}">相棒を選び直してください。しつらえで4体の画像から選択できます。</p>
@@ -109,10 +116,13 @@
                         <li>週間予報：「今週の天気」「週間の天気」</li>
                         <li>追加の確認用試作：「明日のお務め」「今週のお務め」「来週のお務め」「2026-12-20のお務め」「期限超過のお務め」「期限が近いお務め」（3日先まで）</li>
                         <li>「登録済みのお務めのない勤務日」（今日から7日間。実際の空き時間とは異なります）</li>
+                        <li>現場別照会の試作：「資材置き場の現場のお務め」「2026-12-20の資材置き場の現場の予定」「資材置き場の現場の天気」</li>
+                        <li>空き時間候補の試作：「2026-12-20の空き時間候補」。登録した勤務・休憩・時刻付き予定から計算した候補で、実際に空いている保証ではありません。</li>
                         <li>進捗変更の確認用試作：「資材確認を完了」「資材確認を進行中にする」など。対象名・変更先を確認してボタンで実行します。同名が複数ある場合は変更しません。</li>
                     </ul>
                     <p>予定・進捗・天気・追加コマンドに当てはまらない発話は、お務め名の登録候補になります。追加操作は正式採用前の試作です。</p>
                 </details>
+                <form th:replace="~{template-suggestion :: prompt}"></form>
                 <div id="voice-confirm" hidden>
                     <label for="voice-text">認識したお務め名（修正できます）</label>
                     <input class="form-input" id="voice-text" type="text" maxlength="255" aria-describedby="voice-edit-help">
