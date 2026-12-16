@@ -80,7 +80,8 @@ class AccountController {
         String error = accounts.changeProfile(affiliation, displayName, currentPassword);
         if (error == null) redirect.addFlashAttribute("settingsMessage", "所属と呼び名を保存しました。");
         else redirect.addFlashAttribute("settingsError", error);
-        return "redirect:/settings";
+        redirect.addFlashAttribute("profileResult", true);
+        return "redirect:/settings#profile-title";
     }
 
     @PostMapping("/account/password")

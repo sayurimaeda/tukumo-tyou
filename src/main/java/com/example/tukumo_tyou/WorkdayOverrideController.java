@@ -9,5 +9,5 @@ public class WorkdayOverrideController {
     private final AppSettingsService settings;
     public WorkdayOverrideController(AppSettingsService settings){this.settings=settings;}
     @PostMapping("/settings/workday")
-    String save(@RequestParam LocalDate date,@RequestParam String mode,@RequestParam String revision,RedirectAttributes redirect){try{settings.setDayOverride(date,mode,revision);redirect.addFlashAttribute("settingsMessage","日別の勤務例外を保存しました。");}catch(IllegalArgumentException ex){redirect.addFlashAttribute("settingsMessage",ex.getMessage());}return "redirect:/settings";}
+    String save(@RequestParam LocalDate date,@RequestParam String mode,@RequestParam String revision,RedirectAttributes redirect){try{settings.setDayOverride(date,mode,revision);redirect.addFlashAttribute("workdayMessage","日別の勤務例外を保存しました。");}catch(IllegalArgumentException ex){redirect.addFlashAttribute("workdayMessage",ex.getMessage());}return "redirect:/settings#workday-settings";}
 }

@@ -2,6 +2,7 @@ const voiceMessage = document.getElementById("voice-message");
 const voiceConfirm = document.getElementById("voice-confirm");
 const voiceText = document.getElementById("voice-text");
 const voiceStart = document.getElementById("voice-start");
+const voiceUpdatedTodo = document.getElementById("voice-updated-todo");
 const voiceSave = document.getElementById("voice-save");
 const readProgress = document.getElementById("read-progress");
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -26,16 +27,43 @@ async function extraVoiceQuery(transcript){
         }
     }catch{if(generation===voiceQueryGeneration)reportVoice('追加コマンドを処理できませんでした。通信と認証を確認してください。');}
 }
-document.getElementById('voice-update-cancel')?.addEventListener('click',()=>{clearVoicePlan();reportVoice('進捗変更を取り消しました。');});
+document.getElementById('voice-update-cancel')?.addEventListener('click',()=>{
+    clearVoicePlan();
+    voiceStart.focus({preventScroll: true});
+    reportVoice('進捗変更を取り消しました。');
+});
 document.getElementById('voice-update-apply')?.addEventListener('click',async()=>{
     if(!voicePlanToken)return;const token=voicePlanToken;clearVoicePlan();voiceStart.disabled=true;voiceSave.disabled=true;
-    try{const response=await fetch('/api/voice-query/apply?'+new URLSearchParams({token}),{method:'POST',headers:SharedState.csrfHeaders()});const result=await response.json();reportVoice(result.message??'変更できませんでした。');}
+    try {
+        const response = await fetch('/api/voice-query/apply?' + new URLSearchParams({token}), {
+            method: 'POST', headers: SharedState.csrfHeaders()
+        });
+        const result = await response.json();
+        if (response.ok) {
+            speakVoiceFeedback(result.message ?? '進捗を更新しました。');
+            const row = document.getElementById("home-todo-" + result.updatedTodoId);
+            if (row && voiceUpdatedTodo) {
+                voiceUpdatedTodo.href = "#" + row.id;
+                voiceUpdatedTodo.hidden = false;
+            }
+        }
+        else reportVoice(result.message ?? '変更できませんでした。');
+    }
     catch{reportVoice('変更結果を確認できません。お務め帖で最新の状態を確認してください。');}
-    finally{voiceStart.disabled=false;voiceSave.disabled=false;}
+    finally {
+        voiceStart.disabled = false;
+        voiceSave.disabled = false;
+        if (document.activeElement === document.body) voiceStart.focus({preventScroll: true});
+    }
 });
 
 function reportVoice(text) {
     voiceMessage.textContent = text;
+}
+
+function speakVoiceFeedback(message) {
+    reportVoice(message);
+    JapaneseSpeech.play({ message }, reportVoice, { context: "feedback" });
 }
 
 const todayFacts = JSON.parse(readProgress.dataset.speechFacts);
@@ -117,6 +145,7 @@ voiceStart.addEventListener("click", () => {
     }
 
     WeatherReport.stop();
+    if (voiceUpdatedTodo) voiceUpdatedTodo.hidden = true;
     voiceQueryGeneration++;clearVoicePlan();
     recognizedTask = "";
     voiceText.value = "";
@@ -142,7 +171,7 @@ voiceStart.addEventListener("click", () => {
         recognition.onnomatch = () => {
             if (activeRecognition !== recognition) return;
             handled = true;
-            reportVoice(recognitionError("no-speech"));
+            speakVoiceFeedback(recognitionError("no-speech"));
         };
         recognition.onerror = event => {
             if (activeRecognition !== recognition) return;
@@ -201,7 +230,7 @@ voiceSave.addEventListener("click", async () => {
             recognizedTask = "";
             voiceText.value = "";
             voiceConfirm.hidden = true;
-            reportVoice("お務めを登録しました。");
+            speakVoiceFeedback("お務めを登録しました。");
         } else if (response.status === 403) {
             reportVoice("この画面ではお務めを保存できません。");
         } else {
@@ -212,5 +241,6 @@ voiceSave.addEventListener("click", async () => {
     } finally {
         voiceSave.disabled = false;
         voiceStart.disabled = false;
+        if (voiceConfirm.hidden && document.activeElement === document.body) voiceStart.focus({preventScroll: true});
     }
 });

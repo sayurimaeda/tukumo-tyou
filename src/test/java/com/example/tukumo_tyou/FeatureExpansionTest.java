@@ -112,7 +112,18 @@ class FeatureExpansionTest extends ScopedRegressionTest {
         long count=journal.recent().size();mvc.perform(post("/todos/bulk/apply").session(session).param("token",token)).andExpect(status().is3xxRedirection());assertEquals(count,journal.recent().size());
         var file=new org.springframework.mock.web.MockMultipartFile("file","test.csv","text/csv","お務め名,期限,頻度,詳細メモ\n確認,,通常,メモ".getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/todos/import/preview").file(file).param("format","csv")).andExpect(status().isOk());
-        mvc.perform(get("/progress")).andExpect(status().isOk()).andExpect(content().string(containsString("振り返り")));
+        mvc.perform(get("/progress").param("review", "week").param("anchor", "2030-02-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("週間進捗")))
+                .andExpect(content().string(containsString("2030-01-28〜2030-02-03")))
+                .andExpect(content().string(containsString("対象のお務めはありません")))
+                .andExpect(content().string(containsString("現在保存されている完了日時の日別件数")));
+        mvc.perform(get("/progress").param("review", "month").param("anchor", "2030-02-01")
+                        .param("status", "COMPLETED"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("月間進捗")))
+                .andExpect(content().string(containsString("2030-02-01〜2030-02-28")))
+                .andExpect(content().string(containsString("現在保存されている完了日時の日別件数")));
     }
 
     @Test void anotherOwnerCannotReadOrMutateFeatureData() {

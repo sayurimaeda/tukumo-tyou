@@ -16,11 +16,11 @@ const SpeechText = (() => {
             preview: "古帳面の付喪神でございます。こちらは試聴でございます。"
         },
         "patchwork-mask": {
-            opening: ["おやおや、今日のお務めを見てみようかねぇ。", "さて、どこまで進んだか見てみようかい。", "おはよう。朝のお触れを伝えるよ。", "今日もお疲れさま。夕のお触れだよ。"],
-            end: "じゃねぇ。", empty: "はないようじゃねぇ。", close: "ひとつずつ進めておくれ。無理はせんようにねぇ。",
-            warning: "忘れないうちに、期限を確認しておくれ。",
+            opening: ["おやおや、今日のお務めを見てみようかねぇ。", "さて、どこまで進んだか見てみようかい。", "おはようございます。朝のお触れを伝えるよ。", "今日もお疲れさま。夕のお触れだよ。"],
+            end: "だねぇ。", empty: "はないようだねぇ。", close: "ひとつずつ進めておくれ。無理はせんようにねぇ。",
+            warning: "忘れないうちに、期限を確かめておくれ。",
             noTasks: "ゆっくりお休みなさいな。", finished: "全部済んだんだねぇ。よう頑張ったねぇ。",
-            preview: "おや、忘れ面・継ぎ布の妖怪だよ。わたしの声、聞こえるかい？"
+            preview: "おや、忘れ面・継ぎ布の妖怪だよ。ゆっくり聞いておくれ。"
         }
     };
     const standard = {
@@ -48,6 +48,15 @@ const SpeechText = (() => {
     function render(facts, context, companion, mode) {
         const style = mode === "companion" && Object.hasOwn(styles, companion) ? styles[companion] : standard;
         if (context === "preview") return style.preview;
+        if (context === "feedback") {
+            const openings = {
+                kappa: "よし。",
+                "bake-tanuki": "さて。",
+                "old-ledger": "お伝えいたします。",
+                "patchwork-mask": "ほら、聞いておくれ。"
+            };
+            return (style === standard ? "" : openings[companion]) + facts.message;
+        }
         const schedule=t=>t.startsAt&&t.endsAt?'、実施予定は'+t.startsAt.replace('T',' ')+ 'から'+t.endsAt.replace('T',' ')+'、日本時間':'';
         if(context==='query')return facts.queryTitle+'は'+facts.total+(facts.unit??'件')+style.end+(facts.tasks??[]).map(t=>t.taskName+schedule(t)+style.end).join('')+style.close;
         if (context === "weather" || context === "weather-week") {

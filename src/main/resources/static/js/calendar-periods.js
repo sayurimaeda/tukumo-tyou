@@ -20,6 +20,24 @@ function calendarTime(todo, day) {
     return begin + " ～ " + end;
 }
 
+function calendarReturnContext(focus, fields = {}) {
+    const calendar = document.querySelector(".calendar");
+    if (!calendar?.dataset.from) return new URLSearchParams(fields);
+    return new URLSearchParams({
+        ...fields,
+        fromCalendar: "true",
+        calendarView: calendar.dataset.view,
+        calendarFrom: calendar.dataset.from,
+        calendarFocus: focus || calendar.dataset.from
+    });
+}
+
+function calendarEditUrl(todo, focus) {
+    const path = "/todos/" + todo.todoId + "/edit";
+    const context = calendarReturnContext(focus);
+    return context.size ? path + "?" + context : path;
+}
+
 function drawCalendarPeriods(todos) {
     const cells = [...document.querySelectorAll(".calendar-cell")];
     const genres = new Map([...document.querySelectorAll("#calendar-genres li")].map(n=>[n.dataset.id,n.dataset]));
@@ -27,7 +45,7 @@ function drawCalendarPeriods(todos) {
     const dialog = document.getElementById("period-detail");
     const twoStep = document.querySelector(".app-sidebar")?.dataset.twoStep === "true";
     const pretty = text => text ? text.replace("T"," ").slice(0,16) : "未設定";
-    function show(todo,genre) {
+    function show(todo, genre, date) {
         const state = todo.progressStatus === "COMPLETED" ? "完了" : twoStep ? "未完了" :
             todo.progressStatus === "IN_PROGRESS" ? "進行中" : "未着手";
         dialog.querySelector("h2").textContent = todo.taskName;
@@ -38,7 +56,7 @@ function drawCalendarPeriods(todos) {
             "現場　" + (sites.get(String(todo.todoId)) || "未設定"),
             "ジャンル　" + (genre?.name || "未設定"), todo.detailMemo || ""
         ].join("\n");
-        dialog.querySelector("a").href = "/todos/" + todo.todoId + "/edit";
+        dialog.querySelector("a").href = calendarEditUrl(todo, date);
         dialog.showModal();
     }
     const spans = todos.filter(t=>{const [a,b]=calendarPeriod(t);return a && b>a;});
@@ -63,7 +81,7 @@ function drawCalendarPeriods(todos) {
             range.textContent = first.dataset.date.slice(5).replace("-","/") +
                 (last===first ? "" : "〜" + last.dataset.date.slice(5).replace("-","/"));
             button.append(range,document.createTextNode(todo.taskName));
-            button.addEventListener("click",()=>show(todo,genre));
+            button.addEventListener("click",()=>show(todo, genre, first.dataset.date));
             strip.append(button);
         }
         if (row) week[week.length-1].after(strip);

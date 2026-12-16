@@ -3,6 +3,7 @@
     const voiceMode = document.getElementById("voice-mode");
     const toneMode = document.getElementById("voice-tone");
     const feedback = document.getElementById("voice-settings-message");
+    const deviceName = document.getElementById("voice-device-name");
     const sliders = { rate: document.getElementById("voice-rate"), pitch: document.getElementById("voice-pitch") };
     const outputs = { rate: document.getElementById("voice-rate-value"), pitch: document.getElementById("voice-pitch-value") };
 
@@ -20,6 +21,7 @@
             outputs[axis].value = values[axis].toFixed(2) + "倍" + (draft[axis] === null ? "（初期値）" : "");
             input.setAttribute("aria-valuetext", outputs[axis].value);
         }
+        deviceName.textContent = JapaneseSpeech.voiceDescription(companion.value, draft.voiceMode);
     }
     companion.addEventListener("change", updateSliders);
     voiceMode.addEventListener("change", () => {
@@ -53,5 +55,6 @@
         updateSliders();
     }
     document.addEventListener("shared-preferences-draft", showDraft);
+    window.speechSynthesis?.addEventListener("voiceschanged", updateSliders);
     showDraft();
 })();

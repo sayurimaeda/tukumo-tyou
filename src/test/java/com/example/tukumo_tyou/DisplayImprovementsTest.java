@@ -17,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -78,11 +81,35 @@ class DisplayImprovementsTest extends ScopedRegressionTest {
         assertNull(todos.findById(id).getDeletedAt());
         mvc.perform(post("/todos/{id}/delete", id)).andExpect(status().is3xxRedirection());
         assertTrue(todos.findTrash().stream().anyMatch(item -> id.equals(item.getTodoId())));
-        mvc.perform(post("/trash/{id}/restore", id)).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/trash/{id}/restore", id)).andExpect(redirectedUrl("/trash#trash-list"))
+                .andExpect(flash().attribute("message", "お務めを復元しました。"));
         assertNull(todos.findById(id).getDeletedAt());
         mvc.perform(post("/todos/{id}/delete", id)).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/trash/{id}/delete", id)).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/trash/{id}/delete", id)).andExpect(redirectedUrl("/trash#trash-list"))
+                .andExpect(flash().attribute("message", "完全削除しました。"));
         assertFalse(todos.findTrash().stream().anyMatch(item -> id.equals(item.getTodoId())));
+    }
+
+    @Test
+    void returnsToThePreviousAvailablePageAfterDeletingTheLastResult() throws Exception {
+        LocalDate date = LocalDate.of(2030, 1, 1);
+        Todo last = add("QA-page removed", false, date, "NOT_STARTED");
+        for (int i = 1; i <= 10; i++) {
+            add("QA-page " + i, false, date.plusDays(i), "NOT_STARTED");
+        }
+        mvc.perform(get("/todos/{id}/delete", last.getTodoId())
+                        .param("keyword", "QA-page").param("order", "desc").param("status", "ALL").param("page", "2"))
+                .andExpect(model().attribute("currentPage", 2));
+        String location = mvc.perform(post("/todos/{id}/delete", last.getTodoId())
+                        .param("keyword", "QA-page").param("order", "desc").param("status", "ALL").param("page", "2"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(location);
+        assertTrue(location.endsWith("#todo-list"));
+        mvc.perform(get(java.net.URI.create(location.substring(0, location.indexOf('#')))))
+                .andExpect(model().attribute("currentPage", 1))
+                .andExpect(model().attribute("keyword", "QA-page"))
+                .andExpect(model().attribute("order", "desc"))
+                .andExpect(model().attribute("filter", "ALL"));
     }
 
     @Test

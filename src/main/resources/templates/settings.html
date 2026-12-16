@@ -12,8 +12,8 @@
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container settings-page">
         <h1 class="page-title">しつらえ</h1>
-        <p class="flash" role="status" th:if="${settingsMessage}" th:text="${settingsMessage}"></p>
-        <p class="flash error" role="alert" th:if="${settingsError}" th:text="${settingsError}"></p>
+        <p class="flash" role="status" th:if="${settingsMessage != null and profileResult != true}" th:text="${settingsMessage}"></p>
+        <p class="flash error" role="alert" th:if="${settingsError != null and profileResult != true}" th:text="${settingsError}"></p>
         <p th:if="${!loadedSettings.available}">
             保存済みの設定を読み込めません。表示中の値は既定値です。設定を保存するにはMySQLの設定テーブルが必要です。
         </p>
@@ -120,7 +120,7 @@
             </fieldset>
         </div>
         <section th:replace="~{workday-overrides :: overrides}"></section>
-        <form class="settings-form" id="general-settings" th:action="@{/settings}" method="post">
+        <form class="settings-form" id="general-settings" th:action="@{/settings#settings-save}" method="post">
             <fieldset class="settings-companion">
                 <legend>相棒妖怪</legend>
                 <p th:if="${needsCompanionReselection}" class="companion-reselection" role="status">以前の相棒設定は引き継いでいます。画像から相棒を選び直して保存してください。</p>
@@ -185,6 +185,7 @@
                     </div>
                 </div>
                 <p>相棒なしの場合は標準が初期値です。使える声は端末によって異なります。</p>
+                <p>この端末で使う音声: <span id="voice-device-name" role="status">確認中</span></p>
                 <div class="voice-settings-actions">
                     <button class="btn sub notice-permission-button" id="voice-preview" type="button"><span aria-hidden="true">🔊︎</span> 声を試す</button>
                     <button class="btn sub" id="voice-preview-stop" type="button">試聴を停止</button>
@@ -269,7 +270,7 @@
             <label><input id="reports-enabled" form="general-settings" type="checkbox"> 進捗帖で日報の下書きと出力を使う</label>
             <p>初期設定はオフです。オフにしても追記は残ります。</p>
         </section>
-        <footer class="paper-card settings-actions">
+        <footer id="settings-save" class="paper-card settings-actions"><p class="flash" role="status" th:if="${settingsMessage != null and profileResult != true}" th:text="${settingsMessage}"></p><p class="flash error" role="alert" th:if="${settingsError != null and profileResult != true}" th:text="${settingsError}"></p>
             <div><strong>しつらえの保存</strong>
                 <p>進捗方式・表示・背景・ボタン・勤務曜日と祝日・相棒・お触れ・音声・帳面の天気<span th:if="${suggestionsAvailable}">・雛形の自動提案・日報の利用</span>を保存します。</p>
                 <p>日別設定・ジャンル・現場・勤務時間は、それぞれの欄で保存してください。</p>
@@ -279,7 +280,7 @@
         <section class="paper-card account-management" th:if="${accountProfile != null}">
             <h2>アカウント管理</h2>
         <section class="account-card" aria-labelledby="profile-title">
-            <h2 id="profile-title">所属と呼び名</h2>
+            <h2 id="profile-title">所属と呼び名</h2><p class="flash" role="status" th:if="${settingsMessage != null and profileResult == true}" th:text="${settingsMessage}"></p><p class="flash error" role="alert" th:if="${settingsError != null and profileResult == true}" th:text="${settingsError}"></p>
             <form class="account-form" method="post" th:action="@{/account/profile}">
                 <label for="affiliation">契約者名（所属） <span class="field-mark optional">任意</span></label>
                 <input class="form-input" id="affiliation" name="affiliation" th:value="${accountProfile.affiliation}" maxlength="120" autocomplete="organization" aria-describedby="affiliation-guide">

@@ -5,6 +5,7 @@ const templateSave = document.getElementById("template-save");
 document.getElementById("template-add-row").addEventListener("click", () => {
     const row = templateRows.firstElementChild.cloneNode(true);
     const task = row.querySelector("[data-template-task]");
+    task.removeAttribute("id");
     task.value = "";
     row.querySelector("[data-template-daily]").checked = false;
     templateRows.append(row);

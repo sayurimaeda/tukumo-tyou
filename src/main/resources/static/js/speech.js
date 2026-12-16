@@ -1,19 +1,19 @@
 const JapaneseSpeech = (() => {
     const engine = window.speechSynthesis;
     const Utterance = window.SpeechSynthesisUtterance;
-    const standard = { rate: 1, pitch: 1, voiceIndex: 0 };
+    const standard = { rate: 1, pitch: 1 };
     const companions = {
         kappa: {
-            rate: 1.10, pitch: 1.15, voiceIndex: 0
+            rate: 1.10, pitch: 1.15
         },
         "bake-tanuki": {
-            rate: 0.90, pitch: 0.85, voiceIndex: 1
+            rate: 0.90, pitch: 0.85
         },
         "old-ledger": {
-            rate: 1, pitch: 1.10, voiceIndex: 0, preferFeminineVoice: true
+            rate: 1, pitch: 1.10, preferFeminineVoice: true
         },
         "patchwork-mask": {
-            rate: 0.90, pitch: 1.05, voiceIndex: 3
+            rate: 0.90, pitch: 1.05
         }
     };
     let generation = 0;
@@ -23,13 +23,12 @@ const JapaneseSpeech = (() => {
         return Object.hasOwn(companions, companion) ? companions[companion] : standard;
     }
 
-    function parameters(companion, preferences, hasJapaneseVoice = true) {
-        const profile = preferences.voiceMode === "companion" && hasJapaneseVoice
+    function parameters(companion, preferences) {
+        const profile = preferences.voiceMode === "companion"
             ? profileFor(companion) : standard;
         return {
             rate: preferences.rate ?? profile.rate,
             pitch: preferences.pitch ?? profile.pitch,
-            voiceIndex: profile.voiceIndex,
             preferFeminineVoice: profile.preferFeminineVoice
         };
     }
@@ -42,6 +41,21 @@ const JapaneseSpeech = (() => {
         const priority = voice => (voice.lang.toLowerCase() === "ja-jp" ? 2 : 0) + (voice.default ? 1 : 0);
         return available.filter(voice => /^ja(?:-|$)/i.test(voice.lang))
             .sort((first, second) => priority(second) - priority(first));
+    }
+
+    function selectedVoice(companion, available, preferCompanion) {
+        const japanese = japaneseVoices(available);
+        const feminine = preferCompanion && profileFor(companion).preferFeminineVoice
+            ? japanese.find(voice => /\b(?:female|feminine|haruka|ayumi|kyoko|nanami|sayaka|mizuki|shiori)\b|女性|女声|はるか|あゆみ|きょうこ|ななみ/i.test(voice.name))
+            : null;
+        return feminine ?? japanese.find(voice => voice.default) ?? japanese[0] ?? null;
+    }
+
+    function voiceDescription(companion, voiceMode) {
+        const available = voices();
+        if (!available.length) return "端末の音声一覧を読み込み中です";
+        const voice = selectedVoice(companion, available, voiceMode === "companion");
+        return voice ? `${voice.name}（${voice.lang}）` : "日本語音声なし（端末の標準音声を使用）";
     }
 
     function stop() {
@@ -63,8 +77,7 @@ const JapaneseSpeech = (() => {
         function speak(available) {
             if (request !== generation) return;
             try {
-                const japanese = japaneseVoices(available);
-                const { rate, pitch, voiceIndex, preferFeminineVoice } = parameters(savedCompanion, options, japanese.length > 0);
+                const { rate, pitch } = parameters(savedCompanion, options);
                 const message = typeof text === "string" ? text : SpeechText.render(text, context, savedCompanion, options.toneMode);
                 const name = options.toneMode === "companion" && Object.hasOwn(companions, savedCompanion)
                     && ["today", "progress", "query"].includes(context)
@@ -74,9 +87,11 @@ const JapaneseSpeech = (() => {
                 utterance.rate = rate;
                 utterance.pitch = pitch;
                 // Web Speech has no gender field. Use only recognizable name hints.
-                const feminine = preferFeminineVoice ? japanese.find(voice =>
-                    /\b(?:female|feminine|haruka|ayumi|kyoko|nanami|sayaka|mizuki|shiori)\b|女性|女声|はるか|あゆみ|きょうこ|ななみ/i.test(voice.name)) : null;
-                utterance.voice = feminine ?? japanese[voiceIndex] ?? japanese[0] ?? null;
+                utterance.voice = selectedVoice(savedCompanion, available, options.voiceMode === "companion");
+                if (context === "preview") {
+                    const selected = utterance.voice;
+                    report(selected ? `試聴中の音声: ${selected.name}（${selected.lang}）` : "日本語音声が見つからないため、端末の標準音声で試聴します。");
+                }
                 utterance.onerror = ({ error }) => {
                     if (request === generation && error !== "canceled" && error !== "interrupted") report(failed);
                 };
@@ -110,5 +125,5 @@ const JapaneseSpeech = (() => {
     }
 
     voices(); // Start loading voices before the first interaction.
-    return { play, stop, parameters };
+    return { play, stop, parameters, voiceDescription };
 })();

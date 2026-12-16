@@ -6,7 +6,7 @@
     <title th:text="${#strings.isEmpty(templateId) ? '雛形の書き入れ | つくも帖' : '雛形の書き直し | つくも帖'}">雛形帖 | つくも帖</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/template-editor.js}" defer></script>
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script><script th:src="@{/js/form-recovery.js}" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container">
@@ -16,25 +16,25 @@
             <p>1行につき1件のお務めを書き入れてください。毎日行うお務めには、毎日の設定を指定してください。</p>
             <p th:if="${editConflict}" role="alert">別の端末で更新されたため保存できませんでした。入力内容を控えてから、最新の雛形を開き直してください。 <a th:href="@{/templates/{id}/edit(id=${templateId})}">最新の雛形を開く</a></p>
             <form id="template-editor" method="post" th:action="@{/templates/save}" th:attr="data-conflict=${editConflict == true}">
-                <input type="hidden" name="id" th:value="${templateId}">
+                <div th:replace="~{form-feedback :: templateErrors}"></div><input type="hidden" name="id" th:value="${templateId}">
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
-                <label class="form-label">雛形名<input class="form-input" name="name" maxlength="100" required th:value="${templateName}"></label>
+                <label class="form-label">雛形名<input class="form-input" id="template-name" name="name" maxlength="100" required th:value="${templateName}"></label>
                 <div class="form-row" th:if="${genres!=null}">
                 <label>ジャンル（任意）
-                    <select class="form-input" name="genreId"><option value="">未設定</option>
+                    <select class="form-input" id="template-genre" name="genreId"><option value="">未設定</option>
                         <option th:each="g:${genres.values()}" th:value="${g.id}" th:text="${g.name}" th:selected="${draftTemplate.genreId==g.id}"></option>
                     </select>
                 </label>
                 <a th:if="${genres.isEmpty()}" href="/settings#genres">しつらえでジャンルを登録</a>
             </div>
-                <label>詳細メモ（任意）<textarea name="detailMemo" class="form-input" maxlength="2000" th:text="${draftTemplate.detailMemo}"></textarea></label>
-                <label>標準作業日数（任意）<input type="number" class="form-input" name="standardDays" min="1" max="3660" th:value="${draftTemplate.standardDays}"></label>
-                <label>日数の計算方法<select name="dayMethod" class="form-input"><option value="CALENDAR">暦日（開始日を含む）</option><option value="WORK" th:selected="${draftTemplate.dayMethod=='WORK'}">勤務日（最初の勤務日を含む）</option></select></label>
+                <label>詳細メモ（任意）<textarea id="template-memo" name="detailMemo" class="form-input" maxlength="2000" th:text="${draftTemplate.detailMemo}"></textarea></label>
+                <label>標準作業日数（任意）<input type="number" class="form-input" id="template-days" name="standardDays" min="1" max="3660" th:value="${submittedDays != null ? submittedDays : draftTemplate.standardDays}"></label>
+                <label>日数の計算方法<select id="template-method" name="dayMethod" class="form-input"><option value="CALENDAR">暦日（開始日を含む）</option><option value="WORK" th:selected="${draftTemplate.dayMethod=='WORK'}">勤務日（最初の勤務日を含む）</option></select></label>
                 <fieldset class="template-items">
                     <legend>お務め（1行に1件）</legend>
                     <div id="template-rows">
-                        <div class="template-row" th:each="item : ${templateItems}">
-                            <label>お務め名<input class="form-input" data-template-task maxlength="255" th:value="${item.taskName}"></label>
+                        <div class="template-row" th:each="item, rowState : ${templateItems}">
+                            <label>お務め名<input class="form-input" data-template-task th:id="${rowState.first ? 'template-first-task' : null}" maxlength="255" th:value="${item.taskName}"></label>
                             <label class="template-daily"><input type="checkbox" data-template-daily th:checked="${item.daily}"> 毎日のお務め</label>
                         </div>
                     </div>

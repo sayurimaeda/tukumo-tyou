@@ -17,8 +17,8 @@
 <nav th:replace="~{settings-menu :: menu}">
 </nav>
 <main class="container">
-<h1 class="page-title">雛形帖</h1>
-<section class="paper-card" th:if="${message != null or #lists.isEmpty(templates)}">
+<h1 class="page-title" th:id="${templateFocus == null ? 'template-list' : null}">雛形帖</h1>
+<section class="paper-card" th:if="${(message != null and templateFocus == null) or #lists.isEmpty(templates)}">
 <p role="status" th:if="${message}" th:text="${message}">
 </p>
 <p th:if="${#lists.isEmpty(templates)}">雛形はまだありません。</p>
@@ -26,7 +26,7 @@
 <p>
 <a class="btn" href="/templates/new">雛形の書き入れ</a>
 </p>
-<section class="paper-card" th:each="template:${templates}">
+<section class="paper-card" th:each="template:${templates}" th:id="${template.templateId == templateFocus ? 'template-list' : null}"><p role="status" th:if="${template.templateId == templateFocus and message != null}" th:text="${message}"></p>
 <h2 th:text="${template.templateName}">
 </h2>
 <p th:if="${genres!=null and template.genreId!=null and genres[template.genreId]!=null}" th:text="|ジャンル：${genres[template.genreId].name}|">
@@ -39,25 +39,25 @@
 </ul>
 <a class="btn sub" th:href="@{/templates/{id}/edit(id=${template.templateId})}">書き直し</a>
 <a class="btn sub" th:unless="${portfolioReadOnly == true}" th:href="@{/templates/{id}/duplicate(id=${template.templateId})}">複製して書き入れ</a>
-<form method="post" class="template-use" th:action="@{/templates/{id}/add(id=${template.templateId})}" th:data-estimate="@{/templates/{id}/estimate(id=${template.templateId})}">
-<details>
+<form method="post" class="template-use" th:action="@{/templates/{id}/add(id=${template.templateId})}" th:data-estimate="@{/templates/{id}/estimate(id=${template.templateId})}" th:with="addition=${template.templateId == templateFocus ? additionDraft : null}">
+<details th:open="${addition != null}">
 <summary>今回の作業期間・期限・現場・メモ</summary>
 <p>開始日が空欄なら作業日は未設定です。ここでの変更は元の雛形には反映されません。</p>
 <p th:text="${template.dayMethod=='WORK'?'最初の勤務日を1日目とします。休日を指定しても開始日は変更しません。':'開始日を1日目として暦日で数えます。'}">
 </p>
 <div class="period-inputs">
-<label>作業開始日<input class="form-input" type="date" name="start">
+<label>作業開始日<input class="form-input" type="date" name="start" th:value="${addition?.start}">
 </label>
-<label>作業日数<input class="form-input" type="number" name="days" min="1" max="3660" th:value="${template.standardDays}">
+<label>作業日数<input class="form-input" type="number" name="days" min="1" max="3660" th:value="${addition != null ? addition.days : template.standardDays}">
 </label>
-<label>作業終了日<input class="form-input" type="date" name="workEnd">
+<label>作業終了日<input class="form-input" type="date" name="workEnd" th:value="${addition?.workEnd}">
 </label>
-<label>期限<input class="form-input" type="date" name="dueDate">
+<label>期限<input class="form-input" type="date" name="dueDate" th:value="${addition?.dueDate}">
 </label>
 <label>現場<select name="site" class="form-input">
 <option value="">未設定</option>
 <th:block th:if="${cw!=null}">
-<option th:each="s:${cw.data.sites}" th:unless="${s.archived}" th:value="${s.id}" th:text="${s.name}">
+<option th:each="s:${cw.data.sites}" th:unless="${s.archived}" th:value="${s.id}" th:text="${s.name}" th:selected="${addition != null and s.id == addition.site}">
 </option>
 </th:block>
 </select>
@@ -66,8 +66,8 @@
 <p role="status" class="estimate">
 </p>
 <label class="manual-end">
-<input type="checkbox" name="acceptEnd" value="true"> 計算結果と異なる終了日を確認し、手入力した日を使う</label>
-<label>今回の詳細メモ<textarea name="memo" class="form-input" maxlength="2000" th:text="${template.detailMemo}"></textarea>
+<input type="checkbox" name="acceptEnd" value="true" th:checked="${addition?.acceptEnd}"> 計算結果と異なる終了日を確認し、手入力した日を使う</label>
+<label>今回の詳細メモ<textarea name="memo" class="form-input" maxlength="2000" th:text="${addition != null ? addition.memo : template.detailMemo}"></textarea>
 </label>
 </details>
 <button class="btn" type="submit">お務めを一括追加</button>

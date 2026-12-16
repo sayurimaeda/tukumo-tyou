@@ -110,6 +110,7 @@ const SharedState = (() => {
         const readPage = scope !== "" || route === "/settings";
         return readPage && !dirty && !document.hidden &&
             !document.querySelector("dialog[open], #voice-confirm:not([hidden]), .calendar-more-button[aria-expanded='true']") &&
+            !(route === "/" && document.activeElement?.closest(".home-voice, .home-notice, .today-list")) &&
             !document.querySelector("#daily-in-grid:checked") &&
             !document.activeElement?.matches("input, select, textarea, [contenteditable='true']") &&
             !window.speechSynthesis?.speaking && !window.speechSynthesis?.pending &&

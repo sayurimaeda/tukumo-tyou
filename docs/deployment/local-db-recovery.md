@@ -75,3 +75,30 @@ $probeScript | docker exec -i tukumo-stage3-verification sh
 ```
 
 認証確認済み（2026-12-15）：VS Code PowerShellで手入力した値はERROR 1045だった一方、検証コンテナの既存ランタイム設定を使う上記の方法で認証成功。rootパスワード変更・コンテナ再作成・volume変更はなし。通常DB用の値と混同せず、接続URLを33383番へ固定する。作業後は `Remove-Item Env:MYSQL_ROOT_PASSWORD,Env:SPRING_DATASOURCE_PASSWORD,Env:SPRING_DATASOURCE_URL,Env:SPRING_DATASOURCE_USERNAME -ErrorAction SilentlyContinue` でプロセス環境を消去できる。
+
+## 2026-12-16 起動前チェックと実行環境の診断
+
+Docker Desktopのプロセスは起動中で、CLIも存在するが、`docker info` は失敗し、サーバー側Docker versionを取得できない。画面プロセスの存在だけではEngine利用可能とは判定しない。WSL状態照会は `WSL/E_ACCESSDENIED`、Windowsサービス照会もアクセス拒否となったため、根本原因・サービス状態は未確認。Dockerログの取得や権限変更はしていない。
+
+Docker Desktopの `settings-store.json` を読み取りだけで確認し、サインイン時自動起動 `AutoStart` は `false`。設定変更はしていない。利用者が有効化を希望する場合は Docker Desktop → Settings → General → “Start Docker Desktop when you sign in to your computer” を選ぶ。自動起動はGUI起動の設定であり、Engine利用可能やDB起動を保証しない。
+
+次回の順序：
+1. 利用者がDocker Desktopを起動し、画面上でEngineが起動済みになるまで待つ。`docker info` が成功するまでMavenを始めない。
+2. `docker context show` が意図したローカルcontextであることを確認する。
+3. `docker inspect` で既存コンテナの有無・状態・Mountsを読み取り、記録済み検証volumeと一致することを照合する。不一致または不明なら停止する。
+4. 一致確認後だけ停止中コンテナを `docker start tukumo-stage3-verification` で起動する。削除・再作成・volume変更はしない。
+5. `docker inspect` のPortBindingsと `Test-NetConnection 127.0.0.1 -Port 33383` を確認する。通常用3306番に接続しない。
+6. 既存手順で登録済みの検証コンテナ設定をメモリー上だけで環境変数へ渡し、値を表示せずに認証確認する。認証失敗時は停止し、推測値で試さない。
+7. 以上すべて確認してからMaven全件テストを開始する。
+
+自動化できるのは、Engineが利用可能な後の読み取りチェック、既存設定からの一時的なプロセス環境設定、接続確認、テスト実行。Docker Desktopの初回起動、サインイン時自動起動設定、WSLアクセス拒否の解消、既存volumeとの照合ができない場合の判断は利用者操作が必要。現在はEngineに接続できないため、コンテナ・volume・33383待受の状態はいずれも未確認。コンテナ起動、MySQL認証、Mavenテストは今回未実施。通常DB・既存volumeの操作なし。
+
+### Codexと利用者側の接続差
+
+利用者側PowerShellでは desktop-linux と docker info の成功を確認済み（利用者報告）。Codexは codexsandboxoffline で、同じインストール先のCLIを実行できる。DOCKER_HOST・DOCKER_CONTEXT・DOCKER_CONFIG は未設定。利用者の .docker/config.json と context metadata の読み取りが拒否され、既定contextへのフォールバック先のNamed Pipeもアクセス拒否。desktop-linux の明示指定もメタデータで拒否される。VS Code統合ターミナルの実行ユーザーと設定は未照合。Engine起動待ちだけでこの権限差は解消しない。
+
+利用者のPowerShellまたは同じ確認が通るVS Code統合ターミナルで、前節の検証手順を実行する。エンジン確認は docker --context desktop-linux info とし、後続の inspect・start・exec にも同じcontextを指定する。以降のチェックと一時環境変数の設定は同じプロセスで実施する。Codex側のACLや接続先の変更は行っていない。
+
+### 実行アカウントの再確認
+
+Codexの実行アカウントは codexsandboxoffline。desktop-linux を明示しても利用者のDocker設定とcontextメタデータの読み取りでアクセス拒否となる。利用者側と同じ権限を前提とせず、利用者が開いたPowerShellまたはVS Code統合ターミナルで docker --context desktop-linux info が成功する環境を検証手順の入口とする。Codexからその端末でコマンドを実行できる正式な接続経路は未確認。

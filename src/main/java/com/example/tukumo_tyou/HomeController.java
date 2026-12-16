@@ -131,6 +131,22 @@ public class HomeController {
         var filters = TodoService.Filters.from(featureRequest);
         model.addAttribute("filters", filters);
         TodoService.TodoPage result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), page, filters);
+        String focusTodo = featureRequest == null ? null : featureRequest.getParameter("focusTodo");
+        if (focusTodo != null && focusTodo.matches("[0-9]{1,20}")) {
+            boolean visible = result.todos().stream().anyMatch(todo -> focusTodo.equals(todo.getTodoId().toString()));
+            if (!visible && result.totalPages() > 1) {
+                List<Todo> matches = todoService.searchForExport(query, filters);
+                for (int i = 0; i < matches.size(); i++) {
+                    if (focusTodo.equals(matches.get(i).getTodoId().toString())) {
+                        result = todoService.searchPage(query.keyword(), query.order(), query.status(), query.today(), i / 10 + 1, filters);
+                        visible = result.todos().stream().anyMatch(todo -> focusTodo.equals(todo.getTodoId().toString()));
+                        break;
+                    }
+                }
+            }
+            model.addAttribute("focusTodo", focusTodo);
+            model.addAttribute("focusTodoVisible", visible);
+        }
         if (suggestions != null && !model.containsAttribute("suggestedId")) {
             Todo offer = suggestions.pending();
             if (offer != null) {
@@ -177,7 +193,8 @@ public class HomeController {
         redirect.addAttribute("status", query.status());
         redirect.addAttribute("page", page);
         preserveFilters(redirect);
-        return "redirect:/todos";
+        redirect.addAttribute("focusTodo", id);
+        return "redirect:/todos#todo-focus";
     }
 
     @GetMapping("/todos/{id}/delete")
@@ -185,6 +202,7 @@ public class HomeController {
                                 @RequestParam(value = "keyword", required = false) String keyword,
                                 @RequestParam(value = "order", required = false) String order,
                         @RequestParam(required = false) String status,
+                                @RequestParam(defaultValue = "1") int page,
                                 @ModelAttribute(value = "appSettings", binding = false) AppSettings settings, Model model, RedirectAttributes redirectAttributes) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
@@ -194,11 +212,12 @@ public class HomeController {
             redirectAttributes.addAttribute("keyword", keyword);
             redirectAttributes.addAttribute("order", order);
             redirectAttributes.addAttribute("status", status);
-        preserveFilters(redirectAttributes);
-            return "redirect:/todos";
+        redirectAttributes.addAttribute("page", page);
+            preserveFilters(redirectAttributes);
+            return "redirect:/todos#todo-list";
         }
         model.addAttribute("deleteTarget", todo);
-        return todos(keyword, order, status, 1, settings, model);
+        return todos(keyword, order, status, page, settings, model);
     }
 
     @PostMapping("/todos/{id}/delete")
@@ -206,6 +225,7 @@ public class HomeController {
                                   @RequestParam(value = "keyword", required = false) String keyword,
                                   @RequestParam(value = "order", required = false) String order,
                         @RequestParam(required = false) String status,
+                                  @RequestParam(defaultValue = "1") int page,
                                   RedirectAttributes redirectAttributes) {
         keyword = keyword == null ? "" : keyword;
         order = normalizeOrder(order);
@@ -218,7 +238,9 @@ public class HomeController {
         redirectAttributes.addAttribute("keyword", keyword);
         redirectAttributes.addAttribute("order", order);
         redirectAttributes.addAttribute("status", status);
-        return "redirect:/todos";
+        redirectAttributes.addAttribute("page", page);
+        preserveFilters(redirectAttributes);
+        return "redirect:/todos#todo-list";
     }
 
     private void preserveFilters(RedirectAttributes redirect) {
@@ -302,6 +324,9 @@ public class HomeController {
         int updatedRows;
         try{updatedRows=todoService.updateScheduled(todo,editRevision,appSettings,"true".equals(featureRequest.getParameter("acknowledgeOverlap")),featureRequest.getParameter("overlapRevision"));}
         catch(SchedulingService.ConfirmationRequired ex){response.setStatus(409);model.addAttribute("confirming",true);model.addAttribute("scheduleError",ex.getMessage());addScheduleConfirmation(todo,model);return "edit";}
+        catch (org.springframework.dao.DataAccessException ex) {
+            return saveError("edit", model, response);
+        }
         if (updatedRows == TodoService.STALE) {
             response.setStatus(409);
             model.addAttribute("editConflict", true);
@@ -309,13 +334,49 @@ public class HomeController {
             return "edit";
         }
         if (updatedRows == 0) {
-            redirectAttributes.addFlashAttribute("message", "見つかりませんでした");
-            return "redirect:/todos";
+            return saveError("edit", model, response);
         }
         redirectAttributes.addFlashAttribute("message", "保存しました");
-        return "redirect:/todos";
+        return returnAfterEdit(id, redirectAttributes);
     }
 
+    private String returnAfterEdit(BigInteger id, RedirectAttributes redirect) {
+        if ("true".equals(featureRequest.getParameter("fromCalendar"))) {
+            String view = featureRequest.getParameter("calendarView");
+            try {
+                LocalDate from = LocalDate.parse(featureRequest.getParameter("calendarFrom"));
+                LocalDate focus = LocalDate.parse(featureRequest.getParameter("calendarFocus"));
+                LocalDate to = "month".equals(view) ? java.time.YearMonth.from(from).atEndOfMonth()
+                        : "time-day".equals(view) ? from : from.plusDays(6);
+                if (!focus.isBefore(from) && !focus.isAfter(to)) {
+                    if ("month".equals(view)) {
+                        redirect.addAttribute("year", from.getYear());
+                        redirect.addAttribute("month", from.getMonthValue());
+                    } else if (List.of("week", "time-week", "time-day").contains(view)) {
+                        redirect.addAttribute("view", view);
+                        redirect.addAttribute("date", from);
+                    } else {
+                        return "redirect:/todos";
+                    }
+                    redirect.addFlashAttribute("calendarResultDay", focus.toString());
+                    return "redirect:/calendar#calendar-day-" + focus;
+                }
+            } catch (java.time.DateTimeException | NullPointerException ignored) {
+                // Follow the existing fallback for a missing or invalid context.
+            }
+            return "redirect:/todos";
+        }
+        if (!"true".equals(featureRequest.getParameter("fromList"))) return "redirect:/todos";
+        for (String key : List.of("keyword", "status", "order", "page")) {
+            String value = featureRequest.getParameter(key);
+            if (value != null && (!"page".equals(key) || value.matches("[0-9]{1,9}"))) {
+                redirect.addAttribute(key, value);
+            }
+        }
+        preserveFilters(redirect);
+        redirect.addAttribute("focusTodo", id);
+        return "redirect:/todos#todo-focus";
+    }
     @PostMapping("/todos")
     public String saveTodo(@Valid @ModelAttribute Todo todo,BindingResult bindingResult, RedirectAttributes redirectAttributes,Model model,jakarta.servlet.http.HttpServletResponse response,
                            @ModelAttribute(value = "appSettings", binding = false) AppSettings appSettings) {
@@ -325,15 +386,76 @@ public class HomeController {
             todo.setDaily(false);
         }
         todo.setProgressStatus(appSettings.initialProgress());
-        try{todoService.createScheduled(todo,"true".equals(featureRequest.getParameter("acknowledgeOverlap")),featureRequest.getParameter("overlapRevision"));}
-        catch(SchedulingService.ConfirmationRequired ex){response.setStatus(409);model.addAttribute("confirming",true);model.addAttribute("scheduleError",ex.getMessage());addScheduleConfirmation(todo,model);return "create";}
+        String ticket = featureRequest.getParameter("createTicket");
+        if (ticket != null && !takeCreateTicket(ticket)) {
+            response.setStatus(409);
+            model.addAttribute("confirming", false);
+            model.addAttribute("saveError", "この確認からは登録できません。登録済みか確認してから、必要な場合だけやり直してください。");
+            return "create";
+        }
+        try {
+            if (todoService.createScheduled(todo, "true".equals(featureRequest.getParameter("acknowledgeOverlap")),
+                    featureRequest.getParameter("overlapRevision")) == 0) {
+                return saveError("create", model, response);
+            }
+        } catch (SchedulingService.ConfirmationRequired ex) {
+            response.setStatus(409);
+            model.addAttribute("confirming", true);
+            model.addAttribute("scheduleError", ex.getMessage());
+            addScheduleConfirmation(todo, model);
+            issueCreateTicket(model);
+            return "create";
+        } catch (org.springframework.dao.DataAccessException ex) {
+            return saveError("create", model, response);
+        }
         if (suggestions.registered(todo)) {
             redirectAttributes.addFlashAttribute("suggestedId", todo.getTodoId().toString());
             redirectAttributes.addFlashAttribute("suggestedGenre",todo.getGenreId());
             redirectAttributes.addFlashAttribute("suggestedName", todo.getTaskName().strip());
         }
         redirectAttributes.addFlashAttribute("message", "登録しました");
+        if ("true".equals(featureRequest.getParameter("fromCalendar"))) {
+            return returnAfterEdit(todo.getTodoId(), redirectAttributes);
+        }
         return "redirect:/todos";
+    }
+
+    private static String saveError(String view, Model model, jakarta.servlet.http.HttpServletResponse response) {
+        response.setStatus(409);
+        model.addAttribute("confirming", false);
+        model.addAttribute("saveError", "保存できませんでした。入力内容はそのままです。お務め帖で登録状況を確認してください。");
+        return view;
+    }
+
+    private void issueCreateTicket(Model model) {
+        var session = featureRequest.getSession();
+        String ticket = java.util.UUID.randomUUID().toString();
+        synchronized (org.springframework.web.util.WebUtils.getSessionMutex(session)) {
+            var tickets = createTickets(session);
+            if (tickets.size() >= 20) tickets.remove(0);
+            tickets.add(ticket);
+            session.setAttribute("todoCreateTickets", tickets);
+        }
+        model.addAttribute("createTicket", ticket);
+    }
+
+    private boolean takeCreateTicket(String ticket) {
+        var session = featureRequest.getSession(false);
+        if (session == null) return false;
+        synchronized (org.springframework.web.util.WebUtils.getSessionMutex(session)) {
+            var tickets = createTickets(session);
+            boolean present = tickets.remove(ticket);
+            session.setAttribute("todoCreateTickets", tickets);
+            return present;
+        }
+    }
+
+    private static java.util.ArrayList<String> createTickets(jakarta.servlet.http.HttpSession session) {
+        var tickets = new java.util.ArrayList<String>();
+        if (session.getAttribute("todoCreateTickets") instanceof List<?> previous) {
+            for (Object value : previous) if (value instanceof String ticket) tickets.add(ticket);
+        }
+        return tickets;
     }
 
     @PostMapping("/templates/suggestion")
@@ -395,6 +517,7 @@ public class HomeController {
         model.addAttribute("todo", todo);
         model.addAttribute("confirming", true);
         addScheduleConfirmation(todo,model);
+        issueCreateTicket(model);
         return "create";
     }
 

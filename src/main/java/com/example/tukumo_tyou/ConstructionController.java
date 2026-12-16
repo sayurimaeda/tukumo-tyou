@@ -60,9 +60,19 @@ public class ConstructionController {
         if ("note".equals(p.get("action")) && "progress".equals(p.get("source"))) {
             redirect.addAttribute("workDate",p.get("key"));
             redirect.addAttribute("workSite",p.get("workSite"));
+            if (p.containsKey("review")) redirect.addAttribute("review", "month".equals(p.get("review")) ? "month" : "week");
+            if (p.containsKey("anchor")) redirect.addAttribute("anchor", p.get("anchor"));
+            if (p.containsKey("status")) redirect.addAttribute("status", p.get("status"));
             return "redirect:/progress#report";
         }
-        return "redirect:/settings";
+        String section = switch (p.getOrDefault("action", "")) {
+            case "site" -> "site-settings";
+            case "assign" -> "site-assignment";
+            case "hours" -> "work-hours";
+            default -> "construction-settings";
+        };
+        redirect.addFlashAttribute("constructionSection", section);
+        return "redirect:/settings#" + section;
     }
     private static LocalTime time(Map<String,String> p,String key){String s=p.get(key);return s==null||s.isBlank()?null:LocalTime.parse(s);}
     private static SiteSummary summary(String id,String name,List<Todo> tasks,LocalDate day){return new SiteSummary(id,name,tasks.size(),tasks.stream().filter(t->"COMPLETED".equals(t.getProgressStatus())).count(),tasks.stream().filter(t->!Boolean.TRUE.equals(t.getDaily())&&t.getDueDate()!=null&&t.getDueDate().isBefore(day)&&!"COMPLETED".equals(t.getProgressStatus())).count());}

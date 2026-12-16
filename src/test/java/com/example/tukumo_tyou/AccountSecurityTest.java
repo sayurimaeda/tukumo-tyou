@@ -198,7 +198,7 @@ class AccountSecurityTest {
                         .param("_csrf", token("/settings", first.session())).param("currentPassword", password)
                         .param("userId", Long.toString(foreign)).param("username", other)
                         .param("affiliation", "開発部").param("displayName", "星"))
-                .andExpect(redirectedUrl("/settings")).andExpect(flash().attributeExists("settingsMessage"));
+                .andExpect(redirectedUrl("/settings#profile-title")).andExpect(flash().attributeExists("settingsMessage"));
         assertTrue(original.equals(accounts.loadUserByUsername(id)));
         mvc.perform(get("/").session(second)).andExpect(content().string(containsString("星さん、今日もよろしくお願いします。")));
         mvc.perform(get("/settings").cookie(first.cookie())).andExpect(status().isOk())

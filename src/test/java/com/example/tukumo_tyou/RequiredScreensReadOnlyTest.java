@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import java.util.regex.Pattern;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +30,91 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
     @Autowired TemplateService templates;
     @Autowired AppSettingsService appSettingsService;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void calendarNavigationKeepsItsOwnSundayBoundaryAndSectionLinks() throws Exception {
+        mvc.perform(get("/calendar").param("year", "2030").param("month", "2"))
+                .andExpect(content().string(containsString("id=\"calendar-heading\"")))
+                .andExpect(content().string(containsString("date=2030-02-01#calendar-heading")));
+        mvc.perform(get("/calendar").param("view", "week").param("date", "2030-02-01"))
+                .andExpect(content().string(containsString("id=\"calendar-day-2030-01-27\"")))
+                .andExpect(content().string(containsString("id=\"calendar-day-2030-02-02\"")))
+                .andExpect(content().string(containsString("calendarFocus=2030-02-01")));
+    }
+
+    @Test
+    void progressUpdateKeepsReviewAndReturnsToListWhenRowIsFilteredOut() throws Exception {
+        Todo todo = new Todo();
+        todo.setTaskName("QA progress return");
+        todo.setDaily(false);
+        todo.setProgressStatus("NOT_STARTED");
+        todo.setScheduledDate(LocalDate.of(2030, 2, 1));
+        todos.create(todo);
+        var result = mvc.perform(MockMvcRequestBuilders.post("/progress/status")
+                        .param("id", todo.getTodoId().toString()).param("status", "COMPLETED")
+                        .param("filter", "INCOMPLETE").param("review", "month").param("anchor", "2030-02-01"))
+                .andExpect(redirectedUrl("/progress?status=INCOMPLETE&review=month&anchor=2030-02-01#progress-list"))
+                .andReturn();
+        mvc.perform(get("/progress").param("status", "INCOMPLETE").param("review", "month")
+                        .param("anchor", "2030-02-01").flashAttrs(result.getFlashMap()))
+                .andExpect(content().string(containsString("id=\"progress-list\"")))
+                .andExpect(content().string(containsString("進捗を更新しました。")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("reviewTotal", 1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("reviewPercent", 100L));
+    }
+
+    @Test
+    void createShowsMultipleErrorsAndConsumesTheConfirmationTicketOnce() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/todos/confirm")
+                        .param("taskName", "").param("detailMemo", "x".repeat(2001)).param("dueDate", "2030-01-09"))
+                .andExpect(content().string(containsString("href=\"#taskName\"")))
+                .andExpect(content().string(containsString("href=\"#detailMemo\"")))
+                .andExpect(content().string(containsString("2030-01-09")));
+        String name = "QA once " + UUID.randomUUID();
+        var session = new org.springframework.mock.web.MockHttpSession();
+        var confirmed = mvc.perform(MockMvcRequestBuilders.post("/todos/confirm").session(session)
+                        .param("taskName", name).param("daily", "false"))
+                .andExpect(status().isOk()).andReturn();
+        String ticket = (String) confirmed.getModelAndView().getModel().get("createTicket");
+        org.junit.jupiter.api.Assertions.assertNotNull(ticket);
+        mvc.perform(MockMvcRequestBuilders.post("/todos").session(session)
+                        .param("taskName", name).param("daily", "false").param("createTicket", ticket))
+                .andExpect(redirectedUrl("/todos"));
+        mvc.perform(MockMvcRequestBuilders.post("/todos").session(session)
+                        .param("taskName", name).param("daily", "false").param("createTicket", ticket))
+                .andExpect(status().isConflict()).andExpect(content().string(containsString(name)));
+        org.junit.jupiter.api.Assertions.assertEquals(1, todos.search(name, "asc").size());
+    }
+
+    @Test
+    void calendarEditReturnsToTheSelectedViewAndDay() throws Exception {
+        Todo todo = new Todo();
+        todo.setTaskName("QA calendar return");
+        todo.setDaily(false);
+        todo.setProgressStatus("NOT_STARTED");
+        todos.create(todo);
+        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
+                        .param("taskName", todo.getTaskName()).param("daily", "false").param("progressStatus", "COMPLETED")
+                        .param("fromCalendar", "true").param("calendarView", "time-week")
+                        .param("calendarFrom", "2030-01-06").param("calendarFocus", "2030-01-09"))
+                .andExpect(redirectedUrl("/calendar?view=time-week&date=2030-01-06#calendar-day-2030-01-09"));
+        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
+                        .param("taskName", todo.getTaskName()).param("daily", "false").param("progressStatus", "COMPLETED")
+                        .param("fromList", "true").param("keyword", "QA").param("status", "ALL")
+                        .param("order", "desc").param("page", "2"))
+                .andExpect(redirectedUrl("/todos?keyword=QA&status=ALL&order=desc&page=2&focusTodo="
+                        + todo.getTodoId() + "#todo-focus"));
+    }
+
+    @Test
+    void templateValidationKeepsItemsAndLinksToTheInvalidFields() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/templates/save").param("name", "")
+                        .param("standardDays", "3661").param("items", "QA retained item").param("daily", "true"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("href=\"#template-name\"")))
+                .andExpect(content().string(containsString("href=\"#template-days\"")))
+                .andExpect(content().string(containsString("QA retained item")));
+    }
 
     @Test
     @Transactional
@@ -80,7 +167,8 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
                 "/progress", "進捗帖", "/templates", "雛形帖", "/settings", "しつらえ", "/trash", "忘れ処");
         for (var page : pages.entrySet()) {
             var response = mvc.perform(get(page.getKey())).andExpect(status().isOk())
-                    .andExpect(content().string(containsString("<h1 class=\"page-title\">" + page.getValue() + "</h1>")))
+                    .andExpect(content().string(matchesPattern("(?s).*<h1\\b(?=[^>]*\\sclass=\"page-title\")[^>]*>"
+                            + Pattern.quote(page.getValue()) + "</h1>.*")))
                     .andReturn().getResponse();
             org.junit.jupiter.api.Assertions.assertTrue(response.getContentAsString().contains("<title>" + page.getValue()));
         }
@@ -310,7 +398,7 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
 
         mvc.perform(MockMvcRequestBuilders.post("/templates/save").param("name", name)
                 .param("items", name + " item").param("daily", "false"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(redirectedUrl("/templates#template-list"));
         TodoTemplate template = templates.findAll().stream().filter(t -> t.getTemplateName().equals(name)).findFirst().orElseThrow();
         mvc.perform(get("/templates/{id}/edit", template.getTemplateId())).andExpect(status().isOk());
         mvc.perform(MockMvcRequestBuilders.post("/templates/save").param("id", template.getTemplateId().toString())
@@ -320,7 +408,7 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
                 .andExpect(status().is3xxRedirection());
         org.junit.jupiter.api.Assertions.assertTrue(todos.search(name + " item", "asc").size() == 1);
         mvc.perform(MockMvcRequestBuilders.post("/templates/{id}/delete", template.getTemplateId()))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(redirectedUrl("/templates#template-list"));
         org.junit.jupiter.api.Assertions.assertTrue(templates.findAll().stream().noneMatch(t -> template.getTemplateId().equals(t.getTemplateId())));
     }
 }

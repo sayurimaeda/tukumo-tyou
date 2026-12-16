@@ -24,6 +24,72 @@ class FeatureQualityTest extends ScopedRegressionTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean com.example.tukumo_tyou.api.HolidayClient holidayClient;
     Todo task(String name){Todo t=new Todo();t.setTaskName(name);t.setDaily(false);t.setProgressStatus("NOT_STARTED");todos.create(t);return todos.findById(t.getTodoId());}
 
+    @Test
+    void periodProgressUsesExistingBoundariesAndIsolatesOwners() throws Exception {
+        LocalDate anchor = LocalDate.of(2030, 2, 1);
+        periodTask("前週のお務め", "COMPLETED", LocalDate.of(2030, 1, 27));
+        periodTask("週初のお務め", "COMPLETED", LocalDate.of(2030, 1, 28));
+        periodTask("月初のお務め", "IN_PROGRESS", anchor);
+        periodTask("週末のお務め", "NOT_STARTED", LocalDate.of(2030, 2, 3));
+        periodTask("翌週のお務め", "NOT_STARTED", LocalDate.of(2030, 2, 4));
+        periodTask("月末のお務め", "NOT_STARTED", LocalDate.of(2030, 2, 28));
+        periodTask("翌月のお務め", "COMPLETED", LocalDate.of(2030, 3, 1));
+
+        var controller = new ProgressController(todos);
+        for (String mode : List.of("TWO_STEP", "THREE_STEP")) {
+            var preferences = new AppSettings(mode, "SIMPLE", "LIGHT", null, null, null, 0);
+            var week = new org.springframework.ui.ExtendedModelMap();
+            controller.progress("COMPLETED", week, "week", anchor, preferences);
+            assertEquals(LocalDate.of(2030, 1, 28), week.get("reviewFrom"));
+            assertEquals(LocalDate.of(2030, 2, 3), week.get("reviewTo"));
+            assertEquals(3, week.get("reviewTotal"));
+            assertEquals(1L, week.get("reviewCompleted"));
+            assertEquals(33L, week.get("reviewPercent"));
+            assertEquals("TWO_STEP".equals(mode) ? 0L : 1L, week.get("reviewInProgress"));
+        }
+
+        assertPeriod("month", anchor, 4, 0, 0);
+        assertPeriod("month", LocalDate.of(2030, 3, 1), 1, 1, 100);
+        assertPeriod("week", LocalDate.of(2030, 4, 1), 0, 0, 0);
+        var allStatuses = new org.springframework.ui.ExtendedModelMap();
+        var completedOnly = new org.springframework.ui.ExtendedModelMap();
+        controller.progress("ALL", allStatuses, "week", anchor, AppSettings.DEFAULTS);
+        controller.progress("COMPLETED", completedOnly, "week", anchor, AppSettings.DEFAULTS);
+        assertNotEquals(allStatuses.get("todos"), completedOnly.get("todos"));
+        for (String field : List.of("reviewAnchor", "reviewFrom", "reviewTo", "reviewTotal", "reviewCompleted", "reviewPercent",
+                "progressPercent")) {
+            assertEquals(allStatuses.get(field), completedOnly.get(field), field);
+        }
+
+        var context = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        var original = context.getAuthentication();
+        createAccountScope();
+        try {
+            periodTask("別の利用者のお務め", "COMPLETED", anchor);
+            assertPeriod("week", anchor, 1, 1, 100);
+            assertPeriod("month", anchor, 1, 1, 100);
+        } finally {
+            context.setAuthentication(original);
+        }
+        assertPeriod("week", anchor, 3, 1, 33);
+    }
+
+    private void periodTask(String name, String status, LocalDate date) {
+        var todo = new Todo();
+        todo.setTaskName(name);
+        todo.setProgressStatus(status);
+        todo.setScheduledDate(date);
+        todos.create(todo);
+    }
+
+    private void assertPeriod(String mode, LocalDate anchor, int total, long completed, long percent) {
+        var model = new org.springframework.ui.ExtendedModelMap();
+        new ProgressController(todos).progress(null, model, mode, anchor, AppSettings.DEFAULTS);
+        assertEquals(total, model.get("reviewTotal"));
+        assertEquals(completed, model.get("reviewCompleted"));
+        assertEquals(percent, model.get("reviewPercent"));
+    }
+
     @Test void timeGridRendersWeatherAfterReplacingCalendarCells() throws Exception {
         String calendar = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/templates/calendar.html"));
         String weather = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/static/js/weather.js"));
@@ -179,7 +245,8 @@ class FeatureQualityTest extends ScopedRegressionTest {
         var result=mvc.perform(post("/api/voice-query/preview").session(session).contentType("application/json").content("{\"transcript\":\"声の確認を完了\"}")).andExpect(status().isOk()).andReturn();
         String token=JsonMapper.builder().build().readTree(result.getResponse().getContentAsString()).path("token").asString();
         assertFalse(token.isBlank());assertEquals("NOT_STARTED",todos.findById(t.getTodoId()).getProgressStatus());
-        mvc.perform(post("/api/voice-query/apply").session(session).param("token",token)).andExpect(status().isOk());
+        mvc.perform(post("/api/voice-query/apply").session(session).param("token",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedTodoId").value(t.getTodoId().toString()));
         assertEquals("COMPLETED",todos.findById(t.getTodoId()).getProgressStatus());
         mvc.perform(post("/api/voice-query/apply").session(session).param("token",token)).andExpect(status().isBadRequest());
     }

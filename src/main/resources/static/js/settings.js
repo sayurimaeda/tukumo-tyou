@@ -67,3 +67,24 @@ companionChoices.forEach(button => button.addEventListener('click', () => {
     companionValue.dispatchEvent(new Event("change"));
 }));
 updateCompanionChoices();
+
+// Independent saves reload this page. Let users keep editing other unsaved forms.
+const generalSettingsForm = document.getElementById("general-settings");
+const editedSettingsForms = new Set();
+function markEditedSettings(event) {
+    const form = event.target.form || event.target.closest("form");
+    if (form) editedSettingsForms.add(form);
+}
+document.addEventListener("input", markEditedSettings);
+document.addEventListener("change", markEditedSettings);
+document.addEventListener("click", event => {
+    if (event.target.closest("[data-background-choice], [data-simple-background-choice], [data-companion-choice], #voice-reset, #weather-clear, #weather-results button, #shared-settings-import-button")) {
+        editedSettingsForms.add(generalSettingsForm);
+    }
+}, true);
+document.addEventListener("submit", event => {
+    if ([...editedSettingsForms].some(form => form !== event.target)
+            && !window.confirm("別の設定欄に未保存の入力があります。必要な設定を先に保存するには、キャンセルしてください。このまま進みますか？")) {
+        event.preventDefault();
+    }
+}, true);

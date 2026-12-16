@@ -62,6 +62,9 @@ public class CalendarController {
         model.addAttribute("periodLabel", weekly || timeWeek ? firstDay + " ～ " + lastDay : timeDay ? firstDay.toString() : displayMonth.getYear() + "年" + displayMonth.getMonthValue() + "月");
         model.addAttribute("firstDay", firstDay);
         model.addAttribute("lastDay", lastDay);
+        model.addAttribute("calendarView", timed ? (timeWeek ? "time-week" : "time-day") : (weekly ? "week" : "month"));
+        model.addAttribute("calendarSwitchDate", timed || weekly ? anchorDate
+                : (YearMonth.from(today).equals(displayMonth) ? today : firstDay));
         model.addAttribute("calendarDays", calendarDays);
         model.addAttribute("previousYear", previousMonth.getYear());
         model.addAttribute("previousMonth", previousMonth.getMonthValue());

@@ -43,7 +43,7 @@
                 </div>
                 <p class="empty-state" th:if="${#lists.isEmpty(todayTodos)}">本日のお務めはありません。</p>
                 <ul class="today-list" th:unless="${#lists.isEmpty(todayTodos)}">
-                    <li th:each="todo : ${todayTodos}" th:classappend="${todo.progressStatus == 'COMPLETED' ? ' is-complete' : ''}">
+                    <li th:each="todo : ${todayTodos}" th:id="|home-todo-${todo.todoId}|" tabindex="-1" th:classappend="${todo.progressStatus == 'COMPLETED' ? ' is-complete' : ''}">
                         <span class="task-state-mark" aria-hidden="true" th:text="${todo.progressStatus == 'COMPLETED' ? '✓' : '・'}"></span>
                         <span class="today-task-name" th:text="${todo.taskName}"></span><small class="schedule-label" th:if="${todo.startsAt!=null or todo.workEnd!=null}" th:text="${todo.scheduleLabel()}"></small>
                         <span class="status-pill" th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
@@ -105,6 +105,7 @@
             <section class="paper-card home-voice" aria-labelledby="voice-title">
                 <h2 id="voice-title" th:text="${selectedCompanion != null ? 'お務め指示' : '声のおつとめ'}">声のおつとめ</h2>
                 <p id="voice-message" role="status" aria-live="polite">音声操作は対応ブラウザで利用できます。登録内容は保存前に確認してください。</p>
+                <a class="card-link" id="voice-updated-todo" hidden>本日のお務めで変更した項目を見る</a>
                 <button class="btn sub" id="voice-start" type="button">音声操作を開始</button>
                 <details class="voice-command-help">
                     <summary>使える音声コマンドを見る</summary>

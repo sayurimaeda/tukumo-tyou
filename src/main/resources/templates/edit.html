@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>書き直し</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script><script th:src="@{/js/form-recovery.js}" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container task-form-page">
@@ -13,22 +13,22 @@
         <section class="paper-card task-form-card">
         <p th:if="${editConflict}" role="alert">別の端末で更新されたため保存できませんでした。入力内容を控えてから、最新のお務めを開き直してください。 <a th:href="@{/todos/{id}/edit(id=${todo.todoId})}">最新のお務めを開く</a></p>
 
-        <form th:if="${!confirming}" th:action="@{/todos/{id}/confirm(id=${todo.todoId})}" th:object="${todo}" method="post">
+        <form th:if="${!confirming}" th:action="@{/todos/{id}/confirm(id=${todo.todoId})}" th:object="${todo}" method="post"><div th:replace="~{form-feedback :: todoErrors}"></div><th:block th:if="${param.fromList != null or param.fromCalendar != null}"><input th:each="key : ${ {'fromList', 'keyword', 'status', 'genre', 'site', 'frequency', 'order', 'page', 'fromCalendar', 'calendarView', 'calendarFrom', 'calendarFocus'} }" th:if="${param[key] != null}" type="hidden" th:name="${key}" th:value="${param[key][0]}"></th:block>
             <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
             <div class="form-row">
                 <label class="form-label" for="taskName">お務め名</label>
-                <input class="form-input" id="taskName" type="text" th:field="*{taskName}">
+                <input class="form-input" id="taskName" type="text" required maxlength="255" th:field="*{taskName}">
                 <p class="error" th:if="${#fields.hasErrors('taskName')}" th:errors="*{taskName}"></p>
             </div>
             <div class="form-row" th:if="${genres!=null}">
                 <label>ジャンル（任意）
-                    <select class="form-input" name="genreId"><option value="">未設定</option>
+                    <select class="form-input" id="genreId" name="genreId"><option value="">未設定</option>
                         <option th:each="g:${genres.values()}" th:value="${g.id}" th:text="${g.name}" th:selected="${todo.genreId==g.id}"></option>
                     </select>
                 </label>
                 <a th:if="${genres.isEmpty()}" href="/settings#genres">しつらえでジャンルを登録</a>
             </div>
-            <fieldset class="form-row"><legend>実施予定の日時（任意・日本時間）</legend><p>期限とは別です。時刻指定なしの場合は両方空欄にします。</p><label>開始日時<input class="form-input" type="datetime-local" th:field="*{startsAt}"></label><label>終了日時<input class="form-input" type="datetime-local" th:field="*{endsAt}"></label><p class="error" th:each="err:${#fields.allErrors()}" th:text="${err}"></p></fieldset><div class="form-row"><label class="form-label" for="detailMemo">詳細メモ（任意・2000文字以内）</label><textarea class="form-input" id="detailMemo" th:field="*{detailMemo}" maxlength="2000" rows="4"></textarea><p class="error" th:if="${#fields.hasErrors('detailMemo')}" th:errors="*{detailMemo}"></p></div><div class="form-row">
+            <fieldset class="form-row"><legend>実施予定の日時（任意・日本時間）</legend><p>期限とは別です。時刻指定なしの場合は両方空欄にします。</p><label>開始日時<input class="form-input" type="datetime-local" th:field="*{startsAt}"></label><label>終了日時<input class="form-input" type="datetime-local" th:field="*{endsAt}"></label></fieldset><div class="form-row"><label class="form-label" for="detailMemo">詳細メモ（任意・2000文字以内）</label><textarea class="form-input" id="detailMemo" th:field="*{detailMemo}" maxlength="2000" rows="4"></textarea><p class="error" th:if="${#fields.hasErrors('detailMemo')}" th:errors="*{detailMemo}"></p></div><div class="form-row">
                 <label class="form-label" for="dueDate">期限</label>
                 <input class="form-input" id="dueDate" type="date" th:field="*{dueDate}" aria-describedby="daily-deadline-help">
                 <small id="daily-deadline-help">毎日のお務めは期限超過の対象外です。</small>
@@ -72,7 +72,7 @@
                 <span th:text="${appSettings.progressLabel(todo.progressStatus)}"></span>
             </p>
 
-            <form th:action="@{/todos/{id}(id=${todo.todoId})}" th:object="${todo}" method="post">
+            <form th:action="@{/todos/{id}(id=${todo.todoId})}" th:object="${todo}" method="post"><th:block th:if="${param.fromList != null or param.fromCalendar != null}"><input th:each="key : ${ {'fromList', 'keyword', 'status', 'genre', 'site', 'frequency', 'order', 'page', 'fromCalendar', 'calendarView', 'calendarFrom', 'calendarFocus'} }" th:if="${param[key] != null}" type="hidden" th:name="${key}" th:value="${param[key][0]}"></th:block>
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <input type="hidden" th:field="*{genreId}"><input type="hidden" th:field="*{workEnd}"><input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
                 <input type="hidden" th:field="*{scheduledDate}">
@@ -81,7 +81,7 @@
                 <input type="hidden" th:field="*{progressStatus}">
                 <div th:replace="~{schedule-conflicts :: confirmation}"></div><button class="btn" type="submit">保存する</button>
             </form>
-            <form th:action="@{/todos/{id}/edit(id=${todo.todoId})}" th:object="${todo}" method="post">
+            <form th:action="@{/todos/{id}/edit(id=${todo.todoId})}" th:object="${todo}" method="post"><th:block th:if="${param.fromList != null or param.fromCalendar != null}"><input th:each="key : ${ {'fromList', 'keyword', 'status', 'genre', 'site', 'frequency', 'order', 'page', 'fromCalendar', 'calendarView', 'calendarFrom', 'calendarFocus'} }" th:if="${param[key] != null}" type="hidden" th:name="${key}" th:value="${param[key][0]}"></th:block>
                 <input type="hidden" name="editRevision" th:if="${editRevision != null}" th:value="${editRevision}">
                 <input type="hidden" th:field="*{genreId}"><input type="hidden" th:field="*{workEnd}"><input type="hidden" th:field="*{startsAt}"><input type="hidden" th:field="*{endsAt}"><input type="hidden" th:field="*{taskName}"><input type="hidden" th:field="*{detailMemo}">
                 <input type="hidden" th:field="*{scheduledDate}">
