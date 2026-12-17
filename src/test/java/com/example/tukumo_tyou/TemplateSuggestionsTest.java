@@ -22,9 +22,14 @@ class TemplateSuggestionsTest extends ScopedRegressionTest {
     @Autowired TemplateService templates;
     @Autowired TodoService todos;
     @Autowired AppSettingsService settings;
+    private final org.springframework.mock.web.MockHttpSession session = new org.springframework.mock.web.MockHttpSession();
 
     private String create(String name) throws Exception {
-        var result = mvc.perform(post("/todos").param("taskName", name))
+        var confirmation = mvc.perform(post("/todos/confirm").session(session).param("taskName", name))
+                .andExpect(status().isOk()).andReturn();
+        String ticket = (String) confirmation.getModelAndView().getModel().get("createTicket");
+        assertNotNull(ticket);
+        var result = mvc.perform(post("/todos").session(session).param("taskName", name).param("createTicket", ticket))
                 .andExpect(redirectedUrl("/todos")).andReturn();
         return (String) result.getFlashMap().get("suggestedId");
     }
@@ -117,7 +122,7 @@ class TemplateSuggestionsTest extends ScopedRegressionTest {
         assertNull(create("配管購入"));
         assertNull(create("配管購入"));
         mvc.perform(post("/templates/save").param("name","手動登録").param("items","配管購入"))
-                .andExpect(redirectedUrl("/templates"));
+                .andExpect(redirectedUrl("/templates#template-list"));
         assertEquals(1,templates.findAll().size());
         createAccountScope();
         assertTrue(settings.sharedView(settings.load()).preferences().templateSuggestions());

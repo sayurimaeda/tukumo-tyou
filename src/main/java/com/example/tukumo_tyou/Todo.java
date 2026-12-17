@@ -50,6 +50,10 @@ public class Todo {
     private boolean pinned;
     private String progressStatus;
     private LocalDateTime deletedAt;
+    private LocalDateTime trashExpiresAt;
+    // View-only values populated by TrashController; -1 means legacy/unknown expiry.
+    private long trashDaysRemaining = -1;
+    private boolean trashExpiryWarning;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime completedAt;

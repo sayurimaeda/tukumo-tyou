@@ -169,19 +169,19 @@
     <update id="moveToTrash" parameterType="java.math.BigInteger">
         <include refid="owner"/>
         UPDATE todos
-        SET change_version = change_version + 1, deleted_at = CURRENT_TIMESTAMP
+        SET change_version = change_version + 1, deleted_at = #{deletedAt}, trash_expires_at = #{expiresAt}
         WHERE owner_id = #{ownerId} AND todo_id = #{id}
           AND deleted_at IS NULL
     </update>
     <select id="findTrash" resultType="com.example.tukumo_tyou.Todo">
         <include refid="owner"/>
         SELECT todo_id, task_name, scheduled_date, due_date, is_daily AS daily,
-               progress_status, deleted_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
+               progress_status, deleted_at, trash_expires_at, created_at, updated_at, completed_at, pinned, detail_memo, change_version, starts_at, ends_at, genre_id, work_end
         FROM todos WHERE owner_id = #{ownerId} AND deleted_at IS NOT NULL ORDER BY deleted_at DESC
     </select>
     <update id="restore" parameterType="java.math.BigInteger">
         <include refid="owner"/>
-        UPDATE todos SET change_version = change_version + 1, deleted_at = NULL WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
+        UPDATE todos SET change_version = change_version + 1, deleted_at = NULL, trash_expires_at = NULL WHERE owner_id = #{ownerId} AND todo_id = #{id} AND deleted_at IS NOT NULL
     </update>
     <delete id="permanentlyDelete" parameterType="java.math.BigInteger">
         <include refid="owner"/>

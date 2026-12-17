@@ -1,6 +1,9 @@
 package com.example.tukumo_tyou;
 
 import java.math.BigInteger;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,10 +15,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class TrashController {
     private final TodoService todos;
-    public TrashController(TodoService todos) { this.todos = todos; }
+    private final Clock clock;
+    @Autowired public TrashController(TodoService todos, Clock clock) { this.todos = todos; this.clock = clock; }
+    public TrashController(TodoService todos) { this(todos, TrashRetentionPolicy.systemClock()); }
 
     @GetMapping("/trash") public String trash(Model model) {
         var items = todos.findTrash();
+        LocalDateTime now = LocalDateTime.now(clock);
+        items.forEach(todo -> applyRetentionView(todo, now));
         model.addAttribute("todos", items);
         if (items.stream().noneMatch(todo -> todo.getTodoId().equals(model.getAttribute("trashFocus")))) {
             model.addAttribute("trashFocus", null);
@@ -26,6 +33,7 @@ public class TrashController {
     @GetMapping("/trash/{id}") public String detail(@PathVariable BigInteger id, Model model, RedirectAttributes redirect) {
         Todo todo = todos.findTrash().stream().filter(t -> id.equals(t.getTodoId())).findFirst().orElse(null);
         if (todo == null) { redirect.addFlashAttribute("message", "忘れ処に見つかりません。"); return "redirect:/trash#trash-list"; }
+        applyRetentionView(todo, LocalDateTime.now(clock));
         model.addAttribute("todo", todo); return "trash-detail";
     }
 
@@ -81,6 +89,12 @@ public class TrashController {
             }
         }
         return null;
+    }
+
+    private void applyRetentionView(Todo todo, LocalDateTime now) {
+        long remaining = TrashRetentionPolicy.daysRemaining(now, todo.getTrashExpiresAt());
+        todo.setTrashDaysRemaining(remaining);
+        todo.setTrashExpiryWarning(TrashRetentionPolicy.warning(remaining));
     }
 
     private String trashReturn(BigInteger focus, RedirectAttributes redirect) {

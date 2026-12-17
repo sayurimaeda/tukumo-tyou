@@ -23,12 +23,13 @@ public class VoiceQueryService {
             String rawName=change.group(1).strip();String shortName=rawName.endsWith("のお務め")?rawName.substring(0,rawName.length()-4):rawName;
             var matches=todos.search("","asc").stream().filter(t->t.getTaskName().equals(rawName)||t.getTaskName().equals(shortName)).toList();
             if(matches.size()!=1)return new Reply(matches.isEmpty()?"一致するお務めがありません。":"同名のお務めが複数あるため選択できません。お務め帖から操作してください。",null,null);
-            String action=switch(change.group(2)){case "完了"->"COMPLETED";case "進行中"->"IN_PROGRESS";case "未完了"->"NOT_COMPLETED";default->"NOT_STARTED";};
+            String action=progressAction(change.group(2), configuration);
+            if (action == null) return new Reply("現在の進捗方式ではその状態を使えません。進捗は変更していません。",null,null);
             Todo target=matches.getFirst();String name=target.getTaskName();var plan=bulk.preview(List.of(target.getTodoId()+":"+target.editToken()),action,null,null,configuration);
             return new Reply("認識内容："+text+"。対象："+name+"。変更先："+plan.label()+"。確認ボタンを押すまで変更しません。",null,plan);
         }
         List<Todo> all=todos.search("","asc");List<Todo> result;String title;
-        if(text.contains("コマンド"))return new Reply("確認用コマンド：明日のお務め、今週のお務め、来週のお務め、YYYY-MM-DDのお務め、期限超過のお務め、期限が近いお務め、登録済みのお務めのない勤務日です。追加試作：現場名の現場のお務め、YYYY-MM-DDの現場名の現場の予定、現場名の現場の天気、YYYY-MM-DDの空き時間候補です。進捗変更は対象と変更先を確認して実行します。",null,null);
+        if(text.contains("コマンド"))return new Reply("音声操作：明日・今週・来週・指定日のお務め、期限超過・期限が近いお務め、登録済みのお務めのない勤務日、現場のお務め・予定・天気、空き時間候補を確認できます。進捗変更は対象と変更先を確認してから実行します。空き時間候補は登録予定から算出した目安で、実際の空きを保証しません。",null,null);
         var siteTasks=Pattern.compile("^(.+?)の現場のお務め(?:一覧)?$").matcher(text);
         if(siteTasks.matches())return siteTasks(siteTasks.group(1));
         var siteWeather=Pattern.compile("^(.+?)の現場の天気(?:予報)?$").matcher(text);
@@ -65,6 +66,16 @@ public class VoiceQueryService {
         }
         var tasks=result.stream().limit(20).map(t->Map.<String,Object>of("taskName",t.getTaskName(),"startsAt",t.getStartsAt()==null?"":t.getStartsAt().toString(),"endsAt",t.getEndsAt()==null?"":t.getEndsAt().toString())).toList();
         return new Reply(title+"は"+result.size()+"件です。先頭20件まで案内します。",Map.of("queryTitle",title,"total",result.size(),"tasks",tasks),null);
+    }
+    static String progressAction(String requested, AppSettings settings) {
+        String action=switch(requested){
+            case "完了"->"COMPLETED";
+            case "進行中"->"IN_PROGRESS";
+            case "未完了"->"NOT_COMPLETED";
+            case "未着手"->settings.isTwoStep()?"NOT_COMPLETED":"NOT_STARTED";
+            default->null;
+        };
+        return action!=null&&settings.acceptsProgress(action)?action:null;
     }
     private Reply siteTasks(String name){return siteTasks(name,null);}
     private Reply siteTasks(String name,LocalDate date){

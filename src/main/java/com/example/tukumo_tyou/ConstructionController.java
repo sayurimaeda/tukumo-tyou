@@ -50,12 +50,12 @@ public class ConstructionController {
             model.addAttribute("workNote",snapshot.data().notes().getOrDefault(day.toString(),new ConstructionWorkspace.Note("","")));
             model.addAttribute("workLabel",work);
             if(request.getParameter("minutes")!=null)try{model.addAttribute("workFree",work.free(day,Integer.parseInt(request.getParameter("minutes"))));}catch(IllegalArgumentException ex){model.addAttribute("workWarning",ex.getMessage());}
-        }catch(RuntimeException ex){model.addAttribute("workWarning","業務管理の試作データを取得できません。既存機能の確認を続けてください。");}
+        }catch(RuntimeException ex){model.addAttribute("workWarning","現場情報を取得できません。保存済み情報を確認してから再度お試しください。");}
     }
     @PostMapping("/construction/change") public String change(@RequestParam Map<String,String> p,RedirectAttributes redirect){
         try{ConstructionWorkspace.Hours h=null;if("hours".equals(p.get("action"))&&!p.containsKey("clear"))h=new ConstructionWorkspace.Hours(time(p,"start"),time(p,"end"),time(p,"breakStart"),time(p,"breakEnd"));
             work.change(Long.parseLong(p.get("revision")),p.get("action"),p.get("id"),p.get("name"),p.get("region"),p.get("memo"),"true".equals(p.get("archived")),p.get("task"),p.get("key"),h,new ConstructionWorkspace.Note(p.getOrDefault("handover",""),p.getOrDefault("addition","")));
-            redirect.addFlashAttribute("constructionMessage","業務管理の試作設定を保存しました。");
+            redirect.addFlashAttribute("constructionMessage","現場・勤務・日報の設定を保存しました。");
         }catch(IllegalArgumentException ex){redirect.addFlashAttribute("constructionMessage","保存できませんでした。入力内容・版を確認して開き直してください。");}
         if ("note".equals(p.get("action")) && "progress".equals(p.get("source"))) {
             redirect.addAttribute("workDate",p.get("key"));

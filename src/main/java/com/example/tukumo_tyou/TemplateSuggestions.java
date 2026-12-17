@@ -3,7 +3,6 @@ package com.example.tukumo_tyou;
 import java.math.BigInteger;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +18,24 @@ public class TemplateSuggestions {
     private final boolean available;
 
     TemplateSuggestions(JdbcTemplate jdbc, TodoMapper todos, TemplateService templates, AppSettingsMapper settings,
-                        TransactionTemplate transaction, @Value("${spring.datasource.url:}") String url) {
+                        TransactionTemplate transaction) {
         this.jdbc = jdbc;
         this.todos = todos;
         this.templates = templates;
         this.settings = settings;
         this.transaction = transaction;
-        this.available = url.split("\\?", 2)[0].equals("jdbc:mysql://127.0.0.1:33383/tukumo_stage3_verify");
+        this.available = schemaAvailable(jdbc);
+    }
+
+    static boolean schemaAvailable(JdbcTemplate jdbc) {
+        try {
+            return Boolean.TRUE.equals(jdbc.queryForObject("""
+                    SELECT EXISTS (SELECT 1 FROM information_schema.tables
+                    WHERE table_schema=DATABASE() AND table_name='template_suggestion_state')
+                    """, Boolean.class));
+        } catch (org.springframework.dao.DataAccessException unavailable) {
+            return false;
+        }
     }
 
     public boolean available() { return available; }

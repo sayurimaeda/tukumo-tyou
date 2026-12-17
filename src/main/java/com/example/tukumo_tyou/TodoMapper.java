@@ -22,11 +22,12 @@ public interface TodoMapper {
         @Param("due") Object due,@Param("completed") Object completed,@Param("pinned") Object pinned);
 
     @org.apache.ibatis.annotations.Update("""
-        UPDATE todos SET completed_at=#{completed},pinned=#{pinned},created_at=COALESCE(#{created},created_at),deleted_at=#{deleted},change_version=change_version+1
+        UPDATE todos SET completed_at=#{completed},pinned=#{pinned},created_at=COALESCE(#{created},created_at),deleted_at=#{deleted},trash_expires_at=#{trashExpires},change_version=change_version+1
         WHERE owner_id=#{owner} AND todo_id=#{id}
         """)
     int restoreMetadata(@Param("id") BigInteger id,@Param("owner") long owner,@Param("completed") java.time.LocalDateTime completed,
-        @Param("pinned") boolean pinned,@Param("created") java.time.LocalDateTime created,@Param("deleted") java.time.LocalDateTime deleted);
+        @Param("pinned") boolean pinned,@Param("created") java.time.LocalDateTime created,@Param("deleted") java.time.LocalDateTime deleted,
+        @Param("trashExpires") java.time.LocalDateTime trashExpires);
 
     List<Todo> findAll();
 
@@ -56,11 +57,12 @@ public interface TodoMapper {
 
     int setPinned(@Param("id") BigInteger id, @Param("pinned") boolean pinned);
 
-    int moveToTrash(BigInteger id);
+    int moveToTrash(@Param("id") BigInteger id, @Param("deletedAt") java.time.LocalDateTime deletedAt,
+                    @Param("expiresAt") java.time.LocalDateTime expiresAt);
 
     List<Todo> findTrash();
 
-    int restore(BigInteger id);
+    int restore(@Param("id") BigInteger id, @Param("now") java.time.LocalDateTime now);
 
     int permanentlyDelete(BigInteger id);
 
@@ -68,4 +70,10 @@ public interface TodoMapper {
 
     int updateProgress(@Param("id") BigInteger id, @Param("status") String status,
                        @Param("completedAt") java.time.LocalDateTime completedAt);
+
+    @Select("SELECT DISTINCT owner_id FROM todos WHERE deleted_at IS NOT NULL AND trash_expires_at IS NOT NULL AND trash_expires_at <= #{now} ORDER BY owner_id")
+    List<Long> findOwnersWithExpiredTrash(@Param("now") java.time.LocalDateTime now);
+
+    @org.apache.ibatis.annotations.Delete("DELETE FROM todos WHERE owner_id=#{owner} AND deleted_at IS NOT NULL AND trash_expires_at IS NOT NULL AND trash_expires_at <= #{now} ORDER BY trash_expires_at LIMIT #{limit}")
+    int purgeExpiredTrash(@Param("owner") long owner, @Param("now") java.time.LocalDateTime now, @Param("limit") int limit);
 }

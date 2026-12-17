@@ -19,6 +19,10 @@ import java.util.UUID;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
@@ -33,13 +37,17 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
 
     @Test
     void calendarNavigationKeepsItsOwnSundayBoundaryAndSectionLinks() throws Exception {
-        mvc.perform(get("/calendar").param("year", "2030").param("month", "2"))
-                .andExpect(content().string(containsString("id=\"calendar-heading\"")))
-                .andExpect(content().string(containsString("date=2030-02-01#calendar-heading")));
-        mvc.perform(get("/calendar").param("view", "week").param("date", "2030-02-01"))
-                .andExpect(content().string(containsString("id=\"calendar-day-2030-01-27\"")))
-                .andExpect(content().string(containsString("id=\"calendar-day-2030-02-02\"")))
-                .andExpect(content().string(containsString("calendarFocus=2030-02-01")));
+        String month = mvc.perform(get("/calendar").param("year", "2030").param("month", "2"))
+                .andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertTrue(month.contains("id=\"calendar-heading\""));
+        org.junit.jupiter.api.Assertions.assertTrue(hasHref(month, "/calendar",
+                Map.of("view", "week", "date", "2030-02-01"), "calendar-heading"));
+        String week = mvc.perform(get("/calendar").param("view", "week").param("date", "2030-02-01"))
+                .andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertTrue(week.contains("id=\"calendar-day-2030-01-27\""));
+        org.junit.jupiter.api.Assertions.assertTrue(week.contains("id=\"calendar-day-2030-02-02\""));
+        org.junit.jupiter.api.Assertions.assertTrue(hasHref(week, "/todos/new",
+                Map.of("calendarFocus", "2030-02-01"), null));
     }
 
     @Test
@@ -53,8 +61,8 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
         var result = mvc.perform(MockMvcRequestBuilders.post("/progress/status")
                         .param("id", todo.getTodoId().toString()).param("status", "COMPLETED")
                         .param("filter", "INCOMPLETE").param("review", "month").param("anchor", "2030-02-01"))
-                .andExpect(redirectedUrl("/progress?status=INCOMPLETE&review=month&anchor=2030-02-01#progress-list"))
                 .andReturn();
+        assertRedirect(result, "/progress", Map.of("status", "INCOMPLETE", "review", "month", "anchor", "2030-02-01"), "progress-list");
         mvc.perform(get("/progress").param("status", "INCOMPLETE").param("review", "month")
                         .param("anchor", "2030-02-01").flashAttrs(result.getFlashMap()))
                 .andExpect(content().string(containsString("id=\"progress-list\"")))
@@ -93,17 +101,47 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
         todo.setDaily(false);
         todo.setProgressStatus("NOT_STARTED");
         todos.create(todo);
-        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
+        var calendarResult = mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
                         .param("taskName", todo.getTaskName()).param("daily", "false").param("progressStatus", "COMPLETED")
                         .param("fromCalendar", "true").param("calendarView", "time-week")
                         .param("calendarFrom", "2030-01-06").param("calendarFocus", "2030-01-09"))
-                .andExpect(redirectedUrl("/calendar?view=time-week&date=2030-01-06#calendar-day-2030-01-09"));
-        mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
+                .andReturn();
+        assertRedirect(calendarResult, "/calendar", Map.of("view", "time-week", "date", "2030-01-06"), "calendar-day-2030-01-09");
+        var listResult = mvc.perform(MockMvcRequestBuilders.post("/todos/{id}", todo.getTodoId())
                         .param("taskName", todo.getTaskName()).param("daily", "false").param("progressStatus", "COMPLETED")
                         .param("fromList", "true").param("keyword", "QA").param("status", "ALL")
                         .param("order", "desc").param("page", "2"))
-                .andExpect(redirectedUrl("/todos?keyword=QA&status=ALL&order=desc&page=2&focusTodo="
-                        + todo.getTodoId() + "#todo-focus"));
+                .andReturn();
+        assertRedirect(listResult, "/todos", Map.of("keyword", "QA", "status", "ALL", "order", "desc",
+                "page", "2", "focusTodo", todo.getTodoId().toString()), "todo-focus");
+    }
+
+    private static void assertRedirect(org.springframework.test.web.servlet.MvcResult result, String path,
+                                       Map<String, String> expectedQuery, String expectedFragment) {
+        URI location = URI.create(result.getResponse().getRedirectedUrl());
+        org.junit.jupiter.api.Assertions.assertEquals(path, location.getPath());
+        org.junit.jupiter.api.Assertions.assertEquals(expectedFragment, location.getFragment());
+        org.junit.jupiter.api.Assertions.assertEquals(expectedQuery, query(location));
+    }
+
+    private static boolean hasHref(String html, String path, Map<String, String> requiredQuery, String fragment) {
+        var matcher = Pattern.compile("href=\"([^\"]+)\"").matcher(html);
+        while (matcher.find()) {
+            try {
+                URI location = URI.create(matcher.group(1).replace("&amp;", "&"));
+                if (path.equals(location.getPath()) && (fragment == null || fragment.equals(location.getFragment()))
+                        && query(location).entrySet().containsAll(requiredQuery.entrySet())) return true;
+            } catch (IllegalArgumentException ignored) { }
+        }
+        return false;
+    }
+
+    private static Map<String, String> query(URI location) {
+        if (location.getRawQuery() == null || location.getRawQuery().isEmpty()) return Map.of();
+        return java.util.Arrays.stream(location.getRawQuery().split("&"))
+                .map(part -> part.split("=", 2))
+                .collect(java.util.stream.Collectors.toMap(pair -> URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
+                        pair -> URLDecoder.decode(pair.length == 1 ? "" : pair[1], StandardCharsets.UTF_8)));
     }
 
     @Test
@@ -349,11 +387,14 @@ class RequiredScreensReadOnlyTest extends ScopedRegressionTest {
     @Transactional
     void progressTrashAndTemplateFlowsWorkAndRollbackTestRows() throws Exception {
         String name = "QA-" + UUID.randomUUID();
-        mvc.perform(MockMvcRequestBuilders.post("/todos/confirm").param("taskName", name)
+        var session = new org.springframework.mock.web.MockHttpSession();
+        var confirmation = mvc.perform(MockMvcRequestBuilders.post("/todos/confirm").session(session).param("taskName", name)
                 .param("dueDate", "").param("daily", "false"))
-                .andExpect(status().isOk()).andExpect(content().string(containsString(name)));
-        mvc.perform(MockMvcRequestBuilders.post("/todos").param("taskName", name)
-                .param("dueDate", "").param("daily", "false"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(name))).andReturn();
+        String createTicket = (String) confirmation.getModelAndView().getModel().get("createTicket");
+        org.junit.jupiter.api.Assertions.assertNotNull(createTicket);
+        mvc.perform(MockMvcRequestBuilders.post("/todos").session(session).param("taskName", name)
+                .param("dueDate", "").param("daily", "false").param("createTicket", createTicket))
                 .andExpect(status().is3xxRedirection());
         Todo todo = todos.search(name, "asc").stream().filter(t -> t.getTaskName().equals(name)).findFirst().orElseThrow();
         mvc.perform(get("/todos").param("keyword", name).param("order", "asc"))

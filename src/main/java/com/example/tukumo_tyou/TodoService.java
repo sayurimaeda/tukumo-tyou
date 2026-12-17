@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.Clock;
 import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ public class TodoService {
     private final TodoMapper todoMapper;
     @org.springframework.beans.factory.annotation.Autowired private GenreService genres;
     private OperationJournal journal;
+    private final Clock clock;
     public record Filters(String genre, String site, String frequency) {
         static Filters from(jakarta.servlet.http.HttpServletRequest request) {
             if (request==null) return new Filters("","","");
@@ -35,13 +37,19 @@ public class TodoService {
     private SchedulingService scheduling;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public TodoService(TodoMapper todoMapper, OperationJournal journal) {
+    public TodoService(TodoMapper todoMapper, OperationJournal journal, Clock clock) {
         this.todoMapper = todoMapper;
         this.journal = journal;
+        this.clock = clock;
+    }
+
+    public TodoService(TodoMapper todoMapper, OperationJournal journal) {
+        this(todoMapper, journal, Clock.system(ZoneId.of("Asia/Tokyo")));
     }
 
     public TodoService(TodoMapper todoMapper) {
         this.todoMapper = todoMapper;
+        this.clock = Clock.system(ZoneId.of("Asia/Tokyo"));
     }
 
     public List<Todo> search(String keyword, String order) {
@@ -87,7 +95,7 @@ public class TodoService {
         record("PIN", before, id);
     }
 
-    private LocalDateTime tokyoNow() { return LocalDateTime.now(ZoneId.of("Asia/Tokyo")); }
+    private LocalDateTime tokyoNow() { return LocalDateTime.now(clock); }
 
     public Todo findById(BigInteger id) {
         return todoMapper.findById(id);
@@ -145,7 +153,8 @@ public class TodoService {
     public int delete(BigInteger id) {
         todoMapper.lockOwner(AccountScope.id());
         Todo before = todoMapper.lockById(id, AccountScope.id());
-        int affectedRows = todoMapper.moveToTrash(id);
+        LocalDateTime trashedAt = tokyoNow();
+        int affectedRows = todoMapper.moveToTrash(id, trashedAt, trashedAt.plusDays(30));
         if (affectedRows > 0) {
             log.info("ToDoゴミ箱移動完了：ID={}", id);
         }
@@ -156,7 +165,7 @@ public class TodoService {
     public List<Todo> findTrash() { return todoMapper.findTrash(); }
     public long countForBackup(){return todoMapper.countForBackup(AccountScope.id());}
     @Transactional
-    public int restore(BigInteger id) { todoMapper.lockOwner(AccountScope.id()); Todo before=todoMapper.lockById(id,AccountScope.id()); int n=todoMapper.restore(id); if(n>0)record("RESTORE",before,id); return n; }
+    public int restore(BigInteger id) { todoMapper.lockOwner(AccountScope.id()); Todo before=todoMapper.lockById(id,AccountScope.id()); int n=todoMapper.restore(id,tokyoNow()); if(n>0)record("RESTORE",before,id); return n; }
     @Transactional
     public int permanentlyDelete(BigInteger id) { todoMapper.lockOwner(AccountScope.id()); return todoMapper.permanentlyDelete(id); }
     @Transactional

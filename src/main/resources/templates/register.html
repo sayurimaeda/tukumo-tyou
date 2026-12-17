@@ -10,11 +10,13 @@
     <script src="/js/pwa.js" defer></script><script src="/js/account-form.js" defer></script>
 </head>
 <body class="account-body" data-display="SIMPLE" data-brightness="LIGHT">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
 <main class="container account-page">
     <header class="account-heading">
         <p class="page-kicker">つくも帖</p>
         <h1 class="page-title">新たな契約</h1>
         <p>会社でも個人でもお使いいただけます。メールアドレスは不要です。</p>
+        <th:block th:replace="~{fragments/learning-notice :: privacy}"></th:block>
     </header>
     <section class="paper-card account-card" aria-labelledby="registration-title">
         <p class="account-seal" aria-hidden="true">契</p>
@@ -24,13 +26,13 @@
             <label for="username">ログインID <span class="field-mark">必須</span></label>
             <input class="form-input" id="username" name="username" type="text" th:value="${username}" autocomplete="username" autocapitalize="none" spellcheck="false"
                    required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" aria-describedby="username-guide">
-            <small id="username-guide">ログインに使う社員番号（例 00123）や好きなIDを入力してください。半角英数字で始まる3〜32文字で、2文字目からは「_」「.」「-」も使えます。英字の大文字と小文字は区別しません。すでに使われているIDは選べません。</small>
+            <small id="username-guide">ログインに使う架空のIDを入力してください。数字だけのID（例 00123）も使えます。半角英数字で始まる3〜32文字で、2文字目からは「_」「.」「-」も使えます。英字の大文字と小文字は区別しません。すでに使われているIDは選べません。</small>
             <label for="affiliation">契約者名（所属） <span class="field-mark optional">任意</span></label>
             <input class="form-input" id="affiliation" name="affiliation" th:value="${affiliation}" autocomplete="organization" maxlength="120" aria-describedby="affiliation-guide">
-            <small id="affiliation-guide">会社名や部署名を120文字以内で記入できます。個人で使う方は空欄のままでかまいません。ログインには使いません。</small>
+            <small id="affiliation-guide">架空の会社名や部署名を120文字以内で記入できます。個人で使う方は空欄のままでかまいません。ログインには使いません。</small>
             <label for="displayName">呼び名 <span class="field-mark">必須</span></label>
             <input class="form-input" id="displayName" name="displayName" th:value="${displayName}" autocomplete="nickname" required maxlength="60" aria-describedby="display-guide">
-            <small id="display-guide">画面に表示し、おとも妖怪があなたを呼ぶときに使います。名前やニックネームを60文字以内で入力してください。他の方と同じでもかまいません。</small>
+            <small id="display-guide">画面に表示し、おとも妖怪があなたを呼ぶときに使います。実際の氏名は使わず、ニックネームを60文字以内で入力してください。他の方と同じでもかまいません。</small>
             <label for="password">合言葉（パスワード） <span class="field-mark">必須</span></label>
             <input class="form-input" id="password" name="password" type="password" autocomplete="new-password"
                    required data-utf8-max="72" aria-describedby="password-guide">
@@ -49,5 +51,6 @@
         <p class="account-switch">すでに契約済みの方は <a class="card-link" th:href="@{/login}">契約者の認証へ</a></p>
     </section>
 </main>
+    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
 </body>
 </html>

@@ -14,6 +14,7 @@
 </script>
 </head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor}">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
 <nav th:replace="~{settings-menu :: menu}">
 </nav>
 <main class="container">
@@ -77,5 +78,6 @@
 </form>
 </section>
 </main>
+    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
 </body>
 </html>

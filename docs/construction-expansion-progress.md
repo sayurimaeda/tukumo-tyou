@@ -1,5 +1,30 @@
 # 現場・時間・日報の拡張（2026-12-14、検証用・作業中）
 
+## 2026-12-17採用状態
+
+現場・勤務時間/休憩・空き時間候補・任意の日報/申し送りは正式採用済み。同日の正式要件に沿う既存実装は維持し、未接続や実環境の永続化・利用者分離はDB不要の検査とコード照合で確認する。既存DB向けの加算的スキーマSQLを `docs/migrations/add-adopted-feature-schema.sql` に準備したが、移行・実データ確認は今回実施していない。下記の12月14日の試作記録は当時の履歴とし、最新採用状態を変更しない。
+
+## 2026-12-17正式採用反映・最終整理
+
+- NFR-016：契約画面と所属設定の案内を、架空ID・架空の所属・ニックネームへ統一。数字だけのIDと先頭0の例は維持。既存アカウントは変更していない。
+- FR-029：確認付き音声進捗変更は従来の一意照合・確認トークン・通常更新経路を維持。二段階設定の「未着手」指定を通常画面と同じ `NOT_COMPLETED` に正規化し、非対応状態は拒否する単体テストを追加。
+- 雛形提案は実URL固定のDB可用性判定を廃し、`template_suggestion_state` の存在を情報スキーマから確認する。DB問い合わせ例外時は機能を閉じて通常操作を保つ。
+- 11機能の採用状態を要件、追加仕様、進捗、画面、DB、サイトマップ、ワイヤーフレーム、音声確認、認証レビュー、READMEへ反映。企画提案書は変更せず、過去の試作記録は履歴と明示。
+- fresh schemaと既存DB向け加算移行SQLに正式採用機能の保存領域を記述。移行SQLの繰り返し実行ガードを検査する静的テストを追加した。SQLは未実行で、既存DBへの適用・既存データ再読込は未確認。
+- 検証：Java 21で main compile と test-compile、DB不要の対象6クラス計12件を実施。失敗0、エラー0、スキップ0、BUILD SUCCESS。全173件、DB結合テスト、package、ブラウザー・スマートフォン実機は今回未実施。
+- 要提出前作業：承認された既存検証DB移行手順でfresh/adopted schemaとFR-052の安全な移行を検証し、対象全テストと画面操作を実環境で確認する。今回、DB・Docker・ポート・アカウントデータは操作していない。
+
+## 初回検証移行への正式採用SQL統合（2026-12-17）
+
+- 既存初回タスクの第4工程で、正式採用機能の構造状態とFR-052の列・索引・markerを個別確認するよう変更。fresh schemaは空の新規DB専用と記録し、既存検証DBへ適用しない。
+- 一部不足時は暗号化バックアップ・隔離復元・事前検証を経て、`add-adopted-feature-schema.sql` → `add-trash-retention.sql` の順に不足分だけ適用する。全て適用済みなら重複書込みしない。
+- 既存列型、同名索引の列順、PK/unique、外部キー参照先・削除規則、FR-052 marker表を検査し、部分構造が自動SQLで安全に補完できない場合やmarker不一致は変更せず停止する。SQL後に同じ状態を再確認する。
+- 実際の外部キー結合から孤児行数を検査し、通常行に忘れ処期限が付いていないことも確認する。行数比較では移行で作られた空テーブルを差分扱いしない。
+- FR-052の既存忘れ処期限を入れるUPDATEが `updated_at` を暗黙更新しないよう、自己代入で既存更新日時を保持する。
+- 暗号化バックアップ名をcombined initial migrationとして識別し、新形式と従来FR-052形式の両方を隔離復旧コマンドで扱えるようにした。既存VS Codeタスク2件は維持し、新規タスクなし。
+- 検証：Java 21で `UpdateVerification.java` と `InitialMigrationWorkflowSelfTest.java` をコンパイルし、13工程順序、移行状態計画、部分適用/marker不一致の安全停止、孤児SQL生成、暗号化・プロセス異常系の模擬に成功。Maven DB不要6クラス13件も失敗0・エラー0・スキップ0でBUILD SUCCESS。
+- 未確認：検証DB上のinformation_schema実結果、MySQLでの両SQL実行と部分適用再開、実行ユーザーのDPAPI、全テスト、package、8083切替。今回、DB移行・Docker操作・自動完全削除の有効化はしていない。
+
 ## 最新結果（16:59 JST）
 
 **全118件成功（既存113 + 新規5、失敗/エラー/スキップ0）、テストを省略せず最終package成功。** ログtarget/construction-final-package.log。新版を127.0.0.1:8083へ起動、PID3664、target/construction-app.pid（従来pidも同期）、起動ログtarget/construction-app.log/.err。
@@ -368,3 +393,203 @@ Java 21コンパイルとVS Codeタスク定義の照合成功。実Docker・DB�
 - 暦は月週切替・期間移動で見出しに戻る。月から週へ切り替える際は表示対象月内の基準日を使用し、日曜始まりは維持。日付選択からの登録・編集は表示形式と対象日を引き継いで戻り、結果を該当日に表示する。変更は CalendarController.java、HomeController.java、calendar.html、calendar-periods.js、create.html。
 - 進捗帖は個別更新後も週・月、対象日と状態絞り込みを保持。表示される対象行に結果を出し、絞り込みで対象外の場合は一覧へ結果を表示する。現場別確認はお触れや他画面に影響せず、進捗期間と条件を保持して現場別欄に戻る。月曜始まりと分母・完了率の計算は従来どおり。変更は ProgressController.java、ConstructionController.java、progress.html、progress-review.html、construction-tools.html。
 - RequiredScreensReadOnlyTest.java と FeatureQualityTest.java の回帰確認を追加・更新。test-compile は BUILD SUCCESS。全テスト、package、8083への反映、実ブラウザーでのスクロール・音声・スマートフォン表示は未実施。追加費用0円。
+
+## 173件回帰テスト失敗調査（2026-12-17）
+
+### 調査結果と現時点の制約
+
+- 今回提供された「168成功・5失敗」のSurefire XML/TXTは作業ツリー内で見つからなかった。`target/surefire-reports` の対象クラス記録は12月16日付で、GenreIntegrationTest 11件・失敗0、RequiredScreensReadOnlyTest 10件・失敗0、TemplateSuggestionsTest 9件・失敗0となっている。従ってこの記録は申告された実行（RequiredScreensReadOnlyTest 15件）と一致せず、5件のテスト名・期待値・実値・失敗理由を裏付けない。
+- 指定3クラスを通常の `mvnw test` で再実行しようとしたが、この実行環境の標準設定が `root@172.18.0.1` としてMySQLへ接続し認証拒否となった。DB接続先を指定しない実行が禁止対象の通常DB/3306番へ向かったため、接続を検知してテストプロセスを中断した。DB設定変更やデータ操作はしていない。この試行ではテストの有効な結果を得ておらず、現在のSurefireレポートはGenreIntegrationTestの途中実行で更新されている可能性がある。
+- 以降、プロジェクトに既存の隔離検証用スクリプト `scripts/update-verification.ps1` と設定記録を確認した。同スクリプトは検証用33383番DBとMaven全テスト/packageに加え、条件により8083番アプリを置換・起動する一連の更新手順である。今回の依頼は8083番旧版を無断停止しない制約を含むため、同スクリプトをそのまま実行していない。通常DBの再接続も行わない。
+
+### 5件の失敗内容
+
+5件の失敗レポートが未取得であり、失敗したメソッド、期待値、実値、原因、関連実装、今回の操作性改善との関係はいずれも未確認。これらを推測で埋めたり、現状成功している同名クラスの別レポートを今回の実行結果として扱ったりしない。関連し得る第1～第3段階の画面・コントローラ・テンプレート・回帰テストの変更範囲は本書上部の各段階記録に記載済みだが、5件との因果は未確定。
+
+### 修正と確認状況
+
+- 実装・テストの修正は行っていない。正式仕様と現行実装のどちらが原因かを判定できるだけの失敗詳細がないため、テストを削除・無効化したり、無条件に通す変更を入れたりしていない。
+- 対象3クラスの再確認は、通常DB接続を検知して中断したため未完了。173件全体の実行・全件成功の確認・最終packageはいずれも未実施。
+- 未確認事項：5件のSurefire XML/TXTの所在、5テストの失敗詳細、今回の失敗と第1～第3段階の操作性改善との関係、隔離検証DBを使った対象テスト・全173件・packageの結果。追加費用0円。Docker、DB設定、通常DBデータ、8083番の状態は変更していない。
+
+## Surefire保存先の追加調査（2026-12-17 継続）
+
+### 発見した過去のMaven成果物
+
+- `target/verification-update/e8be8f6e0ae64460a9da64ed2f63a090/surefire-reports/` に完了済みのSurefire XML 33個が残っていた。集計は168テスト、失敗1、エラー0、スキップ0。このビルドの `RequiredScreensReadOnlyTest` は10件で1失敗、`GenreIntegrationTest` 11件と `TemplateSuggestionsTest` 9件は失敗0。したがって、今回申告された173件・5失敗（RequiredScreensReadOnlyTest 15件）の実行ではない。
+- `target/verification-update/0da61f78bc834c8f94570e09570d059b/` は2026-12-17の今回の中断試行で生成された Maven 作業出力で、Surefire完了レポートはない。通常の `target/surefire-reports/` の対象記録は一部が古いか、今回の接続失敗で更新されており、過去173件の結果復元には使えない。
+- リポジトリ内のほかのSurefire XML、TXT、保存済みログを確認したが、申告された5失敗が載る別レポートは見つからなかった。PowerShell履歴には `mvnw package` 等のコマンド記録が残るが、Mavenの標準出力そのものは保存されていない。従って168/5/0の実行結果は復元不能。
+
+### 復元できた過去の1失敗（今回の173件実行とは別）
+
+- `RequiredScreensReadOnlyTest.publicPageTitlesAndMenuUseTheApprovedNames`。テストは `/trash` の見出しが文字列 `<h1 class="page-title">忘れ処</h1>` と完全一致することを期待し、実際のHTMLは `<h1 id="trash-list" class="page-title">忘れ処</h1>` を返した。画面表示名「忘れ処」自体は一致。差分は第1段階の操作性改善で導入された、一覧見出しへのフォーカス用 `id="trash-list"`。
+- 関連実装は `src/main/resources/templates/trash.html`。第1段階の作業記録では復元・完全削除後に対象行または一覧見出しへ戻す操作性を記録している。テスト側が属性なしの厳密なHTML断片を期待しており、正式表示名を変える不具合ではない。現在の要件（忘れ処の表示名を維持しつつ見出しへ戻れる）に照らすと、この過去の1件はテスト期待が古く、実装側の修正は不要と判断する。ただしこれは今回報告の5件のうちの1件だとは確認できない。
+
+### 再実行用接続設定の特定と制約
+
+- 過去の隔離検証設定は `docs/deployment/local-db-recovery.md` と `scripts/update-verification.ps1` で確認できる。接続URLは `jdbc:mysql://127.0.0.1:33383/tukumo_stage3_verify`、ユーザーは `root`、パスワードは既存の `tukumo-stage3-verification` コンテナに登録された実行時設定を使用する方式。通常DBの `127.0.0.1:3306` とは別。秘密値は読み出し・表示していない。
+- しかし、当該コンテナ/33383番への現在の接続可否と、その認証値がこの実行環境から利用可能かは未確認。以前の記録にもCodex実行環境からDocker Engine/資格情報へアクセスできなかった履歴がある。今回、通常DBへの接続を避けるため標準Maven実行は再度行わず、対象クラスの再実行も行っていない。173件全体の実行、設定変更、データ変更、8083操作、Git操作はいずれも未実施。
+
+### 結論・未確認事項
+
+- 173件中5件の失敗メソッド・期待値・実際値・原因・実装との関係は、保存済み成果物からは特定できず、修正要否も判定不能。復元できた上記1件は別の168件実行の失敗である。
+- 再開時に必要なもの：173件実行のSurefire XML/TXTまたは保存コンソール出力（正確な保存先を特定できない場合は利用者側に残る成果物）、および対象3クラスを隔離DBで再実行する場合は33383番検証DBが利用可能な同じ承認済み環境。接続設定・秘密値は変更しない。
+- 追加費用0円。実装変更なし。全173件再実行なし。通常DB/3306番への追加接続なし。
+
+## 173件実行成果物の再照合と診断ログ改善（2026-12-17）
+
+### 173件実行の復元可否
+
+- 分離出力先 `target/verification-update/` とその実行ID別フォルダー、Surefire XML/TXT、保存済みログを再確認。今回の173件・失敗5件に一致するレポート、Mavenコンソール出力、独立した実行ログは見つからず、5件のテストメソッド名・失敗理由は復元不能。
+- `target/verification-update/e8be8f6e0ae64460a9da64ed2f63a090/surefire-reports/` の168件実行（失敗1件）は別実行として扱う。`RequiredScreensReadOnlyTest.publicPageTitlesAndMenuUseTheApprovedNames` が見出しの属性なしHTMLを期待した一方、実際には一覧へ戻る操作性用IDが付いていた件である。画面名は維持されており、その別実行の原因分析と実装修正不要の判断を、今回の5件に流用しない。
+- 12月17日に作られた `target/verification-update/0da61f78bc834c8f94570e09570d059b/` はSurefire完了レポートを含まない中断ビルド出力で、12月16日の別ディレクトリにも173/5に該当するレポートはなかった。Windows PowerShell履歴には実行コマンドはあるがMaven標準出力は保存されていない。既存スクリプトはMaven標準出力を逐次表示しつつファイルへ保存せず、XMLレポートも明示的に無効化していたため、失敗メソッドが残らない構成だった。
+
+### 今後の失敗メソッド記録
+
+- `scripts/UpdateVerification.java` のMaven引数から `-DdisableXmlReport=true` を除き、実行ごとに分離される `target/verification-update/<run-id>/surefire-reports/` のXMLを有効にした。
+- Maven終了後にその実行専用Surefire XMLを安全なXMLパーサーで読み、`failure`/`error` を持つテストケースの完全修飾クラス名・メソッド名をコンソールへ出し、失敗時の `MavenResult` 診断にも一覧を含める。XML詳細が不足する場合は保存先を案内する。
+- `javac -d target/uv-diagnostic-compile scripts/UpdateVerification.java` 成功。これは補助プログラムのコンパイル確認のみで、テスト・package・Docker/DB操作・8083操作は行っていない。既存の操作性実装や正式画面表示には変更なし。
+
+### 今回の未確認事項と制限
+
+- 173件実行のレポートがないため、5件すべての原因、正式仕様とテスト期待のどちらが古いか、実装修正の要否は未確認。推測による修正なし。
+- 全テスト再実行、対象テスト再実行、package、8083更新はいずれも未実施。Docker/DB設定・データ変更なし。Git操作なし。追加費用0円。
+
+## 操作性改善3段階 最終検証 開始記録（2026-12-17）
+
+- 利用者の依頼に基づき、過去ログの追加調査は終了。現在のソースを基準に既存VS Codeタスクの `scripts/UpdateVerification.java` を使用して全テストから開始する。
+- 対象は基本9画面と既実装の第1～第3段階操作性改善。既存の実装記録は本書上部の「操作性改善・第1～第3段階」を参照。再制作・巻き戻しは行わない。
+- 実行前にタスク経路を確認。検証先は既存の `127.0.0.1:33383/tukumo_stage3_verify`、分離build outputは `target/verification-update/<run-id>`。通常DB/3306番/8080番を使用しない設計。
+- 今回はMaven XMLレポートを有効にする小修正後のタスクを実行予定。失敗時は最新の当該run-id Surefireレポートだけを調査し、失敗メソッド・期待値・実際値・仕様を照合して最小修正後に失敗テストを再実行する。過去の別実行レポートは今回結果に混ぜない。
+- 未確認：現在の検証DB接続可否、全テスト結果、package結果、8083番の所有者判定・更新、9画面の実ブラウザー確認。ユーザー指示により、テスト成功・BUILD SUCCESS確認前に8083番を更新しない。Git操作・費用発生なし。
+
+## 操作性改善3段階 最終検証 中断状況（2026-12-17）
+
+- 既存VS Codeタスクの定義を確認した。タスクは `java.exe scripts/UpdateVerification.java` をワークスペースから起動する。
+- 同じ既存コマンドを本実行環境から起動したところ、ランナーは最初の保護確認 `[1/5] Docker context and Engine` で `Select desktop-linux in the user terminal.` を出して終了。指定contextを満たさないためテスト・検証DB接続・package・8083確認/更新へ進んでいない。contextやDocker設定を調査・変更して続行することはしていない。
+- 今回のタスク起動はVS CodeタスクUIからではなく、この実行環境からの直接起動。タスクが要求する利用者側の `desktop-linux` ターミナル環境を引き継げないため、既存タスクを指定環境で起動できなかった。
+- 発生エラーと原因：実行環境のDocker context guardが利用者ターミナルに `desktop-linux` が選択されていることを要求したが、本起動元はその条件を満たさなかった。ソースの機能不具合ではなく、検証開始前の環境条件未成立。
+- 3段階の実装状況：第1段階（お務め帖・しつらえ・忘れ処）、第2段階（書き入れ・書き直し・雛形帖）、第3段階（おつとめ処・暦・進捗帖）は既存の実装・確認記録を維持。今回の起動失敗をもって再制作・巻き戻しは行っていない。
+- この起動ではテスト結果なし（0件実行）、再テストなし、全テスト最終件数なし、package未実施、8083番更新なし、実ブラウザー確認未実施。認証情報の表示/保存、Docker/DB設定・データ変更、Git操作なし。追加費用0円。
+- 再開に必要：VS Code統合ターミナル/タスクが既存の desktop-linux 実行環境を利用できる状態で、利用者が既存タスクをそのまま起動すること。開始後は新規run-idの分離Surefireレポートのみを基準に処理する。本節以前の168件・1失敗および173件・5失敗の別実行履歴は今回の検証結果として扱わない。
+- 未確認：最新ソースの全テスト、個別失敗の有無と原因、修正/再テスト結果、全件の成功内訳、BUILD SUCCESS、最終package、8083起動、PC/スマートフォン幅を含む9画面の実ブラウザー確認。
+
+## 操作性改善3段階・対象35テストのソース照合（2026-12-17）
+
+### 対象と見つかった差分
+
+- 最新ソースの `GenreIntegrationTest` 11件、`RequiredScreensReadOnlyTest` 15件、`TemplateSuggestionsTest` 9件を全メソッド確認。第2段階の書き入れ/書き直し/雛形、第3段階の音声/暦/進捗に関するController、Service、HTML、JavaScriptと、登録確認番号、セッション保持、エラー表示、戻り先/アンカー/条件保持の期待を照合した。
+- 登録フォームのControllerは `/todos/confirm` でセッション一回限りの確認番号を発行し、確認後の `/todos` で番号を消費する。ところがジャンル/提案の共通テストヘルパーと既存CRUDフローの一部は確認番号なしで直接 `/todos` を呼んでいた。これは現在の画面手順を回帰検査していないテストカバレッジの不整合と判断した。Controllerには確認番号なしPOSTを保つ既存互換経路もあるため、この不整合だけを過去報告の5失敗原因とは断定しない。
+
+### 今回の修正
+
+- `GenreIntegrationTest.enter`、`TemplateSuggestionsTest.create`、`RequiredScreensReadOnlyTest.progressTrashAndTemplateFlowsWorkAndRollbackTestRows` を、同じMockHttpSessionで確認POST→確認番号取得→登録POSTの順に変更。確認番号の発行・セッション受渡し・消費を既存の回帰ケースでも通す。既存POST互換、アプリ実装、正式画面名/操作性改善は変更せず、テストを弱めてもいない。
+- 35テストの `test-compile` は `BUILD SUCCESS`。10クラスのDB不要単体テストを実行。初回は20件中19成功、`RememberMeKeyTest.keyRemainsStableAcrossLoadsWithoutPrintingIt` が既定の `%TEMP%` をJUnit終了処理で解決できず `AccessDeniedException` となった。テスト本体の失敗ではなく一時領域の環境制約だったため、プロセス限定 `JAVA_TOOL_OPTIONS` でテンポラリ先をワークスペースに指定し、対象テスト単独再実行で1件成功。続けて10クラスを再実行し、20件成功、失敗0、エラー0、スキップ0、`BUILD SUCCESS`。
+- DB不要20件の内訳：BusinessFailureTest 2、ButtonStyleSettingsTest 3、DuplicationDraftTest 3、HolidayHomeTest 2、HomeProgressSpeechTest 2、ProgressFilterTest 2、ProgressWeekTest 1、RememberMeKeyTest 1、StorageFailureAdviceTest 2、PortfolioWebConfigurationTest 2。
+
+### 未確認・次の工程
+
+- 対象3クラスは `ScopedRegressionTest` の `@BeforeEach` がMySQLへ利用者fixtureを登録するため、検証DBを指定しない状態では実行していない。従って申告の5失敗メソッドと期待値/実値、今回の確認手順整備がその失敗を解消したかは未確認。対象3クラスの実行に安全な検証DB接続が設定されたら、まずその3クラスを実行し、残るエラーをSurefireで個別に修正・再実行する必要がある。
+- 今回の実行で確認できたMaven合計は対象外のDB不要単体テスト20件のみ。全173件は未実行であり、全体成功・package・8083反映を意味しない。PC/スマートフォンでの実ブラウザー確認、音声実操作、暦/進捗の実画面フォーカスは未実施。
+- 過去の168件/173件レポート、Docker、更新タスクには触れていない。通常DB/3306番/8080番、認証情報、DB設定/データ、8083番の操作、Git操作なし。追加費用0円。
+
+## FR-052 忘れ処の自動完全削除（2026-12-17）
+
+### 正式決定と実装
+
+- 正式決定：忘れ処への移動日時から日本時間で30日後に自動完全削除対象とする。実際の完全削除前までは期限経過後も復元可能。アプリ起動時および毎時17分に実行する。毎時実行はDB走査を抑えながら期限超過を最大約1時間に抑えるため。残り日数を表示し、残り3日以内はアイコンと文章で警告する。既存の手動完全削除と復元、既存の画面名称・スクロール位置・確認表示を維持する。
+- `todos.trash_expires_at` と期限索引を追加。新規ごみ箱移動は同じ日本時間の時刻から30日後を記録し、復元時は期限到達後もごみ箱行である限り期限列をクリアする。再度ごみ箱へ移すと新しい期限を記録する。通常行を除外する `deleted_at IS NOT NULL`、期限が確定した行に限る `trash_expires_at IS NOT NULL AND trash_expires_at <= now`、owner列の条件を削除SQLで併用する。
+- 起動時・定期処理は `app.trash-retention.enabled=false` を既定値とするフェイルクローズ構成。対象環境でマイグレーション完了を確認し、明示有効化するまでDB照会・削除を行わない。通常DBや既存利用者の実データに対する自動削除は有効化していない。
+- `docs/migrations/add-trash-retention.sql` を追加・冪等化。検証DB名をSQL内でガードし、`tukumo_schema_migrations` のFR-052記録で逐次再実行を防ぐ。初回だけ適用時刻（UTCから+09:00）から30日後を既存ごみ箱行の猶予期限とする。通常行および `deleted_at` がNULLの行は変更せず、移動日時を推測して削除しない。このSQLは作成のみで未実行。
+- 所有者行を先にロックし、restore/purgeとも同じロック順で競合を直列化。期限条件付きDELETEは1所有者につき1回500件まで。InnoDBトランザクションで削除と既存FKの連鎖を原子的にする。操作履歴は既存 `ON DELETE CASCADE`、繰り返し発生日・提案状態の対象参照は既存 `ON DELETE SET NULL` に従う。
+- バックアップを版5に更新して削除期限を保持。版1〜4など期限情報を持たないバックアップでは日時を推定しないため期限NULLのまま復元され、自動削除対象外となる。手動完全削除の既存動作は変更なし。
+- 忘れ処一覧と詳細に移動日時・完全削除予定・残日数・警告を表示。期限不明データは「自動削除予定日は未設定です。復元可能です。」と表示する。
+
+### テスト・修正・未確認
+
+- `TrashRetentionPolicyTest`、`TrashRetentionServiceTest`、`TrashRetentionBackupTest`、`TrashRetentionSqlContractTest` を追加。月末・年末年始・うるう年、30日境界、27日/29日経過、期限直前、期限到達/超過、残り3日警告、未知期限、既定無効、所有者ロック、所有者消失、削除例外伝播、旧バックアップの未知期限、期限DELETEの所有者/状態条件、既存データ移行の猶予をDBなしで確認する。
+- 初回のDB不要テスト6件中1件が失敗。期限の1ナノ秒前を秒単位へ切り捨てて「0日」と算出していた。残り時間の切り上げ計算に修正。追加ケースを含む最終実行は9件成功、失敗0、エラー0、スキップ0、`BUILD SUCCESS`。
+- 編集時の一時的なUTF-8 BOMにより最初のmain compileが失敗した。BOMを除去し、続くmain compileは `BUILD SUCCESS`。`test-compile` は全38テストソースで `BUILD SUCCESS`。
+- 173件中168成功・5失敗の過去結果は未解決のまま維持。本作業では全173件および対象3クラスを実行していない。過去5件の原因をFR-052に関連づけて推測・修正していない。
+- 動作未確認：DB migrationの適用、MySQL Mapper SQLの実動作、起動/毎時処理、FK連鎖、実DBでの復元競合とロールバック、テスト専用データを用いた統合試験、PC/スマートフォン実ブラウザー表示。通常DB/3306番/8080番、Docker、VS Codeタスク、既存データ、8083番、Gitは操作していない。追加費用0円。
+
+## FR-052 復元仕様・移行事前確認レビュー追記（2026-12-17）
+
+- 正式仕様の再照合で、当初のrestore SQLが期限経過後を拒否していた差を確認。期限比較を外し、ごみ箱行が実際に存在する間は期限経過後も復元できるよう修正。復元とpurgeはどちらもowner行を先にロックし、競合時は一方が完了してからもう一方が現在行状態を確認する。
+- 期限経過後でまだ行が残る項目は「完全削除の処理待ち」と表示し、復元ボタンも維持。「復元できません」という誤表示を除去。
+- マイグレーションSQLに検証DB名のガード、列/索引の存在確認、FR-052 migration markerを追加。逐次再実行時は既存行の猶予期限を再計算しない。処理途中でmarker記録前に止まった場合は再実行で不足DDL/バックフィルを補完する。SQLは実行していない。
+- 既存 `つくも帖｜検証・更新` がDB名/ボリューム/ポート確認後に列・索引・migration markerを読み取り確認する事前ゲートを追加。未移行ならテスト/package/8083更新前に停止し、手動移行手順を案内する。タスク自体は実行していない。
+- [FR-052 検証DB移行手順](migrations/fr052-verification-procedure.md) を追加。対象ボリューム確認、暗号化した保管先への論理バックアップ、別の破棄可能DBで復元検証してから手動移行する順序を記す。バックアップ、復元検証、migration、削除有効化はいずれも未実施。
+- 前回のDB不要9件に期限後復元のMapper/HTML契約確認を加えた10件を再実行し、成功10・失敗0・エラー0・スキップ0、BUILD SUCCESS。main/test compileもBUILD SUCCESS。既存更新タスク補助のUpdateVerification.javaもjavacコンパイル成功。これらはDB不要範囲のみで、173件全体や対象3クラスの結果ではない。前回の173件中5失敗は引き続き未解決として維持する。
+
+
+### 検証DB未移行時の影響とタスク事前確認
+
+- `app.trash-retention.enabled=false` のため起動時・定期実行の削除サービスはDBへ問い合わせず、未移行の列を参照しない。Spring起動全体の成功は今回確認していない。
+- 一方、忘れ処一覧/移動・復元/バックアップなど `trash_expires_at` を読む・書くMapper経路と、それを使うDB統合テストは列未移行時にSQLエラーとなる。現行更新タスクは検証DB名/既存ボリュームの照合後、列・索引・migration markerを読み取り確認し、不足時はMaven・package・8083更新前に停止する。
+- DB不要の10件はその事前ゲートを経由せず個別実行で確認した。検証DB状態、DB統合テスト、アプリ起動、migration、バックアップ取得/復元は未確認。今回、既存ボリューム、DB、通常環境に接続していない。
+- Migrationを進める前に、タスクの実行ログで対象DBと記録済みvolume hashを照合し、手順書どおりバックアップを暗号化保管し、別の破棄可能環境への復元検証を済ませる必要がある。今回の作業でmigrationや自動削除有効化は行っていない。
+
+### FR-001以降の必須機能・未完了項目
+
+- FR-052は実装コードとDB不要試験まで完了しているが、検証DBへの列/索引/migration marker反映および実DB統合確認が未実施で、検証環境では部分実装。スキーマ未移行の間はごみ箱DB操作・関連テストが成立しない。通常運用の自動削除は有効化しない。
+- 第9章「今回の必須実装」と2026-12-15の正式決定事項について、コード上の別の必須機能欠落は今回の限定レビューでは特定していない。173件中5失敗の詳細は未取得のままであり、必須機能の合否を含め原因未確認。現場・時間・日報拡張の未実装項目は作業中の試作範囲として別記され、正式必須要件へ読み替えていない。
+
+## 初回FR-052移行・検証・更新タスク（2026-12-17）
+
+- VS Codeに「つくも帖｜初回DB移行・検証・更新」を追加し、既存の「つくも帖｜検証・更新」は維持。専用引数が渡された場合だけ、FR-052未移行時にbackup/restore/simulationを経て検証DBへ適用する。marker/列/索引が揃っている場合は重複適用せず全件テストへ進む。通常タスクは不足を検出したら従来どおり停止し、移行しない。
+- 指定volumeとDB、既存コンテナのローカルMySQL image、loopback 33383、SELECT 1を確認。隔離DBはローカルimageのみ（`--pull=never`）、`--network none`、tmpfsで作り、既存volumeをmountしない。
+- 障害時の調査用に、manifestのrun ID/hash/DB/volumeを照合して既存暗号化backupを新しいnetwork-none containerと専用named volumeへ復元するJava 21 recovery modeを追加。既存検証volumeへは接続せず、新volumeは調査用に保持する。
+- 既定のユーザーLocalAppData配下（または `TUKUMO_VERIFICATION_BACKUP_DIR`）で、SQL dumpをAES-GCM暗号化し、鍵をWindows DPAPI CurrentUserで保護。manifestにはrun ID、日時、hash、状態を記録する。認証値・業務入力値はログに出さない。DPAPI鍵保護が失敗した場合はdump前に停止する。
+- backup後に一時MySQLへ復元し、全ベーステーブルの行数を移行前スナップショットと比較。隔離環境でSQLを適用し、schema marker、FK check、通常行の期限状態、行数を検査する。移行直前に検証DB行数を再比較し、移行後も行数と状態を確認。どの前提検査が失敗してもmigration gateが適用を拒否する。移行後障害時も自動上書き復元せず、暗号化backupを保持する。
+- 全件テスト失敗時はクラス/メソッド、失敗種別、ソース行、期待/実際値の詳細を省いた旨、JST実行日時、run IDを `target/verification-update/diagnostics` へ保存。SurefireのXML/TXT詳細は処理後に消し、個人入力/認証情報/生メッセージを保持しない。全件成功時だけpackage、8083 managed listener切替、`/login` HTTP 200へ進む。10秒ごとに日本語工程と経過時間を表示し、自動削除flagは常にfalse。
+- `javac` でタスクランナーと異常系self-testをコンパイル成功。VS Code tasks JSONを解析し、通常・初回の両task labelを確認。異常系ゲート4段階、既移行時のskip条件、暗号化primitive/AES-GCM tamper拒否、秘密値を含む模擬Surefireの安全な要約（メソッド/行番号を維持し、値を除外）を含む9シミュレーション成功。
+- DB不要のFR-052 Maven回帰10件は成功（失敗0/エラー0/スキップ0、BUILD SUCCESS）。Docker/DBなしの実装範囲のみ。全173件・統合DBテスト・Maven package・migration・8083反映は実行していない。過去の5失敗は未解決のまま。
+- 未確認：このCodex実行トークンではDPAPI CurrentUserがWindows user profile未ロードで利用できず、実暗号バックアップ経路を完走できなかった。タスクはこの場合SQL dump開始前にfail-closedする。VS Code利用者セッションでのDPAPI成功、実Docker/MySQL imageの隔離復元、SQLの実動作、migration、全件テスト、8083切替は利用者の専用task実行まで未確認。実環境へ接続していない。
+
+## 初回移行タスク工程5の診断・修正（2026-12-17）
+
+- 利用者報告の `[5/13] docker.exe exit=1; timeout=no; stderr=empty` は当時の詳細ログがなく、終了したDocker内コマンドを再現・断定できない。旧runnerでは各MySQL照会の下位工程名がなく、失敗時に標準出力も破棄していたため、工程5内のどの照会だったか復元不能。
+- コードで確認できた問題を修正：Docker `exec` の `sh -c` にMySQL照会文を `-e` 引数として埋め込む経路を廃止し、認証確認・FR-052状態確認・テーブル一覧/件数取得をUTF-8標準入力の引用here-documentへ統一。SQLはProcessBuilderのコマンド引数やログへ出さず、標準出力/標準エラーは別々に回収する。工程5はimage確認、テーブル一覧、件数照会を個別に表示する。
+- 工程6〜9の一時MySQL起動、暗号バックアップ復元、migration SQL適用、migration後照会でも終了コード・timeout・stdout有無・stderr安全分類を表示するよう確認/補強。工程10のMaven出力はstderrを捨てず統合読取し、工程13の起動出力は最大8KiBだけメモリ内で回収し、生出力を表示しない。SQL/DB出力の値や認証値は診断に出さない。一般的なMySQL構文・列・表・認証エラーはコード分類だけ表示する。
+- 移行前スナップショットはinformation_schemaのBASE TABLE一覧と既存テーブルのCOUNT(*)だけを照会し、FR-052列/索引には依存しない。テーブル名は英数字とunderscoreに限定して識別子へ使用する。移行SQLファイルはUTF-8のまま標準入力へ送信する。SQL適用、バックアップ、DB書込みは今回行っていない。
+- `UpdateVerification.java` と異常系シミュレーションを `javac` でコンパイルし、migration gate、標準入力SQL組立、コマンド引数へのSQL/秘密値非混入、安全な出力分類を検査。シミュレーション成功、失敗0。DPAPI CurrentUserはこの実行tokenで利用できず、異常系self-testは「dump前に停止」のfail-closed挙動を確認した。
+- DB不要FR-052 Maven回帰4クラスは10件成功、失敗0、エラー0、スキップ0、BUILD SUCCESS。Docker/DB接続、migration、package、8083番は未実施。
+- 未確認：今回修正した標準入力照会を実際の検証コンテナ/MySQLで実行した結果、および利用者が以前見たexit=1の直接原因。次回タスク実行時は `[5.1/13]` と個別のtable inventory/row count表示および診断分類で識別する。通常DB/3306番/8080番、既存DBデータ、認証情報、Gitは操作していない。追加費用0円。
+
+### 全工程の追加レビューと模擬再検証
+
+- 工程5〜9のsnapshot/backup/restore/SQL経路、工程10〜11の分離buildとSurefire要約、工程12〜13のmanaged listener・HTTP確認・旧版復帰分岐を通読。第1〜4工程もDocker context・volume/port・認証・migration marker確認の順序を再確認。前回の173件向けテストヘルパー修正は現在も確認POST→同一sessionのticket→登録POSTで維持されている。
+- 追加修正：バックアップ保存先への書込み失敗時にもmysqldump/Docker子プロセスを必ず停止。DPAPI timeout時にPowerShellを強制終了し、stdout/stderrを同時に回収して生値を表示しない。snapshot対象の予期しないテーブル識別子を黙って除外せず、安全停止する。
+- `InitialMigrationWorkflowSelfTest` に13工程の順序/各段階失敗停止モデル、ProcessBuilder子プロセスによるUTF-8 stdin/stdout、終了コード・機密文字列の非表示、timeout終了を追加。AES-GCM改ざん拒否、DPAPI利用不能時のfail-closed、backup/restore/preflight/data-integrityゲートも実行。模擬結果は成功、失敗0。
+- 最終再確認：Java 21 `javac` 成功、異常系/工程列self-test成功。DB不要FR-052 Maven 4クラス10件は成功、失敗0/エラー0/スキップ0、BUILD SUCCESS。通常DB・検証DB・Dockerの実接続、移行、package、8083切替は実施していない。
+- 実環境限定で未確認：Docker Engine/MySQL・mysqldump実コマンドの挙動、実volumeの復元整合性、Windows利用者profileでのDPAPI Protect/Unprotect、全件テストと実JAR package、8083 listener切替と障害時の実復旧。13工程の一連模擬は状態遷移/安全ゲートを対象とし、実DB/Docker/Maven/JVMを一体接続したE2Eではない。過去の工程5終了コード1の直接原因も保存情報不足で特定不能のまま。
+
+## 2026-12-17 特定済みテスト失敗・画面操作性の追補
+
+- 保存済みの `target/verification-update/diagnostics` は191件中5失敗という実行識別情報と対象メソッド/行を保持していたが、期待値・実際値の詳細は安全要約で省略されており復元できない。通常Surefireレポートには当該191件の実行結果が残っていないため、値を推測して原因確定しない。
+- `TemplateController` はテンプレート追加の入力エラー時と、手動登録の保存成功時に `#template-list` へ戻す。該当2テストのアンカーなしリダイレクト期待値は、正式な操作後位置保持に合わせて `GenreIntegrationTest` と `TemplateSuggestionsTest` でアンカー付きへ更新した。テストの目的・判定は維持。
+- 残る3件（暦からの編集復帰、暦の週境界とリンク、進捗更新後の期間/一覧復帰）はController・テンプレートを照合したが、保存診断に値詳細がなく、実行時原因は特定できない。現行ソースでは日付範囲・日曜始まり・月曜始まり・絞り込み・アンカーを引き継いでいるため実装仕様は変更せず、`RequiredScreensReadOnlyTest` のURL全体/属性順序依存を避け、リンク先パス・クエリ値・アンカーを個別に検証するよう改善した。
+- `style.css` の `.learning-notice` にある `font-size` のセミコロン欠落を修正し、`line-height` が独立して有効になるようにした。CSS共通部は記述を検索確認したが、この実行環境でCSSパーサーやブラウザーによる完全な構文/描画検証は未実施。
+- 767px以下でコンテナ内の `.btn` と `.calendar-more-button` の最小高さを44pxに設定。既存の44px以上の指定は維持し、PC幅には追加変更なし。320/390/768pxでの実画面折返し・横はみ出し・重なりはブラウザー未確認。
+- 検証：`.\mvnw.cmd -o -DskipTests test-compile` 成功（BUILD SUCCESS、主/テストソースともコンパイル済み）。DB不要テスト `ProgressFilterTest` 2件、`ProgressWeekTest` 1件、`VoiceProgressPolicyTest` 1件は4件成功、失敗0/エラー0/スキップ0、BUILD SUCCESS。CSSは波括弧652組の一致、`font-size`/`line-height` のセミコロン欠落パターン0件を静的確認（CSSパーサーは未使用）。DB依存の対象5テストおよび全件テストは今回実行していない。通常設定が `localhost:3306` を指し、許可対象外DBへの接続を避けたため。CSS修正/レスポンシブ指定のブラウザー確認も未実施。
+- 未解決：特定済み5テストのうち3件の実失敗値と原因、2件のテスト修正後実行結果、5テストおよび全件テストの再実行、CSSパーサー検証、320/390/768pxでの実ブラウザー確認。DB移行・DB更新、Docker、package、8083番、Git操作は行っていない。
+
+## 2026-12-17 検証ログ同一報告の追跡
+
+- 現在ワークスペース内の最新の安全診断はrunId `465e13ccf51e45ef8f1ad01a8e2f7c2a`、実行日時15:34:05 JST。対応する分離ビルドとテストクラスは15:31台。修正済みテストソースは15:47〜15:51、通常 `target/test-classes` は15:47〜15:51更新であり、この診断/分離クラスより後だった。ワークスペースには15:34以降の初回/通常タスク実行ディレクトリまたは新しい診断がない。従って共有された同一ログの発生元や利用者側での実行成否までは確定できず、原因を推測で断定しない。
+- `.vscode/tasks.json` の通常更新タスクと初回移行タスクは共に `scripts/UpdateVerification.java` をJava 21で起動し、初回のみ `--initial-migration` を渡す。工程10はUUIDごとの新規 `target/verification-update/<runId>` をMaven `build.directory` として指定するため、既存の分離クラスを再利用しない構造。現存するrunId付き診断は古い一回分のみ。
+- 調査中に、工程10のコンソールには実行ID・出力先・テストソース識別値がなく、似た失敗一覧だけでは実行を区別しにくい点を確認。`UpdateVerification.java` を修正し、工程10開始時にUUID、分離出力先、テストJavaソース全体のSHA-256を表示し、分離出力先の `execution.properties` にUUID・通常/初回タスク種別・開始日時(JST)・同フィンガープリントを新規保存する。生のソース内容、認証値、個人情報は保存しない。
+- 分離反映確認として、新規 `target/verification-source-audit` に一時POM経由でMaven `test-compile` を実行。主64ファイル・テスト42ファイルを現ソースから再コンパイルしBUILD SUCCESS。3対象テストクラスの新しい分離出力は15:31の古いrunのクラスとバイナリが異なる。マニフェスト生成/読戻しとSHA-256形式のDB不要self-check成功。`UpdateVerification.java` の `javac` コンパイルも成功。
+- 未確認：今回共有されたログがどのVS Codeタスク/どのローカルワークスペースの実行から来たか、15:34より後の利用者側runが別環境に存在するか。最新5テスト・全件テストの実行結果は未取得。DB・Docker・再移行・Git操作は行っていない。
+
+
+## 2026-12-17 今回の追加修正（移行接続・NFR表記・お触れ・DB設計）
+
+- 隔離MySQLは `mysqladmin ping` に加え、同じUnix socket経由でroot認証付き `SELECT 1` を2回連続確認してから復元・検証へ進む。読取専用SQLは接続一時失敗時に最大5回、250msから最大2秒の待機で再試行する。DDL、FR-052移行SQL、バックアップ・復元ストリームは自動再実行しない。認証・SQL等の恒久エラーは準備確認中も即時停止する。
+- 失敗時の隔離コンテナは診断取得前に自動削除されないようにし、停止状態・終了コード・OOMKilled・再起動回数・ログから抽出したMySQLエラー番号・工程名だけを出力してからfinallyで削除する。ログ本文やSQL、認証値は表示・保存しない。
+- お触れの再試行間隔は正式数値がないため暫定値として1分・5分・15分、最大4回（初回を含む）を採用し、コードにも注記した。設定時刻後も保留中の再試行を20秒確認周期で検出する。状態は利用者・日本時間の日付・朝夕ごとにIndexedDBのread/write transactionで排他し、取得成功後に送信済みへ更新する。通知権限拒否時は従来どおり画面内表示する。排他用保存領域が使えない場合は重複回避のため当該通知を保留する。
+- `docs/db-design.md` は現行のアカウント、所有者分離、利用者別設定、認証保持、通知履歴、ジャンル、現場・日報、雛形、忘れ処、FR-052を記す内容へ整理。検証専用試作と正式採用を区別し、旧「利用者なし・全体設定1件」の案を変更履歴へ移した。DB構造・接続先・移行状態は変更していない。
+- NFR-017/018は共通Thymeleafフラグメントを新設し、画面テンプレート27件から上部とフッターで呼び出す。指定文案を一箇所に保持し、和風テーマ・簡素/妖怪表示・明暗テーマに合わせた読みやすさと折返しをCSSで設定した。
+- 検証：Java 21 `javac` と `InitialMigrationWorkflowSelfTest` 成功。MavenのDB不要2クラス5件成功（失敗0、エラー0、スキップ0、BUILD SUCCESS）。初回実行で今回追加した静的契約テストの検索文字列不一致が1件あり、実装の条件式に合わせてテストを直し再実行で成功。
+- 未確認：実隔離MySQLの起動・接続復旧、ブラウザー複数タブでの実動作、各画面の実レンダリング。今回Docker/DB接続、DB移行、全件テスト、package、8083反映は行っていない。

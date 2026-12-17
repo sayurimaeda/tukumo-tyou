@@ -204,7 +204,7 @@ class FeatureQualityTest extends ScopedRegressionTest {
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Tokyo"));task("復元");
         long id=repeats.create(new RepeatService.Rule(0,"繰り返し復元","","WEEK",127,1,today,null,true,false,"END",0));
         repeats.apply(repeats.preview(id));byte[] bytes=transfer.exportBackup();var plan=transfer.restore(bytes);
-        assertEquals(4,plan.data().version());assertFalse(plan.data().rules().isEmpty());assertFalse(plan.duplicates().isEmpty());
+        assertEquals(5,plan.data().version());assertFalse(plan.data().rules().isEmpty());assertFalse(plan.duplicates().isEmpty());
         assertThrows(IllegalArgumentException.class,()->transfer.apply(plan,false));
         transfer.apply(plan,false,true);assertTrue(transfer.restore(bytes).alreadyRestored());
         assertThrows(IllegalArgumentException.class,()->transfer.apply(plan,false,true));

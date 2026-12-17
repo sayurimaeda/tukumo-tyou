@@ -11,6 +11,7 @@
     <script src="/js/account-form.js" defer></script>
 </head>
 <body class="account-body" data-display="SIMPLE" data-brightness="LIGHT">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
 <main class="container account-page">
     <header class="account-heading">
         <p class="page-kicker">つくも帖</p>
@@ -39,5 +40,6 @@
         <p class="account-switch">初めて利用する方は <a class="card-link" th:href="@{/register}">新たな契約へ</a></p>
     </section>
 </main>
+    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
 </body>
 </html>

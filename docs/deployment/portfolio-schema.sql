@@ -20,18 +20,32 @@ CREATE TABLE persistent_logins (
 
 SET NAMES utf8mb4;
 
+CREATE TABLE user_genres (
+    genre_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+    owner_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(60) NOT NULL,
+    color CHAR(7) NULL,
+    UNIQUE KEY genre_name (owner_id,name),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE todos (
     owner_id BIGINT UNSIGNED NOT NULL,
     todo_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     task_name VARCHAR(255) NOT NULL,
     detail_memo VARCHAR(2000) NULL,
     change_version BIGINT NOT NULL DEFAULT 0,
+    genre_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
     scheduled_date DATE NULL,
     due_date DATE NULL,
+    work_end DATE NULL,
+    starts_at DATETIME NULL,
+    ends_at DATETIME NULL,
     is_daily BOOLEAN NOT NULL DEFAULT FALSE,
     pinned BOOLEAN NOT NULL DEFAULT FALSE,
     progress_status VARCHAR(20) NOT NULL,
     deleted_at DATETIME NULL,
+    trash_expires_at DATETIME NULL,
     completed_at DATETIME NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -42,17 +56,37 @@ CREATE TABLE todos (
     INDEX idx_todos_due_date (due_date),
     INDEX idx_todos_progress_status (progress_status),
     INDEX idx_todos_owner_active (owner_id, deleted_at),
-    FOREIGN KEY (owner_id) REFERENCES app_users(user_id)
+    INDEX idx_todos_owner_schedule(owner_id,deleted_at,starts_at,ends_at),
+    INDEX idx_todos_trash_expiry (trash_expires_at, owner_id),
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id),
+    FOREIGN KEY (genre_id) REFERENCES user_genres(genre_id) ON DELETE SET NULL
 );
+
+CREATE TABLE template_suggestion_state (
+    owner_id BIGINT UNSIGNED NOT NULL,
+    name_hash BINARY(32) NOT NULL,
+    registrations BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    muted BOOLEAN NOT NULL DEFAULT FALSE,
+    offered_todo_id BIGINT UNSIGNED NULL,
+    PRIMARY KEY(owner_id,name_hash),
+    UNIQUE KEY uq_suggestion_todo(offered_todo_id),
+    FOREIGN KEY(owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY(offered_todo_id) REFERENCES todos(todo_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE todo_templates (
     owner_id BIGINT UNSIGNED NOT NULL,
     template_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     template_name VARCHAR(100) NOT NULL,
+    genre_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    detail_memo TEXT NULL,
+    standard_days INT NULL,
+    day_method VARCHAR(10) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (template_id),
-    FOREIGN KEY (owner_id) REFERENCES app_users(user_id)
+    FOREIGN KEY (owner_id) REFERENCES app_users(user_id),
+    FOREIGN KEY (genre_id) REFERENCES user_genres(genre_id) ON DELETE SET NULL
 );
 
 CREATE TABLE todo_template_items (
@@ -138,7 +172,6 @@ CREATE TABLE todo_operation_history (
     FOREIGN KEY (todo_id) REFERENCES todos(todo_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Verification-only prototype; do not apply to normal DB before adoption.
 CREATE TABLE todo_repeat_rule (
     rule_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     owner_id BIGINT UNSIGNED NOT NULL,
@@ -148,8 +181,11 @@ CREATE TABLE todo_repeat_rule (
     weekday_mask INT NOT NULL,
     month_day INT NOT NULL,
     start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
+    end_date DATE NULL,
+    respect_work BOOLEAN NOT NULL DEFAULT TRUE,
+    missing_day VARCHAR(8) NOT NULL DEFAULT 'SKIP',
     active BOOLEAN NOT NULL DEFAULT TRUE,
+    rule_version BIGINT NOT NULL DEFAULT 0,
     FOREIGN KEY (owner_id) REFERENCES app_users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE todo_repeat_occurrence (
@@ -161,11 +197,6 @@ CREATE TABLE todo_repeat_occurrence (
     FOREIGN KEY (todo_id) REFERENCES todos(todo_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Verification-only quality improvements. Existing rows are retained.
-ALTER TABLE todo_repeat_rule MODIFY end_date DATE NULL,
-    ADD respect_work BOOLEAN NOT NULL DEFAULT TRUE,
-    ADD missing_day VARCHAR(8) NOT NULL DEFAULT 'SKIP',
-    ADD rule_version BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE todo_operation_history
     ADD after_status VARCHAR(20) NULL,
     ADD after_due DATE NULL,

@@ -26,10 +26,17 @@ class GenreIntegrationTest extends ScopedRegressionTest {
     @Autowired ConstructionWorkspace work;
     @Autowired AppSettingsService settings;
     @Autowired DataTransferService backups;
+    private final org.springframework.mock.web.MockHttpSession session = new org.springframework.mock.web.MockHttpSession();
     private final LocalDate start=LocalDate.of(2026,12,15);
 
     private String enter(String genre) throws Exception {
-        return (String)mvc.perform(post("/todos").param("taskName","配管購入").param("genreId",genre))
+        var confirmation = mvc.perform(post("/todos/confirm").session(session)
+                        .param("taskName","配管購入").param("genreId",genre))
+                .andExpect(status().isOk()).andReturn();
+        String ticket = (String) confirmation.getModelAndView().getModel().get("createTicket");
+        assertNotNull(ticket);
+        return (String)mvc.perform(post("/todos").session(session).param("taskName","配管購入")
+                        .param("genreId",genre).param("createTicket",ticket))
                 .andExpect(redirectedUrl("/todos")).andReturn().getFlashMap().get("suggestedId");
     }
 
@@ -131,7 +138,7 @@ class GenreIntegrationTest extends ScopedRegressionTest {
         assertEquals("今回",task.getDetailMemo());
         assertEquals("雛形のメモ",templates.find(value.getTemplateId()).getDetailMemo());
         mvc.perform(post(path+"/add").param("start",start.toString()).param("workEnd","2026-12-21"))
-            .andExpect(redirectedUrl("/templates"));
+            .andExpect(redirectedUrl("/templates#template-list"));
         assertEquals(1,todos.search("施工","asc").size());
         mvc.perform(post(path+"/add").param("start",start.toString()).param("workEnd","2026-12-21").param("acceptEnd","true"))
             .andExpect(redirectedUrl("/todos"));

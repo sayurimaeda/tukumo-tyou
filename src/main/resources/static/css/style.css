@@ -1323,3 +1323,23 @@ body > main.account-page { grid-column: 1 / -1; width: min(100%, 38rem); margin-
     .period-strip .period-band { grid-column:1/-1 !important; }
     .calendar-add-todo { min-height:44px; }
 }
+
+.learning-notice {
+    width: min(100% - 1.25rem, 78rem);
+    margin-inline: auto;
+    padding: .35rem .7rem;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--paper) 92%, var(--accent));
+    border-inline-start: .2rem solid var(--accent);
+    font-size: .875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.learning-notice--header { margin-block: .45rem .65rem; }
+.learning-notice--footer { margin-block: 1rem .75rem; text-align: center; }
+body[data-display="YOKAI"] .learning-notice { border-radius: .25rem; box-shadow: 0 1px 4px #0002; }
+.account-privacy-note { padding: .65rem .8rem; border-inline-start: .2rem solid var(--accent); background: color-mix(in srgb, var(--paper) 90%, var(--accent)); overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    .container .btn, .container .calendar-more-button { min-height: 44px; }
+}

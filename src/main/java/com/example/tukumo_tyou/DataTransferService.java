@@ -13,12 +13,15 @@ import tools.jackson.databind.json.JsonMapper;
 public class DataTransferService {
     public record Task(String taskName,String detailMemo,LocalDate scheduledDate,LocalDate dueDate,Boolean daily,
         String progressStatus,LocalDateTime completedAt,boolean pinned,LocalDateTime createdAt,LocalDateTime deletedAt,LocalDateTime startsAt,LocalDateTime endsAt,java.math.BigInteger sourceId,
-        String genreId,LocalDate workEnd) {
+        String genreId,LocalDate workEnd,LocalDateTime trashExpiresAt) {
         public Task(String taskName,String detailMemo,LocalDate scheduledDate,LocalDate dueDate,Boolean daily,String progressStatus,LocalDateTime completedAt,boolean pinned,LocalDateTime createdAt,LocalDateTime deletedAt,LocalDateTime startsAt,LocalDateTime endsAt,java.math.BigInteger sourceId) {
-            this(taskName,detailMemo,scheduledDate,dueDate,daily,progressStatus,completedAt,pinned,createdAt,deletedAt,startsAt,endsAt,sourceId,null,null);
+            this(taskName,detailMemo,scheduledDate,dueDate,daily,progressStatus,completedAt,pinned,createdAt,deletedAt,startsAt,endsAt,sourceId,null,null,null);
+        }
+        public Task(String taskName,String detailMemo,LocalDate scheduledDate,LocalDate dueDate,Boolean daily,String progressStatus,LocalDateTime completedAt,boolean pinned,LocalDateTime createdAt,LocalDateTime deletedAt,LocalDateTime startsAt,LocalDateTime endsAt,java.math.BigInteger sourceId,String genreId,LocalDate workEnd) {
+            this(taskName,detailMemo,scheduledDate,dueDate,daily,progressStatus,completedAt,pinned,createdAt,deletedAt,startsAt,endsAt,sourceId,genreId,workEnd,null);
         }
         public Task(String taskName,String detailMemo,LocalDate scheduledDate,LocalDate dueDate,Boolean daily,String progressStatus,LocalDateTime completedAt,boolean pinned,LocalDateTime createdAt,LocalDateTime deletedAt,LocalDateTime startsAt,LocalDateTime endsAt){this(taskName,detailMemo,scheduledDate,dueDate,daily,progressStatus,completedAt,pinned,createdAt,deletedAt,startsAt,endsAt,null);}
-        static Task from(Todo t){return new Task(t.getTaskName(),t.getDetailMemo(),t.getScheduledDate(),t.getDueDate(),t.getDaily(),t.getProgressStatus(),t.getCompletedAt(),t.isPinned(),t.getCreatedAt(),t.getDeletedAt(),t.getStartsAt(),t.getEndsAt(),t.getTodoId(),t.getGenreId(),t.getWorkEnd());}
+        static Task from(Todo t){return new Task(t.getTaskName(),t.getDetailMemo(),t.getScheduledDate(),t.getDueDate(),t.getDaily(),t.getProgressStatus(),t.getCompletedAt(),t.isPinned(),t.getCreatedAt(),t.getDeletedAt(),t.getStartsAt(),t.getEndsAt(),t.getTodoId(),t.getGenreId(),t.getWorkEnd(),t.getTrashExpiresAt());}
         Todo todo(){Todo t=new Todo();t.setTaskName(taskName);t.setDetailMemo(detailMemo);t.setScheduledDate(scheduledDate);t.setDueDate(dueDate);t.setDaily(Boolean.TRUE.equals(daily));t.setProgressStatus(progressStatus);t.setStartsAt(startsAt);t.setEndsAt(endsAt);t.setWorkEnd(workEnd);return t;}
     }
     public record Template(String name,List<TodoTemplate.Item> items,String genreId,String detailMemo,Integer standardDays,String dayMethod) {
@@ -54,7 +57,7 @@ public class DataTransferService {
         var all=new ArrayList<>(todos.search("","asc"));all.addAll(todos.findTrash());
         var loaded=settings.load();
         var ruleData=repeats.rules().stream().map(r->new RepeatData(r.name(),r.memo(),r.mode(),r.mask(),r.day(),r.start(),r.end(),r.active(),r.respectWork(),r.missingDay(),jdbc.query("SELECT occurrence_date FROM todo_repeat_occurrence WHERE rule_id=? ORDER BY occurrence_date",(row,n)->row.getDate(1).toLocalDate(),r.id()))).toList();
-        var backup=new Backup(4,all.stream().map(Task::from).toList(),templates.findAll().stream().map(t->new Template(t.getTemplateName(),t.getItems(),t.getGenreId(),t.getDetailMemo(),t.getStandardDays(),t.getDayMethod())).toList(),
+        var backup=new Backup(5,all.stream().map(Task::from).toList(),templates.findAll().stream().map(t->new Template(t.getTemplateName(),t.getItems(),t.getGenreId(),t.getDetailMemo(),t.getStandardDays(),t.getDayMethod())).toList(),
             loaded.settings(),loaded.buttonStyle(),settings.sharedView(loaded).preferences(),ruleData,construction.load().data(),List.copyOf(genres.list().values()));
         byte[] bytes=json.writeValueAsBytes(backup);
         if(bytes.length>1048576||backup.tasks().size()>1000||backup.templates().size()>100||backup.templates().stream().mapToInt(t->t.items().size()).sum()>1000)throw new IllegalArgumentException("試作のバックアップ上限（1MB・お務め1000件・雛形100件）を超えています。");
@@ -71,7 +74,7 @@ public class DataTransferService {
         if(bytes.length==0||bytes.length>1048576)throw new IllegalArgumentException("バックアップは1MB以下にしてください。");
         Backup data;
         try{data=json.readValue(bytes,Backup.class);}catch(RuntimeException ex){throw new IllegalArgumentException("対応するJSONバックアップを選んでください。");}
-        if(data==null||!List.of(1,2,3,4).contains(data.version())||data.tasks()==null||data.templates()==null||data.tasks().size()>1000||data.templates().size()>100||data.version()>=2&&data.rules()==null||data.version()==4&&data.construction()==null)throw new IllegalArgumentException("バックアップの版・件数が範囲外です。");
+        if(data==null||!List.of(1,2,3,4,5).contains(data.version())||data.tasks()==null||data.templates()==null||data.tasks().size()>1000||data.templates().size()>100||data.version()>=2&&data.rules()==null||data.version()>=4&&data.construction()==null)throw new IllegalArgumentException("バックアップの版・件数が範囲外です。");
         var genreIds = new HashSet<String>();
         var genreNames = new HashSet<String>();
         if(data.genres()!=null) for(var genre:data.genres()){
@@ -84,10 +87,12 @@ public class DataTransferService {
         for(Task task:data.tasks()) {
             if(task==null||task.daily()==null||!validator.validate(task.todo()).isEmpty()||!Set.of("NOT_STARTED","NOT_COMPLETED","IN_PROGRESS","COMPLETED").contains(task.progressStatus()==null?"":task.progressStatus()))throw new IllegalArgumentException("お務めの入力値が不正です。");
             if(task.genreId()!=null && !genreIds.contains(task.genreId())) throw new IllegalArgumentException("お務めのジャンルがありません。");
-            if(data.version()==4&&(task.sourceId()==null||task.sourceId().signum()<=0||!sourceIds.add(task.sourceId())))throw new IllegalArgumentException("お務めIDが不正です。");
+            if(data.version()>=4&&(task.sourceId()==null||task.sourceId().signum()<=0||!sourceIds.add(task.sourceId())))throw new IllegalArgumentException("お務めIDが不正です。");
             if(task.completedAt()!=null&&!task.progressStatus().equals("COMPLETED"))throw new IllegalArgumentException("完了日時と状態が一致しません。");
             for(LocalDate date:Arrays.asList(task.scheduledDate(),task.dueDate()))if(date!=null&&(date.getYear()<1||date.getYear()>9999))throw new IllegalArgumentException("日付が範囲外です。");
-            for(LocalDateTime time:Arrays.asList(task.completedAt(),task.createdAt(),task.deletedAt()))if(time!=null&&(time.getYear()<1||time.getYear()>9999))throw new IllegalArgumentException("日時が範囲外です。");
+            for(LocalDateTime time:Arrays.asList(task.completedAt(),task.createdAt(),task.deletedAt(),task.trashExpiresAt()))if(time!=null&&(time.getYear()<1||time.getYear()>9999))throw new IllegalArgumentException("日時が範囲外です。");
+            if(task.trashExpiresAt()!=null && (task.deletedAt()==null || task.trashExpiresAt().isBefore(task.deletedAt())))throw new IllegalArgumentException("忘れ処の削除予定日時が不正です。");
+            if(data.version()<5 && task.trashExpiresAt()!=null)throw new IllegalArgumentException("このバックアップ形式では削除予定日時を復元できません。");
         }
         int itemCount=0;
         for(Template template:data.templates()){
@@ -107,7 +112,7 @@ public class DataTransferService {
                 if(rule.generatedDates()==null||rule.generatedDates().size()>10000||new HashSet<>(rule.generatedDates()).size()!=rule.generatedDates().size()||rule.generatedDates().stream().anyMatch(d->d==null||d.getYear()<1||d.getYear()>9999))throw new IllegalArgumentException("繰り返しの作成済み日付が不正です。");
             }
         }
-        if(data.version()==4)validateConstruction(cwSafe(data.construction()),sourceIds);
+        if(data.version()>=4)validateConstruction(cwSafe(data.construction()),sourceIds);
         String hash=hash(data);
         boolean restored=jdbc.queryForObject("SELECT COUNT(*) FROM account_restore_receipt WHERE owner_id=? AND file_hash=?",Integer.class,AccountScope.id(),hash)>0;
         return new ImportPlan(AccountScope.id(),data,settings.sharedView(settings.load()).revision(),false,hash,duplicates(data),restored);
@@ -115,18 +120,19 @@ public class DataTransferService {
 
     private String hash(Backup data){try{
         // Preserve the canonical serialization used by pre-extension restore receipts.
-        Object canonical = data;
+        tools.jackson.databind.node.ObjectNode root=json.valueToTree(data);
         if(data.genres()==null && data.tasks().stream().allMatch(t->t.workEnd()==null && t.genreId()==null)
                 && data.templates().stream().allMatch(t->t.genreId()==null && t.detailMemo()==null && t.standardDays()==null && t.dayMethod()==null)
                 && (data.preferences()==null || !data.preferences().reportsEnabled())){
-            tools.jackson.databind.node.ObjectNode root=json.valueToTree(data);
             root.remove("genres");
             for(var t:root.path("tasks")) ((tools.jackson.databind.node.ObjectNode)t).remove(List.of("genreId","workEnd"));
             for(var t:root.path("templates")) ((tools.jackson.databind.node.ObjectNode)t).remove(List.of("genreId","detailMemo","standardDays","dayMethod"));
             if(root.path("preferences").isObject()) ((tools.jackson.databind.node.ObjectNode)root.get("preferences")).remove("reportsEnabled");
-            canonical=root;
         }
-        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(canonical)));}catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}}
+        if(data.version()<5) {
+            for(var t:root.path("tasks")) if(t.isObject()) ((tools.jackson.databind.node.ObjectNode)t).remove("trashExpiresAt");
+        }
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(root)));}catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}}
     private static ConstructionWorkspace.Data cwSafe(ConstructionWorkspace.Data data){if(data==null)throw new IllegalArgumentException("現場・時間・日報データがありません。");return data;}
     private static void validateConstruction(ConstructionWorkspace.Data cw,Set<java.math.BigInteger> sourceIds){
         if(cw.sites()==null||cw.assignments()==null||cw.hours()==null||cw.notes()==null||cw.sites().size()>100||cw.assignments().size()>10000||cw.hours().size()>3668||cw.notes().size()>3660)throw new IllegalArgumentException("現場・時間・日報データが不正です。");
@@ -183,7 +189,7 @@ public class DataTransferService {
             if(plan.csv())task.setProgressStatus(settings.load().settings().initialProgress());
             todos.create(task);
             if(item.sourceId()!=null)taskIdMap.put(item.sourceId().toString(),task.getTodoId().toString());
-            if(!plan.csv())mapper.restoreMetadata(task.getTodoId(),AccountScope.id(),item.completedAt(),item.pinned(),item.createdAt(),item.deletedAt());
+            if(!plan.csv())mapper.restoreMetadata(task.getTodoId(),AccountScope.id(),item.completedAt(),item.pinned(),item.createdAt(),item.deletedAt(),item.trashExpiresAt());
         }
         if(!plan.csv()&&plan.data().construction()!=null)construction.mergeBackup(plan.data().construction(),taskIdMap);
         for(Template item:plan.data().templates()){
@@ -206,3 +212,6 @@ public class DataTransferService {
         return new Result(plan.data().tasks().size(),plan.data().templates().size(),plan.data().rules()==null?0:plan.data().rules().size(),restoreSettings&&plan.data().settings()!=null);
     }
 }
+
+
+

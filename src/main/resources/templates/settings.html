@@ -9,6 +9,7 @@
     <script src="/js/account-form.js" defer></script>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container settings-page">
         <h1 class="page-title">しつらえ</h1>
@@ -263,10 +264,10 @@
         </section>
         <script>if(location.hash==='#genres' && document.getElementById('genres')) document.getElementById('genres').open=true;</script>
         <section class="paper-card suggestion-settings" th:if="${suggestionsAvailable and portfolioReadOnly != true}">
-            <h2>雛形登録の自動提案（試作）</h2>
+            <h2>雛形登録の自動提案</h2>
             <label><input id="template-suggestions" form="general-settings" type="checkbox"> 同じジャンルで同じ名前のお務めを2回登録したら雛形への登録を提案する</label>
             <p>初期設定はオンです。オフでも雛形帖から手動で登録できます。</p>
-            <h2>日報の利用（試作）</h2>
+            <h2>日報の利用</h2>
             <label><input id="reports-enabled" form="general-settings" type="checkbox"> 進捗帖で日報の下書きと出力を使う</label>
             <p>初期設定はオフです。オフにしても追記は残ります。</p>
         </section>
@@ -281,13 +282,14 @@
             <h2>アカウント管理</h2>
         <section class="account-card" aria-labelledby="profile-title">
             <h2 id="profile-title">所属と呼び名</h2><p class="flash" role="status" th:if="${settingsMessage != null and profileResult == true}" th:text="${settingsMessage}"></p><p class="flash error" role="alert" th:if="${settingsError != null and profileResult == true}" th:text="${settingsError}"></p>
+            <th:block th:replace="~{fragments/learning-notice :: privacy}"></th:block>
             <form class="account-form" method="post" th:action="@{/account/profile}">
                 <label for="affiliation">契約者名（所属） <span class="field-mark optional">任意</span></label>
                 <input class="form-input" id="affiliation" name="affiliation" th:value="${accountProfile.affiliation}" maxlength="120" autocomplete="organization" aria-describedby="affiliation-guide">
-                <small id="affiliation-guide">会社名や部署名を120文字以内で入力してください。空欄で保存すると未設定に戻ります。同じ所属の方と帳面が共有されることはありません。</small>
+                <small id="affiliation-guide">架空の会社名や部署名を120文字以内で入力してください。空欄で保存すると未設定に戻ります。同じ所属の方と帳面が共有されることはありません。</small>
                 <label for="displayName">呼び名 <span class="field-mark">必須</span></label>
                 <input class="form-input" id="displayName" name="displayName" th:value="${accountProfile.displayName}" maxlength="60" required autocomplete="nickname" aria-describedby="display-guide">
-                <small id="display-guide">画面とおとも妖怪の呼びかけに使う名前を60文字以内で入力してください。</small>
+                <small id="display-guide">画面とおとも妖怪の呼びかけに使うニックネームを60文字以内で入力してください。実際の氏名は入力しないでください。</small>
                 <label for="profile-password">現在の合言葉 <span class="field-mark">必須</span></label>
                 <input class="form-input" type="password" id="profile-password" name="currentPassword" autocomplete="current-password" required aria-describedby="profile-guide">
                 <small id="profile-guide">本人確認のために入力してください。ログインIDと合言葉は変わりません。</small>
@@ -326,5 +328,6 @@
         </section>
     </main>
     <script th:src="@{/js/voice-settings.js}" defer></script>
-<script src="/js/notice-options.js" defer></script></body>
+<script src="/js/notice-options.js" defer></script>    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
+</body>
 </html>

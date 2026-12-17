@@ -195,27 +195,116 @@
         }
     }
 
+    const DELIVERY_DB = "tsukumo-notice-delivery-v1";
+    let deliveryDbPromise;
+    function deliveryDb() {
+        if (!window.indexedDB) return Promise.reject(new Error("cross-tab storage unavailable"));
+        if (!deliveryDbPromise) deliveryDbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(DELIVERY_DB, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore("deliveries", {keyPath: "key"});
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("delivery storage unavailable"));
+        });
+        return deliveryDbPromise;
+    }
+    function readDeliveryRecord(db, key, mutate) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("deliveries", "readwrite");
+            const store = tx.objectStore("deliveries");
+            const request = store.get(key);
+            let value = false;
+            request.onsuccess = () => { value = mutate(store, request.result); };
+            tx.oncomplete = () => resolve(value);
+            tx.onerror = () => reject(tx.error || new Error("delivery storage transaction failed"));
+            tx.onabort = () => reject(tx.error || new Error("delivery storage transaction aborted"));
+        });
+    }
+    const RETRY_DELAYS_MS = [60_000, 300_000, 900_000]; // 暫定値。正式な再試行間隔は未決定。
+    const MAX_NOTICE_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
+    const LEASE_MS = 120_000;
+    const ownerToken = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    async function claimDelivery(key) {
+        const db = await deliveryDb();
+        return readDeliveryRecord(db, key, (store, old) => {
+            const now = Date.now();
+            if (old?.state === "sent" || old?.state === "exhausted") return false;
+            if (old?.leaseUntil > now || old?.nextAttemptAt > now) return false;
+            if ((old?.attempts || 0) >= MAX_NOTICE_ATTEMPTS) return false;
+            store.put({key, owner: ownerToken, state: "sending", attempts: old?.attempts || 0,
+                nextAttemptAt: 0, leaseUntil: now + LEASE_MS});
+            return true;
+        });
+    }
+    async function completeDelivery(key, succeeded) {
+        const db = await deliveryDb();
+        return readDeliveryRecord(db, key, (store, old) => {
+            if (!old || old.owner !== ownerToken || old.state !== "sending") return false;
+            if (succeeded) store.put({...old, state: "sent", leaseUntil: 0, nextAttemptAt: 0});
+            else {
+                const attempts = old.attempts + 1;
+                const exhausted = attempts >= MAX_NOTICE_ATTEMPTS;
+                const delay = RETRY_DELAYS_MS[Math.max(0, attempts - 1)];
+                store.put({...old, state: exhausted ? "exhausted" : "retry", attempts,
+                    leaseUntil: 0, nextAttemptAt: exhausted ? 0 : Date.now() + delay});
+            }
+            return true;
+        });
+    }
+    async function retryIsDue(key) {
+        const db = await deliveryDb();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("deliveries", "readonly");
+            const request = tx.objectStore("deliveries").get(key);
+            let due = false;
+            request.onsuccess = () => { due = request.result?.state === "retry" && request.result.nextAttemptAt <= Date.now(); };
+            tx.oncomplete = () => resolve(due);
+            tx.onerror = () => reject(tx.error || new Error("delivery retry lookup failed"));
+            tx.onabort = () => reject(tx.error || new Error("delivery retry lookup aborted"));
+        });
+    }
     async function checkNotices() {
         let preferences = SharedState.get().preferences;
         updateSchedule(preferences);
         let now = tokyoNow();
         void saveHistory(now.date);
-        if (!kinds.some(kind => preferences[kind].enabled && preferences[kind].time === now.time)) return;
+        let dueRetries = new Set();
+        try {
+            const checks = await Promise.all(kinds.filter(kind => preferences[kind].enabled).map(async kind => {
+                const key = SharedState.storageKey(`tsukumo-notice-${now.date}-${kind}`);
+                return await retryIsDue(key) ? kind : null;
+            }));
+            dueRetries = new Set(checks.filter(Boolean));
+        } catch { /* The scheduled attempt below will report unavailable coordination storage. */ }
+        if (!kinds.some(kind => preferences[kind].enabled && preferences[kind].time === now.time) && !dueRetries.size) return;
         await SharedState.refresh({ reload: false });
         preferences = SharedState.get().preferences;
         now = tokyoNow();
         for (const kind of kinds) {
-            if (!preferences[kind].enabled || preferences[kind].time !== now.time) continue;
+            if (!preferences[kind].enabled) continue;
             const key = SharedState.storageKey(`tsukumo-notice-${now.date}-${kind}`);
+            const scheduled = preferences[kind].time === now.time;
+            const retryDue = dueRetries.has(kind) || await retryIsDue(key).catch(() => false);
+            if (!scheduled && !retryDue) continue;
             const legacyKey = SharedState.storageKey(`tsukumo-notice-${now.date}-${defaults[kind].time}`);
+            try { if (localStorage.getItem(key) || localStorage.getItem(legacyKey)) continue; }
+            catch { /* IndexedDB remains the delivery source of truth. */ }
             const deliver = async () => {
-                if (localStorage.getItem(key) || localStorage.getItem(legacyKey)) return;
-                localStorage.setItem(key, "sent");
-                try { await sendDailyNotice(kind, now.date); }
-                catch { publishMessage("お務めを取得できず、お触れを作成できませんでした。"); }
+                try {
+                    if (!await claimDelivery(key)) return;
+                } catch {
+                    publishMessage("複数画面でのお触れ重複を防ぐ保存領域を利用できないため、今回は通知を保留しました。");
+                    return;
+                }
+                try {
+                    await sendDailyNotice(kind, now.date);
+                    await completeDelivery(key, true);
+                } catch {
+                    await completeDelivery(key, false).catch(() => {});
+                    publishMessage("お務めを取得できず、お触れを表示できませんでした。時間をおいて再試行します。");
+                }
             };
-            if (navigator.locks) await navigator.locks.request(key, deliver);
-            else await deliver();
+            if (navigator.locks?.request) await navigator.locks.request(key, deliver);
+            else await deliver(); // IndexedDB read/write transaction provides cross-tab exclusion.
         }
     }
     document.addEventListener("shared-state-change", () => {

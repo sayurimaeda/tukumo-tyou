@@ -8,6 +8,7 @@
     <script src="/js/account-form.js" defer></script>
 </head>
 <body class="account-body" data-display="SIMPLE" data-brightness="LIGHT">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
 <main class="container account-page">
     <section class="paper-card account-card danger-zone">
         <h1 class="page-title">契約解除の確認</h1>
@@ -25,5 +26,6 @@
         </form>
     </section>
 </main>
+    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
 </body>
 </html>

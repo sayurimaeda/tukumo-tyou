@@ -7,6 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#69443a"><link rel="icon" type="image/png" href="/images/companions/sealed/companion-sealed-scroll-512-with-seal.png"><script src="/js/pwa.js" defer></script></head>
 <body th:attr="data-button-style=${loadedSettings.buttonStyle},data-display=${appSettings.displayMode},data-brightness=${appSettings.brightnessMode},data-background=${appSettings.backgroundKey},data-theme=${appSettings.themeColor},data-companion=${appSettings.companionCode}">
+    <th:block th:replace="~{fragments/learning-notice :: header}"></th:block>
     <nav th:replace="~{settings-menu :: menu}"></nav>
     <main class="container home-page">
         <header class="page-header">
@@ -115,13 +116,13 @@
                         <li>進捗の確認：「進捗を教えて」</li>
                         <li>天気予報：「今日の天気」「今日の空模様」「天気予報を教えて」</li>
                         <li>週間予報：「今週の天気」「週間の天気」</li>
-                        <li>追加の確認用試作：「明日のお務め」「今週のお務め」「来週のお務め」「2026-12-20のお務め」「期限超過のお務め」「期限が近いお務め」（3日先まで）</li>
+                        <li>予定と期限の確認：「明日のお務め」「今週のお務め」「来週のお務め」「2026-12-20のお務め」「期限超過のお務め」「期限が近いお務め」（3日先まで）</li>
                         <li>「登録済みのお務めのない勤務日」（今日から7日間。実際の空き時間とは異なります）</li>
-                        <li>現場別照会の試作：「資材置き場の現場のお務め」「2026-12-20の資材置き場の現場の予定」「資材置き場の現場の天気」</li>
-                        <li>空き時間候補の試作：「2026-12-20の空き時間候補」。登録した勤務・休憩・時刻付き予定から計算した候補で、実際に空いている保証ではありません。</li>
-                        <li>進捗変更の確認用試作：「資材確認を完了」「資材確認を進行中にする」など。対象名・変更先を確認してボタンで実行します。同名が複数ある場合は変更しません。</li>
+                        <li>現場の確認：「資材置き場の現場のお務め」「2026-12-20の資材置き場の現場の予定」「資材置き場の現場の天気」</li>
+                        <li>空き時間候補：「2026-12-20の空き時間候補」。登録した勤務・休憩・時刻付き予定から計算した候補で、実際に空いている保証ではありません。</li>
+                        <li>進捗変更：「資材確認を完了」「資材確認を進行中にする」など。対象名・変更前後を確認して、確認ボタンを押してから実行します。同名が複数ある場合は変更しません。</li>
                     </ul>
-                    <p>予定・進捗・天気・追加コマンドに当てはまらない発話は、お務め名の登録候補になります。追加操作は正式採用前の試作です。</p>
+                    <p>予定・進捗・天気・現場のコマンドに当てはまらない発話は、お務め名の登録候補になります。内容を確認し、登録ボタンを押すまで保存しません。</p>
                 </details>
                 <form th:replace="~{template-suggestion :: prompt}"></form>
                 <div id="voice-confirm" hidden>
@@ -200,5 +201,6 @@
     </template>
     <script th:unless="${portfolioReadOnly == true}" th:src="@{/js/notice-history.js}" defer></script>
     <script th:src="@{/js/home-voice.js}" defer></script>
+    <th:block th:replace="~{fragments/learning-notice :: footer}"></th:block>
 </body>
 </html>

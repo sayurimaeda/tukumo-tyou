@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Isolated, owner-scoped construction trial. No changes to the existing task schema. */
+/** Owner-scoped construction workspace. */
 @Service
 public class ConstructionWorkspace {
     public record Site(String id,String name,String region,String memo,boolean archived){}
@@ -58,7 +58,7 @@ public class ConstructionWorkspace {
         switch(action){
             case "site" -> {check(name,100,true);check(region,100,false);check(memo,2000,false);String siteId=id==null||id.isBlank()?UUID.randomUUID().toString():id;
                 if(id!=null&&!id.isBlank()&&sites.stream().noneMatch(s->s.id().equals(id)))throw new IllegalArgumentException("現場が見つかりません。");
-                sites.removeIf(s->s.id().equals(siteId));sites.add(new Site(siteId,name.strip(),region==null?"":region,memo==null?"":memo,archived));if(sites.size()>100)throw new IllegalArgumentException("試作上限は現場100件です。");}
+                sites.removeIf(s->s.id().equals(siteId));sites.add(new Site(siteId,name.strip(),region==null?"":region,memo==null?"":memo,archived));if(sites.size()>100)throw new IllegalArgumentException("現場は100件まで登録できます。");}
             case "assign" -> {Todo todo=todos.findById(new BigInteger(task));if(todo==null)throw new IllegalArgumentException("お務めが見つかりません。");
                 if(id==null||id.isBlank())assignments.remove(task);else{if(sites.stream().noneMatch(s->s.id().equals(id)&&!s.archived()))throw new IllegalArgumentException("利用中の本人の現場を選んでください。");assignments.put(task,id);}if(assignments.size()>10000)throw new IllegalArgumentException("割当上限10000件です。");}
             case "hours" -> {validKey(key);if(hours==null)schedules.remove(key);else{hours.validate();schedules.put(key,hours);}if(schedules.size()>3668)throw new IllegalArgumentException("時間設定の上限です。");}

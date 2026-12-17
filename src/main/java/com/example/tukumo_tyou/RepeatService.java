@@ -28,7 +28,7 @@ public class RepeatService {
     @Transactional public long create(Rule rule){
         validate(rule);
         jdbc.queryForObject("SELECT user_id FROM app_users WHERE user_id=? FOR UPDATE",Long.class,AccountScope.id());
-        if(jdbc.queryForObject("SELECT COUNT(*) FROM todo_repeat_rule WHERE owner_id=?",Integer.class,AccountScope.id())>=100)throw new IllegalArgumentException("試作では繰り返し設定は100件までです。");
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM todo_repeat_rule WHERE owner_id=?",Integer.class,AccountScope.id())>=100)throw new IllegalArgumentException("繰り返し設定は100件まで登録できます。");
         jdbc.update("INSERT INTO todo_repeat_rule(owner_id,task_name,detail_memo,rule_mode,weekday_mask,month_day,start_date,end_date,respect_work,missing_day,active) VALUES (?,?,?,?,?,?,?,?,?,?,?)",AccountScope.id(),rule.name(),rule.memo(),rule.mode(),rule.mask(),rule.day(),rule.start(),rule.end(),rule.respectWork(),rule.missingDay(),rule.active());
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
     }
